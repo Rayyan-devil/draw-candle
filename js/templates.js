@@ -495,32 +495,34 @@ function template(name){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),y0=c.
      BAAD wale next PDRA ke 2-3 dollar PAAR — bohat door nahi.
      Scale: 4 units = 1 dollar (gold), buffer 8-12 units = 2-3$.
      OB = displacement se pehle wali aakhri bearish candle (i3, body
-     -18..8). Next PDRA = us ke neeche wala demand base 10..20,
-     SL 28 = next PDRA bottom se 8 units = 2$ paar. Price OB me
+     -18..8). Next PDRA asal OB zone box hai (8..22, sirf origin
+     base jitna chaura — poori chart par lambi patti nahi),
+     SL 30 = next PDRA OB bottom se 8 units = 2$ paar. Price OB me
      wapas test (i8 close OB ke andar), confirmation candle (i9)
      pichli sell candle ke high ke paar CLOSE, entry us close ke
-     BAAD. TP = first high (-74, i5 wick). Risk 44, reward 58,
-     RR 1:1.32 asal hisaab — nakli 1:2 nahi. Trade box sirf
-     2 post-entry candles jitna chaura, candles ke size hisaab. */
+     BAAD. TP = first high (-74, i5 wick). Risk 46, reward 58,
+     RR 1:1.26 asal hisaab — detail text bhi wohi hisaab use karta
+     hai jo trade box draw karta hai, mismatch nahi hota. */
   const data=[[-84,-62,-90,-56,34],[-62,-40,-70,-32,34],[-40,-18,-48,-10,34],
    [-18,8,-26,16,34],[8,-36,-44,16,40],[-36,-66,-74,-28,38],
    [-66,-36,-72,-30,32],[-36,-8,-42,-2,32],[-8,4,-14,10,34],
    [4,-16,-22,8,38],[-16,-42,-50,-10,36],[-42,-70,-76,-36,36]];
-  zone(X(1)-20,10,X(8)+22,20,'','#7c3aed');       /* next PDRA (demand base) */
+  const obEntry=-16,obSl=30,obTp=-74,
+   obRr=((obEntry-obTp)/(obSl-obEntry)).toFixed(2);
   zone(X(3)-20,-18,X(8)+22,8,'OB','#f59e0b');
+  zone(X(0)-20,8,X(3)+24,22,'Next PDRA (OB)','#7c3aed');
   candles(data);
   volBars(data,[40,44,42,26,66,60,28,26,24,58,52,54],190);
-  tradeBox(X(10)-20,X(11)+26,-16,28,-74);
+  tradeBox(X(10)-20,X(11)+26,obEntry,obSl,obTp);
   tag('ORDER BLOCK ENTRY',x0-40,-124,'#d97706');
   tagSide('Displacement',X(5)-30,-74,'above','#059669');
   tagSide('Return test',X(8)-48,22,'below','#d97706');
-  tag('Next PDRA',X(4),44,'#7c3aed');
   tag('Confirm close',X(9)-20,84,'#059669');
   detailLane(190,[
    ['OB: displacement se pehli bearish candle',X(3),10,'#d97706'],
    ['Return OB test, confirm close ke baad entry',X(9),-16,'#059669'],
-   ['SL: next PDRA ke 2$ paar (4 unit = 1$)',X(8),28,'#dc2626'],
-   ['TP first high, RR asal hisaab 1:1.32',X(5),-74,'#059669']]);
+   ['SL: next PDRA (OB) ke 2$ paar (4 unit = 1$)',X(8),30,'#dc2626'],
+   ['TP first high, RR asal hisaab 1:'+obRr,X(5),-74,'#059669']]);
  }
  else if(name==='FVG Entry'){dx=46;
   /* SAHI tartib + REAL SL (Rayyan rule): 1 level par FVG, entry
@@ -529,70 +531,76 @@ function template(name){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),y0=c.
      1 level = pehla high 18 (i1), retracement low 58 = 2 (i3),
      displacement (i4-i6) 1 level paar CLOSE karke 2 confirm.
      FVG = candle1 high 22 se candle3 low 14 tak, 1 level 18 usi
-     ke andar. Next PDRA = FVG ke neeche demand base 24..32,
-     SL 42 = next PDRA bottom se 10 units = 2.5$ paar, bohat
+     ke andar. Next PDRA asal OB zone box hai (22..36, sirf origin
+     base jitna chaura — poori chart par lambi patti nahi),
+     SL 46 = next PDRA OB bottom se 10 units = 2.5$ paar, bohat
      door nahi. Return candle (i11) FVG test close andar,
      confirmation (i12) pichli sell high ke paar CLOSE, entry
-     us ke BAAD. TP = first high (-52, i7 wick). Risk 40,
-     reward 54, RR 1:1.35 asal — nakli 1:2 nahi. Trade box
-     sirf 2 post-entry candles jitna, arrows bilkul nahi. */
+     us ke BAAD. TP = first high (-52, i7 wick). Risk 44,
+     reward 54, RR 1:1.23 asal — detail text bhi wohi hisaab use
+     karta hai jo trade box draw karta hai, mismatch nahi hota.
+     FVG label patlay box ke bahar upar hai, candle ke peeche nahi. */
   const data=[[66,50,42,72,34],[50,26,18,56,34],[26,40,22,46,32],
    [40,52,36,58,32],[52,30,22,56,36],[30,4,-4,36,40],
    [4,-20,-28,14,38],[-20,-44,-52,-14,36],[-44,-30,-50,-24,32],
    [-30,-10,-36,-4,32],[-10,10,-16,16,34],[10,20,4,26,34],
    [20,2,-4,24,38],[2,-24,-30,8,36],[-24,-48,-54,-18,36]];
-  zone(X(2)-20,24,X(11)+22,32,'','#7c3aed');      /* next PDRA (demand base) */
+  const fvgEntry=2,fvgSl=46,fvgTp=-52,
+   fvgRr=((fvgEntry-fvgTp)/(fvgSl-fvgEntry)).toFixed(2);
   zone(X(4)-20,14,X(11)+22,22,'FVG','#06b6d4');
+  zone(X(1)-20,22,X(4)+24,36,'Next PDRA (OB)','#7c3aed');
   line(X(1),18,X(11)+22,18,'#7c3aed',[7,5]);     /* 1 level, FVG ke andar */
   candles(data);
   volBars(data,[34,40,22,20,52,66,60,56,28,26,30,26,58,52,54],190);
-  tradeBox(X(13)-20,X(14)+26,2,42,-52);
+  tradeBox(X(13)-20,X(14)+26,fvgEntry,fvgSl,fvgTp);
   tag('FVG ENTRY',x0-40,-124,'#0891b2');
-  tag('1 level',X(1)-80,14,'#7c3aed');
+  tag('1 level',X(0)-80,14,'#7c3aed');
   tagSide('2',X(3)-10,58,'below','#059669');
   tag('2 confirm — 1 paar close',X(4)-10,-70,'#059669',13);
   tagSide('Return test',X(11)-48,32,'below','#0891b2');
-  tag('Next PDRA',X(7),54,'#7c3aed');
   tag('Confirm close',X(12)+10,100,'#059669');
   detailLane(190,[
    ['1 level par FVG, return test wahi',X(11),20,'#0891b2'],
    ['Confirm close ke baad entry',X(12),2,'#059669'],
-   ['SL: next PDRA ke 2.5$ paar (4 unit = 1$)',X(11),42,'#dc2626'],
-   ['TP first high, RR asal hisaab 1:1.35',X(7),-52,'#059669']]);
+   ['SL: next PDRA (OB) ke 2.5$ paar (4 unit = 1$)',X(11),46,'#dc2626'],
+   ['TP first high, RR asal hisaab 1:'+fvgRr,X(7),-52,'#059669']]);
  }
  else if(name==='Liquidity Grab+FVG'){dx=44;
   /* Equal lows pool sweep wick neeche, close wapas upar = grab.
      Displacement (i8-i10) ka asal FVG candle1 high 18 se
      candle3 low 8 tak. REAL SL (Rayyan rule): entry FVG se,
-     SL next PDRA (FVG ke neeche demand base 20..30) ke
-     3 dollar paar = 42 (scale 4 units = 1$, buffer 12 units).
+     SL next PDRA asal OB zone box (18..32, sirf origin base
+     jitna chaura — lambi patti nahi) ke 2.5 dollar paar = 42
+     (scale 4 units = 1$, buffer 10 units).
      Return sell candle (i14) FVG test, confirmation (i15)
      pichli sell high ke paar CLOSE, entry us ke BAAD.
      TP = first high (-68, i11 wick). Risk 52, reward 58,
-     RR 1:1.12 asal. Trade box 2 candles jitna chaura. */
+     RR 1:1.12 asal — detail text bhi wohi hisaab use karta hai
+     jo trade box draw karta hai, mismatch nahi hota. */
   const data=[[-30,-6,-38,2,32],[-6,22,-12,30,34],[22,48,16,64,34],
    [48,30,22,56,30],[30,52,24,64,32],[52,34,26,60,30],
    [34,54,28,64,32],[54,38,30,62,30],[38,26,18,84,36],
    [26,-8,-16,34,40],[-8,-34,-42,8,38],[-34,-60,-68,-28,38],
    [-60,-36,-66,-30,32],[-36,-2,-42,4,32],[-2,12,-8,18,34],
    [12,-10,-16,16,38],[-10,-34,-42,-4,36],[-34,-62,-68,-28,36]];
-  zone(X(6)-20,20,X(14)+22,30,'','#7c3aed');      /* next PDRA (demand base) */
+  const liqEntry=-10,liqSl=42,liqTp=-68,
+   liqRr=((liqEntry-liqTp)/(liqSl-liqEntry)).toFixed(2);
   zone(X(8)-20,8,X(14)+22,18,'FVG','#06b6d4');
+  zone(X(5)-20,18,X(8)+24,32,'Next PDRA (OB)','#7c3aed');
   line(X(2)-24,64,X(8)+24,64,'#06b6d4',[8,6]);   /* equal lows pool */
   candles(data);
   volBars(data,[34,40,48,26,42,28,44,30,70,64,60,54,30,28,24,56,52,54],190);
-  tradeBox(X(16)-20,X(17)+26,-10,42,-68);
+  tradeBox(X(16)-20,X(17)+26,liqEntry,liqSl,liqTp);
   tag('LIQUIDITY GRAB+FVG',x0-40,-124,'#0891b2');
   tagSide('Equal lows pool',X(4)-52,64,'below','#0891b2');
   tagSide('Grab',X(8)+30,84,'below','#d97706');
   tagSide('FVG retest',X(14)-38,32,'below','#0891b2');
-  tag('Next PDRA',X(9),54,'#7c3aed');
   tag('Confirm close',X(15)-10,104,'#059669');
   detailLane(190,[
    ['Grab: pool sweep wick, close wapas upar',X(8),84,'#d97706'],
    ['Displacement ne asal FVG chhoda',X(10),8,'#0891b2'],
-   ['SL: next PDRA ke 3$ paar (4 unit = 1$)',X(14),42,'#dc2626'],
-   ['TP first high, RR asal hisaab 1:1.12',X(11),-68,'#059669']]);
+   ['SL: next PDRA (OB) ke 2.5$ paar (4 unit = 1$)',X(14),42,'#dc2626'],
+   ['TP first high, RR asal hisaab 1:'+liqRr,X(11),-68,'#059669']]);
  }
  else if(name==='Premium Discount'){dx=46;
   /* Dealing range: upar wala hissa Premium, neeche wala Discount,
@@ -770,12 +778,13 @@ function runSelfTest(){
     ['Pole','Pennant','Breakout close'].every(t=>texts.includes(t)));
    if(name==='Order Block Entry')ok('Order Block Entry: OB zone + Confirm',
     items.some(i=>i.type==='zone'&&i.label==='OB')&&texts.includes('Confirm close')&&
-    texts.includes('Next PDRA'));
+    items.some(i=>i.type==='zone'&&i.label==='Next PDRA (OB)'));
    if(name==='FVG Entry')ok('FVG Entry: FVG zone + Confirm',
-    items.some(i=>i.type==='zone'&&i.label==='FVG')&&texts.includes('Confirm close'));
+    items.some(i=>i.type==='zone'&&i.label==='FVG')&&texts.includes('Confirm close')&&
+    items.some(i=>i.type==='zone'&&i.label==='Next PDRA (OB)'));
    if(name==='Liquidity Grab+FVG')ok('Liquidity Grab+FVG: pool + FVG zone',
     texts.includes('Equal lows pool')&&items.some(i=>i.type==='zone'&&i.label==='FVG')&&
-    texts.includes('Next PDRA'));
+    items.some(i=>i.type==='zone'&&i.label==='Next PDRA (OB)'));
    /* Entry confirmation candle ke close ke BAAD: trade box confirmation
       candle ke right kinare ke baad shuru, entry = confirmation close. */
    /* Entry templates REAL hisaab: SL next PDRA ke 2-3$ paar
@@ -794,9 +803,20 @@ function runSelfTest(){
     ok(name+': SL next PDRA ke 2-3$ paar, door nahi',
      !!tr&&!!np&&tr.sl-np.y2>=8&&tr.sl-np.y2<=12,
      tr&&np?('buffer '+(tr.sl-np.y2)+' units = $'+((tr.sl-np.y2)/4)):'next PDRA nahi');
+    /* Next PDRA lambi patti nahi: asal OB zone box, label ke saath,
+       sirf origin base jitna chaura, trade box tak nahi jata. */
+    ok(name+': Next PDRA asal OB box, lambi line nahi',
+     !!np&&np.label==='Next PDRA (OB)'&&(np.x2-np.x1)<=190&&
+     (np.y2-np.y1)>=14&&!!tr&&np.x2<tr.x1,
+     np?('box '+Math.round(np.x2-np.x1)+'x'+Math.round(np.y2-np.y1)):'box nahi');
     ok(name+': TP first high asal',!!tr&&Math.abs(tr.tp-firstHigh)<.01,
      'TP '+(tr?tr.tp:'-')+' firstHigh '+firstHigh);
     ok(name+': RR asal hisaab, nakli 1:2 nahi',rr>=1.1&&rr<=1.6,'RR 1:'+rr.toFixed(2));
+    /* Upar trade box wala RR aur neeche detail text wala RR ek hi
+       hisaab ho — screenshot wala 1:2.06 vs 1:1.35 mismatch na ho. */
+    ok(name+': RR text trade box se exact match',
+     texts.some(t=>t.includes('RR asal hisaab 1:'+rr.toFixed(2))),
+     'detail me 1:'+rr.toFixed(2)+' chahiye');
     ok(name+': trade box candles size hisaab',
      !!tr&&(tr.x2-tr.x1)<=150&&(tr.sl-tr.tp)<=130,
      tr?('box '+(tr.x2-tr.x1)+'x'+(tr.sl-tr.tp)):'trade nahi');
@@ -813,7 +833,12 @@ function runSelfTest(){
     ok('FVG Entry: return candle FVG test karti hai',
      !!fz&&cs[11].bodyBottom>fz.y1&&cs[11].bodyBottom<fz.y2&&cs[11].lowY<=fz.y2+6);
     ok('FVG Entry: box return tak, trade tak lamba nahi',
-     !!fz&&fz.x2<=cs[11].x+23&&fz.x2<tr.x1);}
+     !!fz&&fz.x2<=cs[11].x+23&&fz.x2<tr.x1);
+    /* Patla FVG box: label box ke bahar upar draw hota hai,
+       candle ke peeche nahi chhupta. */
+    ok('FVG Entry: FVG label box ke bahar saaf',
+     !!fz&&(fz.y2-fz.y1)<30&&typeof drawItem==='function'&&
+     drawItem.toString().includes('b.h<30?b.y-6'));}
    if(name==='Liquidity Grab+FVG'){const cs=candles.slice().sort((a,b)=>a.x-b.x),
      fz=items.find(i=>i.type==='zone'&&i.label==='FVG'),
      tr=items.find(i=>i.type==='trade');
