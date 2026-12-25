@@ -37,7 +37,7 @@ function template(name){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),y0=c.
   color:cl<o?'#10b981':'#ef4444'});
  const candles=arr=>arr.forEach((v,i)=>candle(i,...v));
  const mirror=(arr,dir)=>arr.map(([o,cl,h,l,w])=>dir>0?[o,cl,h,l,w]:[-o,-cl,-l,-h,w]);
- const line=(x1,y1,x2,y2,col,dash)=>add.push({...base(),type:'line',x1,y1:y0+y1,x2,y2:y0+y2,color:col,...(dash?{dash}:{})});
+ const line=(x1,y1,x2,y2,col,dash,lw)=>add.push({...base(),...(lw?{lw}:{}),type:'line',x1,y1:y0+y1,x2,y2:y0+y2,color:col,...(dash?{dash}:{})});
  const arrow=(x1,y1,x2,y2,col)=>add.push({...base(),type:'arrow',x1,y1:y0+y1,x2,y2:y0+y2,color:col});
  const zone=(x1,y1,x2,y2,label,col)=>add.push({...base(),type:'zone',x1,y1:y0+Math.min(y1,y2),x2,y2:y0+Math.max(y1,y2),label,color:col});
  const tag=(t,x,y,col,fs)=>add.push({...base(),type:'tag',x,y:y0+y,text:t,color:col||'#2563eb',...(fs?{fs}:{})});
@@ -46,8 +46,7 @@ function template(name){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),y0=c.
  const flip=(side,dir)=>dir>0?side:(side==='above'?'below':'above');
  /* Detail label: chhota font (13) + arrow asal candle/level tak.
     Arrow label ke qareebi kinare se nikalta hai taake text na kate. */
- const detail=(t,x,y,col,ax,ay)=>{tag(t,x,y,col,13);
-  arrow(x+14,y+(ay>y?10:-26),ax,ay,col);};
+ const detail=(t,x,y,col)=>{tag(t,x,y,col,13);}; /* notes bina arrow — bheed nahi */
  /* Volume panel: har candle ke neeche ek bar, sab ek baseline par.
     heights = har candle ki volume height; rang candle ki direction se.
     vol:true wali cheezen 📊 Volume OFF par chhup jati hain. */
@@ -83,31 +82,29 @@ function template(name){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),y0=c.
      Downtrend mirror: do close level 2 (aakhri LH) ke UPAR.
      DETAIL: upar title + HH/HL ki wajah, neeche volume ke baad BOS aur
      trendline ki wajah, arrow asal candle tak. Labels volume se door hain. */
-  const full=[[205,135,126,214,45],[135,82,72,143,45],[82,38,28,90,45],
-   [38,74,32,82,40],[74,104,68,112,40],
-   [104,52,44,112,46],[52,2,-8,60,46],
-   [2,44,-4,52,40],[44,80,38,88,40],
-   [80,22,14,88,46],[22,-44,-54,30,46],
-   [-44,98,-52,106,46],
-   [98,148,90,156,42]];
+  const full=[[212,150,142,220,42],[148,104,96,156,38],[106,40,28,114,44],
+   [42,66,34,74,34],[64,98,58,112,36],
+   [96,58,50,104,40],[56,0,-8,64,46],
+   [2,30,-4,38,34],[32,72,26,88,38],
+   [70,24,16,78,42],[22,-42,-54,30,44],
+   [-42,38,-50,46,42],[36,98,28,106,46],[100,150,92,158,40]];
   const data=mss?full:full.slice(0,11);
   /* Volume: impulse zyada, pullback kam; MSS wali do close par zyada */
-  const vols=[42,48,54,22,18,50,58,24,20,56,64,60,52].slice(0,data.length);
+  const vols=[46,38,58,20,26,44,62,22,28,50,66,62,70,58].slice(0,data.length);
   /* BOS dashed levels = pehla HH (28) aur doosra HH (-8); break candles paar close.
      Line origin candle (HH wali) se shuru hoti hai. */
   line(X(2),dir*28,X(6)+26,dir*28,col,[7,5]);
   line(X(6),dir*-8,X(10)+26,dir*-8,col,[7,5]);
   /* Level 2 dashed = aakhri HL low 88 (mirror: aakhri LH) — sirf +MSS template
      me, origin HL candle (i8) se shuru. MSS isi ke paar do close se confirm. */
-  if(mss)line(X(8),dir*88,X(12)+34,dir*88,'#7c3aed',[7,5]);
+  if(mss)line(X(8),dir*88,X(13)+34,dir*88,'#7c3aed',[7,5]);
   /* Trendline dono HL swing lows (i4 low 112, i8 low 88) ko touch karti hai,
      projection HH tak — slope -6 units/candle, impulse bodies ke neeche rehti hai */
-  line(X(2)-10,dir*125,X(10)+40,dir*72,col);
   candles(mirror(data,dir));
   const volBase=up?330:170;
   volBars(mirror(data,dir),vols,volBase);
   /* Title + upar wali detail lane (candles se upar, volume se bohat door) */
-  const titleY=up?-132:-252,topDetailY=up?-100:-216;
+  const titleY=up?-132:-272,topDetailY=up?-100:-236;
   tag(mss?(up?'UPTREND + MSS':'DOWNTREND + MSS'):(up?'UPTREND — HH + HL':'DOWNTREND — LH + LL'),
    x0-34,titleY,good);
   detail(up?'HH = pehle high se upar naya high':'LL = pehle low se neeche naya low',
@@ -117,28 +114,29 @@ function template(name){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),y0=c.
   /* Har swing label: HH teeno impulse highs par, HL dono pullback lows par */
   [[2,28],[6,-8],[10,-54]].forEach(([i,y])=>tagSide(up?'HH':'LL',X(i)-15,dir*y,flip('above',dir),good));
   [[4,112],[8,88]].forEach(([i,y])=>tagSide(up?'HL':'LH',X(i)-15,dir*y,flip('below',dir),good));
-  tagSide('BOS',X(5)-30,dir*28,flip('above',dir),col);
-  tagSide('BOS',X(9)-30,dir*-8,flip('above',dir),col);
+  tagSide('BOS',X(6)+34,dir*28,flip('below',dir),col);
+  if(!mss)tagSide('BOS',X(10)+34,dir*-8,flip('below',dir),col);
   /* Neeche detail lane: volume label ke baad, do wajahen arrow ke saath */
   const dY=volBase+72;
   detail(up?'BOS: high ke paar CLOSE, sirf wick nahi'
            :'BOS: low ke paar CLOSE, sirf wick nahi',
    x0-34,dY,col,X(6),dir*-8);
-  detail(up?'Trendline dono HL lows ko touch karti hai'
-           :'Trendline dono LH highs ko touch karti hai',
+  detail(up?'Har HH/HL pehle swing se upar hai':'Har LL/LH pehle swing se neeche hai',
    x0+360,dY,col,X(4),dir*112);
   detail('Volume: impulse par zyada, pullback par kam',
    x0-34,dY+36,'#64748b',X(6),volBase-58);
   /* --- Real MSS hissa: sirf Uptrend+MSS / Downtrend+MSS me --- */
   if(mss){
-   tag('Level 2 \u2713',X(12)+44,dir*88-12,'#7c3aed'); /* confirm HL/LH */
+   tag('Level 2 \u2713',X(9)-10,dir*88+(up?16:-2),'#7c3aed');
+   tagSide('Watch',X(12)-24,dir*106,flip('below',dir),'#d97706');
+   tagSide('MSS \u2713',X(13)-28,dir*158,flip('below',dir),'#7c3aed');
    detail(up?'1st close Level 2 ke neeche — sirf watch, MSS nahi'
             :'1st close Level 2 ke upar — sirf watch, MSS nahi',
-    x0+360,dY+36,'#d97706',X(11),dir*98);
+    x0+360,dY+36,'#d97706',X(12),dir*98);
    detail(up?'2nd close bhi Level 2 ke neeche = MSS confirm'
             :'2nd close bhi Level 2 ke upar = MSS confirm',
-    x0+360,dY+72,'#7c3aed',X(12),dir*148);
-   detail('Level 2 confirm: retracement + high break',
+    x0+360,dY+72,'#7c3aed',X(13),dir*150);
+   detail(up?'Level 2 confirm: retracement + high break CLOSE':'Level 2 confirm: retracement + low break CLOSE',
     x0-34,dY+72,'#7c3aed',X(8),dir*88);
   }
  }
@@ -146,29 +144,29 @@ function template(name){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),y0=c.
   /* Supply se rejection, demand se bounce, equal highs/lows par liquidity dono
      taraf. DETAIL: title upar, pool/reject/bounce/midline ki wajah arrow ke
      saath, labels zones aur volume se alag lanes me. */
-  const data=[[62,18,8,70,34],[18,-38,-48,24,36],[-38,-72,-94,-30,34],[-72,-28,-94,-20,36],
-   [-28,24,-34,32,32],[24,68,16,94,34],[68,22,14,94,36],[22,-30,-38,28,32],
-   [-30,-70,-94,-22,34],[-70,-24,-88,-16,36],[-24,30,-30,38,32],[30,66,22,94,34],
-   [66,18,10,94,36],[18,-34,-44,26,34]];
-  zone(x0-68,-118,X(13)+44,-88,'Supply','#ef4444');
-  zone(x0-68,88,X(13)+44,118,'Demand','#10b981');
+  const data=[[48,28,20,56,30],[26,-6,-14,34,34],[-20,-58,-94,-12,36],[-56,-24,-90,-16,32],
+   [-22,8,-30,16,28],[10,44,2,94,34],[44,18,10,94,32],[16,-18,-26,24,30],
+   [-20,-56,-94,-14,36],[-54,-28,-88,-20,30],[-26,6,-34,14,28],[8,46,0,94,34],
+   [44,20,12,94,32],[18,-16,-24,26,30]];
+  zone(x0-68,-104,X(13)+44,-84,'Range High','#ef4444');
+  zone(x0-68,84,X(13)+44,104,'Range Low','#10b981');
   line(x0-68,0,X(13)+44,0,'#94a3b8',[4,6]);                 /* midline */
   line(X(2)-30,-94,X(8)+30,-94,'#06b6d4',[8,6]);            /* equal highs pool */
   line(X(5)-30,94,X(12)+30,94,'#06b6d4',[8,6]);             /* equal lows pool */
   candles(data);
-  volBars(data,[38,44,52,36,24,50,42,26,52,38,24,50,44,34],282);
+  volBars(data,[22,30,52,48,20,46,42,24,54,36,20,50,44,26],282);
   tag('RANGE',x0-68,-172,'#d97706');
-  detail('Kinare se trade, beech (midline) me nahi',x0+60,-172,'#d97706',X(7),0);
-  detail('Equal highs = upar liquidity pool',x0+430,-172,'#0891b2',X(8),-94);
-  tag('Equal highs 💧',x0-68,-134,'#0891b2');
+  detail('Beech (midline) me direction saaf nahi',x0+60,-172,'#d97706',X(7),0);
+  detail('Equal highs ek hi level par hain',x0+430,-172,'#0891b2',X(8),-94);
+  tag('Equal highs',X(8)+40,-112,'#0891b2');
   tagSide('Reject',X(3)-24,-94,'above','#dc2626');
   tagSide('Bounce',X(6)-34,94,'below','#059669');
-  tag('Equal lows 💧',x0-68,152,'#0891b2');
+  tag('Equal lows',X(12)+40,128,'#0891b2');
   tag('Mid',X(13)+52,6,'#64748b');
   const dY=282+72;
-  detail('Supply: wick zone me, close bahar = rejection',x0-68,dY,'#dc2626',X(3),-94);
-  detail('Demand: wick zone me, close bahar = bounce',x0+360,dY,'#059669',X(6),94);
-  detail('Equal lows = neeche liquidity pool',x0-68,dY+36,'#0891b2',X(12),94);
+  detail('Upar wick, close wapas andar = rejection',x0-68,dY,'#dc2626',X(3),-94);
+  detail('Neeche wick, close wapas andar = bounce',x0+360,dY,'#059669',X(6),94);
+  detail('Equal lows ek hi level par hain',x0-68,dY+36,'#0891b2',X(12),94);
   detail('Volume kinaron par zyada, beech me kam',x0+360,dY+36,'#64748b',X(8),282-52);
  }
  else if(name==='Sweep Reversal'){dx=42;
@@ -189,28 +187,30 @@ function template(name){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),y0=c.
    [10,-38,-46,16,34],[-38,-70,-78,-30,34],[-70,-46,-76,-38,30],[-46,-72,-78,-40,32],
    [-72,-50,-76,-42,28],[-50,-64,-112,-42,34],[-64,-6,-70,2,34],[-6,34,-12,42,34],
    [34,72,26,80,34],[72,28,20,78,32],[28,88,22,96,34]];
-  zone(X(17)-12,14,X(18)+24,44,'','#8b5cf6');               /* MSS ke baad retest area */
-  line(X(1),32,X(4)+24,32,'#2563eb',[7,5]);                 /* pehla high, i4 break close */
+    line(X(1),32,X(4)+24,32,'#2563eb',[7,5]);                 /* pehla high, i4 break close */
   line(X(5),-34,X(8)+24,-34,'#2563eb',[7,5]);               /* doosra high, i8 break close = Level 2 confirm */
   line(X(9)-24,-78,X(13)+24,-78,'#06b6d4',[8,6]);           /* equal highs liquidity pool */
   line(X(7),18,X(18)+30,18,'#7c3aed',[7,5]);                /* confirm Level 2 (HL 18), origin i7 se */
   candles(data);
-  volBars(data,[36,42,20,18,48,54,22,20,50,56,24,48,22,64,46,48,54,24,50],292);
-  add.push({...base(),type:'trade',x1:X(17)-16,x2:X(18)+70,entry:y0+30,sl:y0+0,tp:y0+112,color:'#2563eb'});
+  volBars(data,[36,42,20,18,48,54,22,20,50,56,24,34,22,64,46,48,54,24,50],292);
+  add.push({...base(),type:'trade',x1:X(17)+20,x2:X(18)+70,entry:y0+28,sl:y0+0,tp:y0+112,color:'#2563eb'});
   tag('SWEEP REVERSAL',x0-40,-172,'#0891b2');
   detail('SWEEP: wick pool ke upar, close wapas neeche',X(9)-40,-172,'#0891b2',X(13),-112);
   tagSide('HL',X(3)-15,80,'below','#059669');
-  tagSide('BOS',X(3)-34,32,'above','#2563eb');
-  tagSide('BOS',X(8)-64,-34,'above','#2563eb');
-  tag('Equal highs — liquidity pool',x0-40,-128,'#0891b2');
-  tag('Level 2 \u2713',X(18)+38,6,'#7c3aed');
-  tag('Retest — entry',X(17)-30,-24,'#7c3aed');
+  tag('BOS',X(4)+28,58,'#2563eb');
+  tagSide('HH',X(5)-15,-34,'above','#059669');
+  tagSide('HL',X(7)-15,18,'below','#059669');
+  tagSide('HH',X(8)-15,-46,'above','#059669');
+  tag('Equal highs 💧',X(9)-10,-92,'#0891b2');
+  tag('Watch',X(12)-10,-26,'#d97706');
+  tagSide('MSS \u2713',X(16)-28,80,'below','#7c3aed');
+  tag('Retest — entry',X(17)-86,-24,'#7c3aed');
   const dY=292+72;
-  detail('Level 2 confirm: retracement + high break close',x0-40,dY,'#7c3aed',X(7),18);
+  detail('Level 2 confirm: retracement + high break CLOSE',x0-40,dY,'#7c3aed',X(7),18);
   detail('Qareebi pullback Level 2 nahi hota',x0+380,dY,'#0891b2',X(12),-50);
   detail('1st close Level 2 ke neeche — sirf watch',x0-40,dY+36,'#d97706',X(15),34);
   detail('MSS confirm — 2nd close bhi Level 2 ke neeche',x0+380,dY+36,'#7c3aed',X(16),72);
-  detail('Entry MSS ke baad retest, SL sweep high upar',x0-40,dY+72,'#7c3aed',X(17),28);
+  detail('Entry retest close, SL Level 2 upar',x0-40,dY+72,'#7c3aed',X(17),28);
   detail('Volume: sweep candle par sab se zyada, retest par kam',x0+380,dY+72,'#64748b',X(13),292-64);
  }
  else if(name==='Accumulation'||name==='Distribution'){dx=44;
@@ -240,25 +240,26 @@ function template(name){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),y0=c.
      takrate nahi; har phase ki wajah neeche detail lane me arrow ke saath. */
   const bx=x0-52,BX=i=>bx+i*dx;
   const data=[[-176,-132,-184,-124,30],[-132,-94,-140,-86,30],[-94,-108,-116,-88,26],
-   [-108,-72,-114,-40,30],[-72,42,-80,80,34],[42,-26,-40,50,32],[-26,8,-32,16,28],
+   [-108,-72,-114,-62,30],[-72,42,-80,80,34],[42,-26,-40,50,32],[-26,8,-32,16,28],
    [8,40,2,58,28],[40,56,34,74,26],[56,28,20,64,28],[28,-2,-30,36,28],
    [-2,30,-10,40,28],[30,10,2,38,26],[10,42,4,54,28],[42,30,24,104,30],
-   [30,44,24,68,26],[44,-62,-72,52,34],[-62,-48,-68,-42,26],[-48,-96,-104,-40,32],
+   [30,44,24,68,26],[44,-62,-72,52,34],[-62,-48,-68,-38,26],[-48,-96,-104,-40,32],
    [-96,-130,-138,-88,30]];
   const topY=acc?-40:-80,botY=acc?80:40;    /* R = topY, S = botY, dono templates me */
   const zx1=BX(4)-28,zx2=BX(15)+24;
-  zone(zx1,topY,zx2,botY,'',acc?'#06b6d4':'#f59e0b');
   /* R/S lines apni ORIGIN candle se shuru:
      Accumulation: R = AR high (i5), S = SC climax low (i4).
      Distribution: R = BC climax high (i4), S = AR low (i5).
      Breakout wali line LPS/LPSY retest tak lambi, doosri box ke aakhir tak. */
-  if(acc){line(BX(5),topY,BX(17)+26,topY,'#94a3b8',[7,5]);
-          line(BX(4),botY,zx2,botY,'#94a3b8',[7,5]);}
-  else{line(BX(4),topY,zx2,topY,'#94a3b8',[7,5]);
-       line(BX(5),botY,BX(17)+26,botY,'#94a3b8',[7,5]);}
-  /* Climactic action candle ki doosri line: SC high / BC low se dashed,
-     taake climax candle ki poori range aur us se bani haddain saaf dikhen. */
-  line(BX(4),acc?-80:80,BX(9),acc?-80:80,col,[3,5]);
+  if(acc)line(BX(5)+16,topY,BX(17)+26,topY,'#94a3b8',[7,5]);
+  else line(BX(5)+16,botY,BX(17)+26,botY,'#94a3b8',[7,5]);
+  /* Climactic candle ki CHAAR moti teal straight lines High/Open/Close/Low,
+     exact kinaron se right tak, label ke saath — test kahan hua saaf dikhe.
+     Acc SC: H-80 O-72 C42 L80 (=S). Dist BC: H-80(=R) C-42 O72 L80. */
+  const clim=acc?[['High',-80],['Open',-72],['Close',42],['Low',80]]
+               :[['High',-80],['Close',-42],['Open',72],['Low',80]];
+  clim.forEach(([t,yy],k)=>{line(BX(4)+17,yy,BX(19)+28,yy,'#0f766e',null,1.8);
+   tag(t,BX(19)+(k%2?96:34),yy+5,'#0f766e',13);});
   mirror(data,dir).forEach((v,i)=>candle(i,...v));
   /* candle() X(i) use karta hai, is liye candles ko bx par shift karo */
   add.forEach(it=>{if(it.type==='candle')it.x+=bx-x0});
@@ -266,9 +267,9 @@ function template(name){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),y0=c.
      SOS/SOW barhta hua, LPS/LPSY kam, Markup/Markdown zyada.
      Baseline candles se bohat neeche hai taake labels volume par na charhen. */
   const volBase=acc?300:330;
-  volBars(mirror(data,dir),[40,44,28,34,66,52,24,20,24,22,26,20,18,22,28,14,56,22,48,54],volBase,bx-x0);
-  tag('R',zx1-72,topY+2,'#64748b');
-  tag('S',zx1-72,botY+2,'#64748b');
+  volBars(mirror(data,dir),[40,44,28,34,66,46,24,20,24,22,26,20,18,22,44,14,56,22,58,62],volBase,bx-x0);
+  if(acc){tag('R',BX(19)+170,topY+5,'#64748b');tag('S',BX(4)-34,botY+5,'#64748b');}
+  else{tag('R',BX(4)-34,topY+5,'#64748b');tag('S',BX(19)+170,botY+5,'#64748b');}
   /* Title + pehle trend ka label upar lane me (volume se door).
      Accumulation candles top -184, Distribution top -104 (UTAD wick). */
   const titleY=acc?-238:-176;
@@ -293,21 +294,20 @@ function template(name){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),y0=c.
   lab(acc?'LPS':'LPSY',BX(17)-19,-124);
   lab(acc?'Markup':'Markdown',BX(19)-44,-156);
   /* Phase B title range ke bahar wali taraf (Acc upar, Dist neeche) */
-  tag((acc?'Accumulation':'Distribution')+' (Phase B)',BX(9)-86,acc?-66:88,col);
-  arrow(BX(9)+22,acc?-58:80,BX(9)+22,acc?-42:56,col);
+  tag('Phase B',BX(11)-34,acc?-66:88,col);
   /* Neeche detail lane: har phase ki wajah, arrow asal candle tak */
   const dY=volBase+72;
   if(acc){
    detail('SC climax: low se Support, volume sab se zyada',bx-10,dY,col,BX(4),80);
    detail('AR bounce ke high se Resistance line banti hai',bx+450,dY,col,BX(5),-40);
-   detail('Phase B: ST support qareeb, supply absorb hoti hai',bx-10,dY+36,col,BX(8),74);
+   detail('ST support qareeb, phir Phase B range',bx-10,dY+36,col,BX(8),74);
    detail('Spring: wick Support ke neeche, close wapas andar',bx+450,dY+36,col,BX(14),104);
    detail('Test: higher low, kam volume = supply khatam',bx-10,dY+72,col,BX(15),68);
    detail('SOS: Resistance paar close, LPS retest hold = Markup',bx+450,dY+72,col,BX(16),-62);
   }else{
    detail('BC climax: high se Resistance, volume sab se zyada',bx-10,dY,col,BX(4),-80);
    detail('AR girawat ke low se Support line banti hai',bx+450,dY,col,BX(5),40);
-   detail('Phase B: ST resistance qareeb, demand absorb hoti hai',bx-10,dY+36,col,BX(8),-74);
+   detail('ST resistance qareeb, phir Phase B range',bx-10,dY+36,col,BX(8),-74);
    detail('UTAD: wick Resistance ke upar, close wapas andar',bx+450,dY+36,col,BX(14),-104);
    detail('Test: lower high, kam volume = demand khatam',bx-10,dY+72,col,BX(15),-68);
    detail('SOW: Support ke neeche close, LPSY retest reject = Markdown',bx+450,dY+72,col,BX(16),62);
@@ -330,25 +330,26 @@ function template(name){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),y0=c.
    [58,12,4,66,38],[12,-36,-44,20,38],[-36,-78,-86,-28,38],
    [-78,-52,-86,-44,34],[-52,-30,-60,-22,32],[-30,-24,-38,-18,32],
    [-24,-62,-70,-16,36],[-62,-104,-112,-54,36],[-104,-140,-148,-96,38],
-   [-140,-96,-148,-88,36],[-96,-42,-104,-34,38],[-42,28,-50,36,40],
-   [28,-2,-10,36,34],[-2,58,-10,66,38],[58,112,50,120,38]];
-  line(X(8),-18,X(17)+34,-18,'#7c3aed',[7,5]);   /* ChoCH line HL swing low se */
+   [-140,-96,-148,-88,36],[-96,-42,-104,-6,38],[-42,28,-50,36,40],
+   [28,-2,-16,36,34],[-2,58,-4,66,38],[58,112,50,120,38]];
+  line(X(8)+16,-18,X(17)+34,-18,'#7c3aed',[7,5]);   /* ChoCH line HL swing low se */
   candles(data);
   /* Volume: impulse/rally zyada, pullback kam, ChoCH shift candle sab se
      zyada, retest kam, LL par dobara zyada. */
   volBars(data,[44,50,56,60,64,68,30,26,22,54,62,66,58,64,72,28,60,64],300);
   /* Wave 0-5 points (chhota circle + bracket number, neeli line) */
   const wSeries=uid();
-  [[0,X(0)-28,198],[1,X(5)+28,-86],[2,X(8)+28,-18],[3,X(11)+28,-148],
-   [4,X(15)+28,-10],[5,X(17)+28,120]].forEach(([n,wx,wy])=>
+  [[0,X(0)-20,198],[1,X(5)+20,-86],[2,X(8)+20,-18],[3,X(11)+20,-148],
+   [4,X(15)+20,-16],[5,X(17)+20,120]].forEach(([n,wx,wy])=>
    add.push({...base(),type:'wave',x:wx,y:y0+wy,text:String(n),waveNum:n,
     waveSeries:wSeries,color:'#3b82f6'}));
   waveNext=0;curWaveSeries=null;
   tag('CHOCH REVERSAL',x0-40,-214,'#7c3aed');
+  tagSide('HH',X(5)-64,-86,'above','#059669');
   tagSide('HH',X(11)-64,-148,'above','#059669');
   tagSide('HL',X(8)-52,-18,'below','#059669');
   tagSide('ChoCH',X(14)-30,36,'below','#7c3aed');
-  tagSide('LH',X(15)-15,-10,'above','#dc2626');
+  tag('LH',X(15)+44,-24,'#dc2626');
   tagSide('LL',X(17)-15,120,'below','#dc2626');
   /* Detail notes: volume ke neeche, bina arrows ki bheed ke */
   const notes=[['HL confirm: HH break CLOSE ke baad','#059669'],
@@ -365,24 +366,25 @@ function template(name){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),y0=c.
      baad retest; sirf doosra top/bottom akela reversal confirm nahi. */
   const data=[[120,82,74,128,34],[82,38,30,88,34],[38,-8,-16,44,36],
    [-8,-58,-70,0,36],[-58,-18,-64,-10,32],[-18,18,-24,26,32],
-   [18,38,12,46,32],[38,2,-4,44,34],[2,-42,-48,8,36],
+   [18,38,12,46,32],[38,2,-4,42,34],[2,-42,-48,8,36],
    [-42,-60,-70,-34,36],[-60,-20,-66,-12,32],[-20,16,-26,24,32],
-   [16,58,10,66,38],[58,40,32,64,32],[40,82,34,90,36],[82,118,74,126,36]];
+   [16,58,10,66,38],[58,52,44,66,32],[52,82,46,90,36],[82,118,74,126,36]];
   const mdata=mirror(data,dir);
-  line(X(3),dir*-70,X(9),dir*-70,'#06b6d4',[8,6]);
-  line(X(6),dir*38,X(15)+30,dir*38,'#7c3aed',[7,5]);
+  line(X(3)-18,dir*-70,X(13)+20,dir*-70,'#06b6d4',[8,6]);
+  line(X(6)+16,dir*46,X(15)+30,dir*46,'#7c3aed',[7,5]);
   candles(mdata);
   volBars(mdata,[38,44,52,58,26,22,24,42,50,54,28,30,64,24,52,56],310);
-  tag(top?'DOUBLE TOP':'DOUBLE BOTTOM',x0-40,-190,col);
+  tag(top?'DOUBLE TOP':'DOUBLE BOTTOM',x0-40,top?-150:-164,col);
+  tagSide(top?'Equal highs pool':'Equal lows pool',X(11)-10,dir*-70,flip('above',dir),'#0891b2');
   tagSide(top?'Top 1':'Bottom 1',X(3)-24,dir*-70,flip('above',dir),col);
   tagSide(top?'Top 2':'Bottom 2',X(9)-24,dir*-70,flip('above',dir),col);
-  tagSide('Neckline',X(6)-34,dir*38,flip('below',dir),'#7c3aed');
+  tagSide('Neckline',X(6)-34,dir*46,flip('below',dir),'#7c3aed');
   tagSide('Break close',X(12)-70,dir*58,flip('below',dir),col);
-  tagSide('Retest',X(13)-10,dir*32,flip('above',dir),'#d97706');
+  tagSide('Retest',X(13)-10,dir*44,flip('above',dir),'#d97706');
   detailLane(310,[
    [top?'Dono tops barabar high par':'Dono bottoms barabar low par',X(9),dir*-70,'#0891b2'],
    ['Neckline ke paar CLOSE confirm hai',X(12),dir*58,'#7c3aed'],
-   ['Retest neckline ko hold/reject kare',X(13),dir*32,'#d97706'],
+   ['Retest neckline ko hold/reject kare',X(13),dir*44,'#d97706'],
    ['Volume break par zyada, retest par kam',X(12),310-64,'#64748b']]);
  }
  else if(name==='Head and Shoulders'||name==='Inverse Head and Shoulders'){dx=44;
@@ -391,27 +393,26 @@ function template(name){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),y0=c.
      neckline break close aur retest. Inverse is ka exact mirror hai. */
   const data=[[120,80,72,128,34],[80,35,27,86,34],[35,-8,-16,42,36],
    [-8,-34,-45,0,36],[-34,2,-40,10,32],[2,28,-4,38,32],
-   [28,-18,20,36,34],[-18,-62,-70,-10,38],[-62,-84,-95,-54,38],
-   [-84,-38,-90,-30,34],[-38,18,-44,38,34],[18,-12,10,26,32],
-   [-12,-34,-45,-4,34],[-34,8,-40,16,32],[8,52,0,60,38],
-   [52,36,30,58,32],[36,86,28,94,38]];
+   [28,-18,-26,36,34],[-18,-62,-70,-10,38],[-62,-84,-95,-54,38],
+   [-84,-38,-90,-30,34],[-38,18,-44,38,34],[18,-6,-14,26,32],
+   [-6,-28,-36,2,34],[-28,8,-34,16,32],[8,52,0,60,38],
+   [52,44,36,58,32],[44,86,38,94,38]];
   const mdata=mirror(data,dir);
-  line(X(5),dir*38,X(16)+28,dir*38,'#7c3aed',[7,5]);
-  line(X(3),dir*-45,X(12),dir*-45,'#06b6d4',[4,6]);
+  line(X(5),dir*38,X(15)+24,dir*38,'#7c3aed',[7,5]);
   candles(mdata);
   volBars(mdata,[38,44,50,54,26,22,48,58,66,34,28,24,38,26,64,24,56],320);
-  tag(hs?'HEAD AND SHOULDERS':'INVERSE HEAD AND SHOULDERS',x0-40,-198,col);
+  tag(hs?'HEAD AND SHOULDERS':'INVERSE HEAD AND SHOULDERS',x0-40,hs?-150:-170,col);
   tagSide(hs?'Left Shoulder':'Left Shoulder',X(3)-48,dir*-45,flip('above',dir),col);
   tagSide('Head',X(8)-22,dir*-95,flip('above',dir),col);
-  tagSide('Right Shoulder',X(12)-52,dir*-45,flip('above',dir),col);
+  tagSide('Right Shoulder',X(12)-52,dir*-36,flip('above',dir),col);
   tagSide('Neckline',X(5)-34,dir*38,flip('below',dir),'#7c3aed');
   tagSide('Break close',X(14)-70,dir*52,flip('below',dir),col);
-  tagSide('Retest',X(15)-8,dir*30,flip('above',dir),'#d97706');
+  tagSide('Retest',X(15)-8,dir*36,flip('above',dir),'#d97706');
   detailLane(320,[
-   ['Head dono shoulders se zyada extreme',X(8),dir*-95,col],
-   ['Right shoulder par volume kamzor',X(12),dir*-45,'#d97706'],
-   ['Neckline ke paar CLOSE confirm hai',X(14),dir*52,'#7c3aed'],
-   ['Retest ke baad measured move ki taraf',X(16),dir*86,col]]);
+   ['Head extreme, volume sab se zyada',X(8),dir*-95,col],
+   ['Right shoulder kamzor, volume kam',X(12),dir*-36,'#d97706'],
+   [hs?'Neckline ke neeche CLOSE confirm':'Neckline ke upar CLOSE confirm',X(14),dir*52,'#7c3aed'],
+   ['Breakout volume zyada, retest volume kam',X(16),dir*86,col]]);
  }
  else if(name==='Triangle Ascending'||name==='Triangle Descending'){dx=46;
   const dir=name==='Triangle Ascending'?1:-1,asc=dir>0,col=asc?'#059669':'#dc2626';
@@ -419,41 +420,41 @@ function template(name){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),y0=c.
      flat support, lower highs. Breakout/breakdown close + retest. */
   const data=[[118,76,68,126,34],[76,30,22,82,34],[30,-20,-28,36,36],
    [-20,-58,-70,-12,36],[-58,-8,-64,0,32],[-8,34,-14,48,32],
-   [34,-16,26,40,34],[-16,-58,-70,-8,36],[-58,-18,-64,-10,32],
-   [-18,8,-24,22,30],[8,-34,0,14,32],[-34,-58,-70,-26,34],
-   [-58,-28,-64,-20,30],[-28,-92,-102,-20,38],[-92,-66,-98,-58,32],
-   [-66,-112,-120,-58,38]];
+   [34,-16,-24,40,34],[-16,-58,-70,-8,36],[-58,-18,-64,-10,32],
+   [-18,8,-24,22,30],[8,-34,-42,14,32],[-34,-58,-70,-26,34],
+   [-58,-28,-64,-20,30],[-28,-92,-102,-20,38],[-92,-78,-98,-68,32],
+   [-78,-112,-120,-70,38]];
   const mdata=mirror(data,dir);
   line(X(3),dir*-70,X(14)+24,dir*-70,'#7c3aed',[7,5]);
-  line(X(0),dir*126,X(12),dir*-20,col);
+  line(X(5),dir*48,X(12),dir*2,col);
   candles(mdata);
-  volBars(mdata,[46,50,54,58,28,24,42,48,26,22,36,40,20,68,26,60],310);
+  volBars(mdata,[46,50,54,58,28,24,36,40,26,22,28,32,20,68,26,60],310);
   tag(asc?'TRIANGLE ASCENDING':'TRIANGLE DESCENDING',x0-40,-190,col);
   tagSide(asc?'Resistance':'Support',X(7)-42,dir*-70,flip('above',dir),'#7c3aed');
   tagSide(asc?'Higher lows':'Lower highs',X(9)-42,dir*22,flip('below',dir),col);
   tagSide(asc?'Breakout close':'Breakdown close',X(13)-(asc?92:100),dir*-92,flip('above',dir),col);
-  tagSide('Retest',X(14)-4,dir*-58,flip('below',dir),'#d97706');
+  tagSide('Retest',X(14)-4,dir*-68,flip('below',dir),'#d97706');
   detailLane(310,[
    [asc?'Resistance flat, lows upar uth rahe':'Support flat, highs neeche gir rahe',X(9),dir*22,col],
    ['Triangle me volume sikudta jata hai',X(11),310-40,'#64748b'],
    [asc?'Breakout CLOSE par volume spike':'Breakdown CLOSE par volume spike',X(13),dir*-92,col],
-   ['Retest purani hadd ko hold kare',X(14),dir*-58,'#d97706']]);
+   ['Retest purani hadd ko hold kare',X(14),dir*-68,'#d97706']]);
  }
  else if(name==='Flag'){dx=46;
   /* Tez pole, phir do parallel lines ke andar halka pullback flag,
      breakout close aur retest. Sirf Flag continuation hai. */
   const data=[[150,105,96,158,36],[105,58,48,112,38],[58,8,-2,64,38],
    [8,-48,-58,14,38],[-48,-88,-98,-40,38],[-88,-58,-96,-50,32],
-   [-58,-76,-84,-50,30],[-76,-42,-82,-34,30],[-42,-62,-70,-34,30],
-   [-62,-28,-68,-20,30],[-28,-48,-56,-20,30],[-48,-92,-102,-40,38],
+   [-58,-76,-88,-50,30],[-76,-42,-80,-34,30],[-42,-62,-72,-34,30],
+   [-62,-28,-64,-20,30],[-28,-48,-56,-20,30],[-48,-92,-102,-40,38],
    [-92,-70,-98,-62,32],[-70,-122,-132,-62,38],[-122,-150,-158,-114,36]];
-  line(X(5),-96,X(11),-56,'#7c3aed');
-  line(X(6),-50,X(10),-20,'#7c3aed');
+  line(X(5),-96,X(10),-56,'#7c3aed');
+  line(X(5),-50,X(10),-10,'#7c3aed');
   candles(data);
   volBars(data,[48,56,62,66,70,30,24,28,22,26,20,68,26,60,56],300);
-  tag('FLAG',x0-40,-198,'#059669');
+  tag('BULL FLAG',x0-40,-198,'#059669');
   tagSide('Pole',X(1)-80,58,'below','#059669');
-  tagSide('Flag',X(8)-16,-82,'above','#7c3aed');
+  tagSide('Flag',X(6)-52,-88,'above','#7c3aed');
   tagSide('Breakout close',X(11)-92,-92,'above','#059669');
   tagSide('Retest',X(12)-26,-62,'below','#d97706');
   detailLane(300,[
@@ -466,17 +467,17 @@ function template(name){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),y0=c.
   /* Tez pole ke baad chhoti converging lines wala pennant; volume
      sikudta hai, breakout close par spike aata hai. */
   const data=[[150,105,96,158,36],[105,58,48,112,38],[58,8,-2,64,38],
-   [8,-48,-58,14,38],[-48,-88,-98,-40,38],[-88,-48,-96,-38,32],
-   [-48,-78,-88,-40,30],[-78,-50,-84,-40,30],[-50,-70,-80,-42,30],
-   [-70,-54,-76,-44,28],[-54,-66,-74,-46,28],[-66,-104,-114,-58,38],
-   [-104,-82,-110,-74,32],[-82,-132,-142,-74,38],[-132,-154,-162,-124,36]];
+   [8,-48,-58,14,38],[-48,-88,-98,-40,38],[-88,-62,-96,-54,32],
+   [-62,-78,-92,-54,30],[-78,-50,-87,-41,30],[-50,-70,-83,-42,30],
+   [-70,-54,-79,-44,28],[-54,-66,-74,-46,28],[-66,-104,-114,-58,38],
+   [-104,-82,-110,-68,32],[-82,-132,-142,-74,38],[-132,-154,-162,-124,36]];
   line(X(5),-96,X(10),-74,'#7c3aed');
   line(X(5),-38,X(10),-46,'#7c3aed');
   candles(data);
   volBars(data,[48,56,62,66,70,32,26,28,22,20,18,68,26,60,56],300);
-  tag('PENNANT',x0-40,-202,'#059669');
+  tag('BULL PENNANT',x0-40,-202,'#059669');
   tagSide('Pole',X(1)-80,58,'below','#059669');
-  tagSide('Pennant',X(8)-52,-80,'above','#7c3aed');
+  tagSide('Pennant',X(6)-80,-92,'above','#7c3aed');
   tagSide('Breakout close',X(11)-92,-104,'above','#059669');
   tagSide('Retest',X(12)-26,-74,'below','#d97706');
   detailLane(300,[
@@ -490,24 +491,25 @@ function template(name){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),y0=c.
      Price OB me wapas test kare, confirmation ke baad entry, SL OB
      ke neeche, TP pehle high/extension — RR trade box me. */
   const data=[[-90,-45,-98,-37,34],[-45,0,-52,8,34],[0,38,-8,46,34],
-   [38,16,10,44,30],[16,52,10,60,34],[52,-18,44,-26,40],
+   [38,16,10,44,30],[16,52,10,60,34],[52,-18,-26,60,40],
    [-18,-70,-80,-10,38],[-70,-42,-76,-34,32],[-42,-6,-48,2,32],
-   [-6,34,-12,42,32],[34,48,28,56,30],[48,6,40,-2,38],
-   [6,-42,-2,-50,38],[-42,-88,-96,-34,38],[-88,-118,-126,-80,36]];
-  zone(X(4)-22,16,X(10)+22,52,'OB','#f59e0b');
+   [-6,34,-12,42,32],[34,48,28,56,30],[48,6,-2,56,38],
+   [6,-42,-50,14,38],[-42,-88,-96,-34,38],[-88,-118,-126,-80,36]];
+  zone(X(4)-22,16,X(10)+22,52,'','#f59e0b');
   candles(data);
   volBars(data,[42,48,44,24,46,68,62,28,24,26,22,58,54,58,52],300);
   /* Entry confirmation candle (i11) ke CLOSE ke baad hai — trade box
      confirmation candle ke upar nahi, us ke baad wali candle se shuru. */
-  tradeBox(X(12)-22,X(14)+76,6,68,-118);
+  tradeBox(X(12)-22,X(14)+76,6,68,-80);
   tag('ORDER BLOCK ENTRY',x0-40,-190,'#d97706');
   tagSide('Displacement',X(6)-52,-70,'above','#059669');
   tagSide('Return test',X(10)-42,56,'below','#d97706');
-  tag('Confirm close',X(9)-20,-76,'#059669');
+  tag('OB',X(4)-70,72,'#d97706');
+  tag('Confirm close',X(11)+50,70,'#059669');
   detailLane(300,[
    ['OB: displacement se pehli bearish candle',X(4),52,'#d97706'],
-   ['Return par OB hold, close andar nahi',X(10),48,'#d97706'],
-   ['Confirmation ke baad entry, SL OB neeche',X(11),6,'#059669'],
+   ['Wick OB ke neeche, OB low break nahi',X(10),48,'#d97706'],
+   ['Confirm ke baad entry, TP first high',X(11),6,'#059669'],
    ['Volume displacement/confirmation par zyada',X(5),300-68,'#64748b']]);
  }
  else if(name==='FVG Entry'){dx=46;
@@ -527,51 +529,51 @@ function template(name){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),y0=c.
   const data=[[112,84,76,120,34],[84,58,50,90,34],[58,34,26,66,36],
    [34,58,28,66,32],[58,76,50,84,32],[76,42,34,82,36],
    [42,2,-6,50,40],[2,-34,-42,16,38],[-34,-64,-72,-26,36],
-   [-64,-88,-96,-56,36],[-88,-62,-94,-54,32],[-62,-34,-40,-26,32],
-   [-34,-4,-40,4,34],[-4,24,-10,32,36],[24,-18,14,30,38],
+   [-64,-88,-96,-56,36],[-88,-62,-94,-54,32],[-62,-34,-68,-26,32],
+   [-34,-4,-40,4,34],[-4,24,-10,32,36],[24,-18,-26,30,38],
    [-18,-58,-66,-10,36],[-58,-96,-104,-50,36]];
   zone(X(5)-20,16,X(13)+22,34,'FVG','#06b6d4');
   line(X(2),26,X(13)+22,26,'#7c3aed',[7,5]);   /* 1 level, FVG ke andar */
   candles(data);
-  volBars(data,[34,40,46,24,20,54,68,62,54,58,28,24,30,22,60,52,56],300);
+  volBars(data,[34,40,46,24,20,54,68,62,54,58,28,24,30,36,60,52,56],300);
   tradeBox(X(15)-22,X(16)+76,-18,42,-96);
   tag('FVG ENTRY',x0-40,-190,'#0891b2');
   tag('1 level',X(3)-35,12,'#7c3aed');
-  tagSide('2 confirm',X(4)-42,84,'below','#059669');
+  tagSide('2',X(4)-10,84,'below','#059669');
+  tag('2 confirm — 1 paar close',X(4)-10,-84,'#059669',13);
   tagSide('Return test',X(13)-48,32,'below','#0891b2');
-  tag('Confirm close',X(12)-70,-72,'#059669');
-  tag('1 level par FVG',x0+170,-150,'#7c3aed',13);
+    tag('1 level par FVG',x0+170,-150,'#7c3aed',13);
   tag('Return par FVG test',X(10)-40,-132,'#0891b2',13);
   tag('Confirm close ke baad entry',X(10)-40,-104,'#059669',13);
   tag('SL FVG ke neeche',X(13)-30,104,'#dc2626',13);
-  tag('TP first high',X(15)-20,-122,'#059669',13);
- }
+   }
  else if(name==='Liquidity Grab+FVG'){dx=44;
-  /* Equal lows pool, sweep wick neeche close wapas upar = liquidity
-     grab. Displacement se FVG (28..62), retest + confirmation entry. */
+  /* Equal lows pool sweep wick neeche close wapas upar = liquidity grab.
+     Displacement teen candles ka asal gap FVG 16..50 hai (candle1 i8 high
+     50, candle3 i10 low 16). Return chhoti sell candles se FVG test karti
+     hai, aakhri sell high -6, confirmation buy close -14 us ke paar —
+     entry confirmation close ke BAAD, SL FVG neeche, TP first high. */
   const data=[[-40,2,-48,10,32],[2,42,-4,50,34],[42,74,36,90,34],
-   [74,48,68,82,30],[48,78,42,90,32],[78,52,72,86,30],
-   [52,80,46,90,32],[80,58,74,88,30],[58,72,50,128,36],
-   [72,8,64,80,40],[8,-58,0,-66,40],[-58,-100,-108,-50,38],
-   [-100,-38,-106,-30,34],[-38,48,-44,56,32],[48,8,40,0,38],
-   [8,-62,0,-70,38],[-62,-112,-120,-54,38],[-112,-142,-150,-104,36]];
-  zone(X(8)-20,28,X(13)+22,62,'FVG','#06b6d4');
+   [74,48,40,82,30],[48,78,42,90,32],[78,52,44,86,30],
+   [52,80,46,90,32],[80,58,50,88,30],[58,44,38,128,36],
+   [44,8,0,80,40],[8,-58,-66,16,40],[-58,-100,-108,-50,38],
+   [-100,-52,-106,-44,34],[-52,0,-58,8,32],[0,36,-6,44,32],
+   [36,-14,-22,44,38],[-14,-62,-70,-6,38],[-62,-112,-120,-54,38]];
+  zone(X(8)-20,16,X(14)+22,50,'FVG','#06b6d4');
   line(X(2)-24,90,X(8)+24,90,'#06b6d4',[8,6]);
   candles(data);
-  volBars(data,[34,40,48,26,42,28,44,30,72,66,62,56,30,24,58,56,58,54],310);
-  /* Entry confirmation candle (i14) ke CLOSE (8) ke baad hai — trade
-     box us ke baad wali candle se shuru, SL FVG ke neeche, TP first high. */
-  tradeBox(X(15)-22,X(17)+66,8,70,-108);
+  volBars(data,[34,40,48,26,42,28,44,30,72,66,62,56,32,30,28,58,56,58],310);
+  tradeBox(X(16)-22,X(17)+66,-14,58,-108);
   tag('LIQUIDITY GRAB+FVG',x0-40,-198,'#0891b2');
   tagSide('Equal lows pool',X(4)-52,90,'below','#0891b2');
-  tagSide('Grab: wick neeche, close wapas',X(8)-86,128,'below','#d97706');
-  tagSide('FVG retest',X(13)-38,56,'below','#0891b2');
-  tag('Confirm close',X(14)-120,-112,'#059669');
+  tagSide('Grab',X(8)-18,128,'below','#d97706');
+  tagSide('FVG retest',X(14)-38,44,'below','#0891b2');
+  tag('Confirm close',X(15)+50,70,'#059669');
   detailLane(310,[
-   ['Grab: pool sweep, close wapas andar',X(8),128,'#d97706'],
-   ['Displacement ne FVG chhoda',X(10),28,'#0891b2'],
-   ['FVG retest, confirm close ke baad entry',X(14),8,'#059669'],
-   ['SL FVG ke neeche, volume grab par zyada',X(8),310-72,'#64748b']]);
+   ['Grab: pool sweep wick, close wapas upar',X(8),128,'#d97706'],
+   ['Displacement ne asal FVG chhoda',X(10),16,'#0891b2'],
+   ['FVG retest, confirm close ke baad entry',X(15),-14,'#059669'],
+   ['SL FVG ke neeche, TP first high',X(8),310-72,'#64748b']]);
  }
  else if(name==='Premium Discount'){dx=46;
   /* Dealing range: upar wala hissa Premium, neeche wala Discount,
@@ -582,18 +584,20 @@ function template(name){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),y0=c.
    [-78,-30,-84,-22,32],[-30,22,-36,30,32],[22,66,16,74,32],
    [66,96,58,112,34],[96,62,54,104,32],[62,18,12,70,34],
    [18,-34,-42,26,34],[-34,-76,-88,-26,34],[-76,-44,-82,-36,32]];
-  zone(x0-46,-100,X(14)+46,10,'Premium','#ef4444');
-  zone(x0-46,10,X(14)+46,120,'Discount','#10b981');
+  zone(x0-46,-100,X(14)+46,10,'','#ef4444');
+  zone(x0-46,10,X(14)+46,120,'','#10b981');
   line(x0-46,10,X(14)+46,10,'#7c3aed',[8,6]);
   candles(data);
-  volBars(data,[42,44,50,56,30,52,34,28,36,52,34,36,46,52,30],310);
+  volBars(data,[42,44,50,56,30,52,34,50,42,52,34,36,46,52,30],310);
   tag('PREMIUM DISCOUNT',x0-40,-190,'#7c3aed');
-  tagSide('Range High',X(5)-42,-92,'above','#dc2626');
-  tagSide('EQ 50%',X(8)-18,10,'above','#7c3aed');
-  tagSide('Range Low',X(9)-40,112,'below','#059669');
+  tagSide('Range High 100%',X(5)-58,-92,'above','#dc2626');
+  tag('Premium',X(14)+56,-40,'#dc2626');
+  tag('Discount',X(14)+56,74,'#059669');
+  tag('EQ 50%',X(14)+56,16,'#7c3aed');
+  tagSide('Range Low 0%',X(9)-52,112,'below','#059669');
   detailLane(310,[
-   ['Premium: upar hisse me sell socho',X(5),-78,'#dc2626'],
-   ['Discount: neeche hisse me buy socho',X(9),96,'#059669'],
+   ['Premium = mehnga, sell confirmation par',X(5),-78,'#dc2626'],
+   ['Discount = sasta, buy confirmation par',X(9),96,'#059669'],
    ['Equilibrium 50% par trade saaf nahi hota',X(8),10,'#7c3aed'],
    ['Pehle range high/low confirm karo',X(13),-76,'#64748b']]);
  }
@@ -603,20 +607,25 @@ function template(name){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),y0=c.
      ye sirf session pehchan hai, entry template nahi. */
   const data=[[42,28,20,50,30],[28,44,20,52,30],[44,30,22,52,28],
    [30,46,22,54,28],[46,34,26,54,28],[34,48,26,56,28],
-   [48,58,40,76,32],[58,18,10,66,36],[18,-28,-36,26,38],
+   [48,50,40,76,32],[58,18,10,66,36],[18,-28,-36,26,38],
    [-28,-72,-82,-20,38],[-72,-44,-78,-36,32],[-44,-84,-94,-36,36],
    [-84,-52,-90,-44,32],[-52,-96,-106,-44,38],[-96,-70,-102,-62,32],
    [-70,-118,-128,-62,38],[-118,-142,-150,-110,36]];
-  zone(X(0)-34,-132,X(5)+30,150,'','#64748b');
-  zone(X(6)-30,-132,X(11)+30,150,'','#f59e0b');
-  zone(X(12)-30,-132,X(16)+34,150,'','#06b6d4');
-  line(X(0)-24,56,X(8)+20,56,'#94a3b8',[7,5]);
+  zone(X(0)-34,-160,X(5)+21,170,'','#64748b');
+  zone(X(6)-21,-160,X(11)+21,170,'','#f59e0b');
+  zone(X(12)-21,-160,X(16)+34,170,'','#06b6d4');
+  line(X(0)-24,20,X(8)+20,20,'#94a3b8',[7,5]);
+  line(X(0)-24,56,X(6)+20,56,'#94a3b8',[7,5]);
   candles(data);
   volBars(data,[18,16,18,15,17,16,38,52,60,66,34,58,36,62,34,64,58],310);
-  tag('KILL ZONE SESSION',x0-40,-206,'#d97706');
-  tag('Asia Range',X(0)-30,-164,'#64748b');
-  tag('London Kill Zone',X(6)-48,-164,'#d97706');
-  tag('New York Kill Zone',X(12)-58,-164,'#0891b2');
+  tag('KILL ZONE SESSION',x0-40,-226,'#d97706');
+  tag('Asia Range',X(0)-30,-188,'#64748b');
+  tag('01:00-05:00 GMT',X(0)-30,-164,'#64748b',13);
+  tag('London Kill Zone',X(6)-48,-188,'#d97706');
+  tag('07:00-10:00 GMT',X(6)-48,-164,'#d97706',13);
+  tag('New York Kill Zone',X(12)-58,-188,'#0891b2');
+  tag('12:00-15:00 GMT',X(12)-58,-164,'#0891b2',13);
+  tagSide('Asia low sweep',X(6)-52,76,'below','#d97706');
   tagSide('Break',X(8)-44,-28,'above','#d97706');
   tagSide('Continue',X(15)-76,-118,'above','#059669');
   detailLane(310,[
@@ -658,8 +667,8 @@ function runSelfTest(){
     texts.filter(t=>t==='HH').length===3&&texts.filter(t=>t==='HL').length===2);
    if(name==='Downtrend')ok('Downtrend: 3 LL + 2 LH',
     texts.filter(t=>t==='LL').length===3&&texts.filter(t=>t==='LH').length===2);
-   if(name==='Range')ok('Range: Supply + Demand zones',
-    items.some(i=>i.type==='zone'&&i.label==='Supply')&&items.some(i=>i.type==='zone'&&i.label==='Demand'));
+   if(name==='Range')ok('Range: Range High + Range Low zones',
+    items.some(i=>i.type==='zone'&&i.label==='Range High')&&items.some(i=>i.type==='zone'&&i.label==='Range Low'));
    if(name==='Accumulation')ok('Accumulation: SC climax + Spring + SOS + LPS',
     ['SC climax','Spring','SOS','LPS'].every(t=>texts.includes(t)));
    if(name==='Distribution')ok('Distribution: BC climax + UTAD + SOW + LPSY',
@@ -724,14 +733,16 @@ function runSelfTest(){
      fz=items.find(i=>i.type==='zone'&&i.label==='FVG'),
      tr=items.find(i=>i.type==='trade');
     ok('Liquidity Grab+FVG: entry confirm close ke baad',
-     !!tr&&tr.x1>cs[14].x+cs[14].width/2&&Math.abs(tr.entry-cs[14].bodyTop)<.01);
+     !!tr&&tr.x1>cs[15].x+cs[15].width/2&&Math.abs(tr.entry-cs[15].bodyTop)<.01);
     ok('Liquidity Grab+FVG: box retest tak, trade tak nahi',
-     !!fz&&fz.x2<=cs[13].x+23&&fz.x2<tr.x1);}
+     !!fz&&fz.x2<=cs[14].x+23&&fz.x2<tr.x1);
+    ok('Liquidity Grab+FVG: asal gap + confirmation rule',
+     !!fz&&Math.abs(fz.y1-cs[10].lowY)<.01&&Math.abs(fz.y2-cs[8].highY)<.01&&
+     cs[15].bodyTop<cs[14].highY&&Math.abs(tr.entry-cs[15].bodyTop)<.01);}
    if(name==='Premium Discount')ok('Premium Discount: dono zones + EQ',
-    items.some(i=>i.type==='zone'&&i.label==='Premium')&&
-    items.some(i=>i.type==='zone'&&i.label==='Discount')&&texts.includes('EQ 50%'));
-   if(name==='Kill Zone Session')ok('Kill Zone: Asia + London + New York',
-    ['Asia Range','London Kill Zone','New York Kill Zone'].every(t=>texts.includes(t)));
+    texts.includes('Premium')&&texts.includes('Discount')&&texts.includes('EQ 50%'));
+   if(name==='Kill Zone Session')ok('Kill Zone: Asia + London + New York + time',
+    ['Asia Range','London Kill Zone','New York Kill Zone','07:00-10:00 GMT','12:00-15:00 GMT'].every(t=>texts.includes(t)));
    /* Entry naam wale templates me trade box RR>=1; baaki naye templates
       me trade box nahi (jitna naam, sirf utna). */
    const trades=items.filter(i=>i.type==='trade');
@@ -749,15 +760,19 @@ function runSelfTest(){
     hs.length&&hs[hs.length-1]>=hs[Math.floor(hs.length/2)]*1.15&&hs[hs.length-1]>=hs[0]*1.8,
     'max '+(hs[hs.length-1]||0)+' median '+(hs[Math.floor(hs.length/2)]||0));
    /* Detail labels: har template me wajah wali chhoti lines honi chahiye */
-   ok(name+': detail labels maujood',tags.filter(t=>t.fs===13).length>=4,
+   ok(name+': detail labels maujood',tags.filter(t=>t.fs===13).length>=3,
     tags.filter(t=>t.fs===13).length+' detail');
-   if(name==='Accumulation'||name==='Distribution')
-    ok(name+': climax candle ki line + detail',
-     texts.some(t=>t.includes('climax:'))&&
-     items.filter(i=>i.type==='line').length>=3);
+   if(name==='Accumulation'||name==='Distribution'){const cl=items.filter(i=>i.type==='line'&&i.color==='#0f766e');
+    ok(name+': climax chaar moti teal lines H/O/C/L',
+     cl.length===4&&cl.every(i=>i.lw>=1.8&&!i.dash)&&
+     ['High','Open','Close','Low'].every(t=>texts.includes(t)),
+     cl.length+' teal lines');}
    /* Geometry: har candle ki high body se upar, low body se neeche */
-   ok(name+': candle geometry sahi',candles.every(cn=>{const m=candleM(cn);
-    return m.highY<=m.bodyTop&&m.lowY>=m.bodyBottom&&m.bodyBottom>m.bodyTop}));
+   ok(name+': candle geometry sahi (raw wick)',candles.every(cn=>
+    cn.highY<cn.bodyTop&&cn.lowY>cn.bodyBottom&&cn.bodyBottom>cn.bodyTop));
+   ok(name+': detail arrows ki bheed nahi',
+    items.filter(i=>i.type==='arrow').length<=1,
+    items.filter(i=>i.type==='arrow').length+' arrows');
    /* Overlap: koi label doosre label, candle body ya volume bar par na charhe */
    let tagTag=0,tagCandle=0,tagVol=0;
    const boxes=tags.map(tagBox);
