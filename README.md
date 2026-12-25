@@ -55,7 +55,7 @@ par right-click → "Open with Live Server" chal jayega.
 
 ## Features (sab barqarar)
 
-- Candles (bull/bear, wick/body handles), trendline, level, zone OB/FVG,
+- Candles (bull/bear, wick/body handles), trendline, level, zone OB/FVG/Supply/Demand/Zone/None (None = box par koi label nahi; purana selected zone None karne se label hat jata hai),
   arrow, pen, text, BOS/ChoCH/MSS labels, liquidity pool, wave 0→1→2→3→4→5 line (0 origin se shuru)
 - **Fib + Trend Fib (A-B-C)** — ⚙ Fib Setting panel: har level checkbox
   show/hide, number apna likho (1.618 ki jagah 1.620), rang, add/delete
@@ -71,7 +71,7 @@ par right-click → "Open with Live Server" chal jayega.
   grid, 🧲 snap magnet, Compact toolbar, mobile touch + pinch zoom
 - Export: PNG, 🖼 WebP, JSON save/load, image import (compress hokar lagti hai)
 - **Autosave do backup slots me** — ek kharab ho to doosra load ho jata hai
-- **🩺 Self Test** button templates ki geometry + label overlap check chalata hai (66 checks),
+- **🩺 Self Test** button templates ki geometry + label overlap check chalata hai (70 checks),
   **📜 Log** me structured error log dikhta hai
 
 ## Security (CSP)
