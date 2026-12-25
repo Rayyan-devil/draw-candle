@@ -75,8 +75,12 @@ par right-click → "Open with Live Server" chal jayega.
 - Pages/slides tabs, ▶ Presentation mode, Ctrl+K tool search, dark/light,
   grid, 🧲 snap magnet, Compact toolbar, mobile touch + pinch zoom
 - Export: PNG, 🖼 WebP, JSON save/load, image import (compress hokar lagti hai)
+- **Khaali board par welcome** (Excalidraw jaisi) — beech me Trading
+  Whiteboard naam, browser-save/JSON note, 📂 Open (`Ctrl+O`), ❓ Help
+  aur 📐 Template chuno (toolbar ki taraf arrow ishara). Kuch draw
+  karte hi ghayab, board khaali karne par wapas, dark/light dono me.
 - **Autosave do backup slots me** — ek kharab ho to doosra load ho jata hai
-- **🩺 Self Test** button templates ki geometry + label overlap check chalata hai (204 checks),
+- **🩺 Self Test** button templates ki geometry + label overlap check chalata hai (208 checks),
   **📜 Log** me structured error log dikhta hai
 
 ## Security (CSP)
@@ -94,14 +98,14 @@ kaam karna ho to ye folder wala project behtar hai (code saaf, alag alag).
 
 ## Cache / naya version (hard refresh nahi chahiye)
 
-**Maujooda version: v20261225.4** — ye number board par neeche left
+**Maujooda version: v20261225.5** — ye number board par neeche left
 zoom bar me bhi dikhta hai.
 
 User ko hard refresh (Ctrl+F5) karne ki zaroorat nahi. Sirf refresh
 karo ya site band karke dobara kholo, naya code khud load hoga:
 
 - `index.html` me saare CSS/JS links par version query hai
-  (`css/style.css?v=20261225.4`, `js/app.js?v=20261225.4` waghera) —
+  (`css/style.css?v=20261225.5`, `js/app.js?v=20261225.5` waghera) —
   version badalte hi browser purana cached CSS/JS nahi uthata.
 - `index.html` me `Cache-Control: no-cache, no-store` meta lines aur
   `app-version` meta hai.
