@@ -384,16 +384,35 @@ function runSelfTest(){
    waveNum:n,waveSeries:'wv_series',color:'#10b981'}));
   page().items=items;normalizeWaves();
   ok('Wave adhoori 0,1,2 ke baad agla 3',waveNext===3&&curWaveSeries==='wv_series');
-  /* Migration: purani 1-5 wali adhoori series 1,2 ke baad agla 3 (board na toote) */
+  /* Migration renumber: purani 1,2 load par 0,1 banegi, agla 2 */
   items=[1,2].map(n=>({id:'wv'+n,type:'wave',x:n*100,y:0,text:String(n),
    waveNum:n,waveSeries:'wv_old',color:'#10b981'}));
   page().items=items;normalizeWaves();
-  ok('Wave purani 1,2 series ke baad agla 3 (migration)',waveNext===3&&curWaveSeries==='wv_old');
-  /* Migration: purani mukammal 1-5 ke baad nayi series 0 origin se */
+  ok('Wave purani 1,2 renumber 0,1 (migration)',
+   items.map(i=>i.text).join(',')==='0,1'&&waveNext===2&&curWaveSeries==='wv_old'&&
+   items.every(i=>i.color===WAVE_BLUE));
+  /* Migration renumber: purani 1-5 load par 0,1,2,3,4 banegi, agla (5) */
   items=[1,2,3,4,5].map(n=>({id:'wv'+n,type:'wave',x:n*100,y:0,text:String(n),
    waveNum:n,waveSeries:'wv_old',color:'#10b981'}));
   page().items=items;normalizeWaves();
-  ok('Wave purani mukammal 1-5 ke baad agla 0',waveNext===0&&curWaveSeries===null);
+  ok('Wave purani 1-5 renumber 0,1,2,3,4 (migration)',
+   items.map(i=>i.text).join(',')==='0,1,2,3,4'&&waveNext===5&&curWaveSeries==='wv_old');
+  /* Migration: do purani 1-5 series, dono 0 se renumber hongi */
+  items=[...[1,2,3,4,5].map(n=>({id:'wva'+n,type:'wave',x:n*100,y:0,text:String(n),
+    waveNum:n,waveSeries:'wv_a',color:'#10b981'})),
+   ...[1,2,3,4,5].map(n=>({id:'wvb'+n,type:'wave',x:600+n*100,y:0,text:String(n),
+    waveNum:n,waveSeries:'wv_b',color:'#10b981'}))];
+  page().items=items;normalizeWaves();
+  const wgOld=waveGroups();
+  ok('Wave do purani series dono 0 se renumber',wgOld.length===2&&
+   wgOld.every(g=>g.map(i=>i.text).join(',')==='0,1,2,3,4'));
+  /* Bina series wale purane 1-5,1-5 bhi do series me 0 se renumber */
+  items=[1,2,3,4,5,1,2,3,4,5].map((n,i)=>({id:'wvns'+i,type:'wave',x:i*100,y:0,
+   text:String(n),waveNum:n,color:'#10b981'}));
+  page().items=items;normalizeWaves();
+  const wgNs=waveGroups();
+  ok('Wave bina-series purani series 0 se renumber',wgNs.length===2&&
+   wgNs.every(g=>g.map(i=>i.text).join(',')==='0,1,2,3,4'));
  }catch(e){
   ok('Self test chala',false,String(e&&e.message||e));
   logEvent('error','self_test_crash',String(e&&e.message||e));
