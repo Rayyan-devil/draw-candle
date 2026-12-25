@@ -474,14 +474,16 @@ function template(name){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),y0=c.
    [-18,-70,-80,-10,38],[-70,-42,-76,-34,32],[-42,-6,-48,2,32],
    [-6,34,-12,42,32],[34,48,28,56,30],[48,6,40,-2,38],
    [6,-42,-2,-50,38],[-42,-88,-96,-34,38],[-88,-118,-126,-80,36]];
-  zone(X(4)-22,16,X(11)+22,52,'OB','#f59e0b');
+  zone(X(4)-22,16,X(10)+22,52,'OB','#f59e0b');
   candles(data);
   volBars(data,[42,48,44,24,46,68,62,28,24,26,22,58,54,58,52],300);
-  tradeBox(X(11)-16,X(14)+76,6,68,-118);
+  /* Entry confirmation candle (i11) ke CLOSE ke baad hai — trade box
+     confirmation candle ke upar nahi, us ke baad wali candle se shuru. */
+  tradeBox(X(12)-22,X(14)+76,6,68,-118);
   tag('ORDER BLOCK ENTRY',x0-40,-190,'#d97706');
   tagSide('Displacement',X(6)-52,-70,'above','#059669');
   tagSide('Return test',X(10)-42,56,'below','#d97706');
-  tagSide('Confirm',X(11)-64,-2,'above','#059669');
+  tag('Confirm close',X(9)-20,-76,'#059669');
   detailLane(300,[
    ['OB: displacement se pehli bearish candle',X(4),52,'#d97706'],
    ['Return par OB hold, close andar nahi',X(10),48,'#d97706'],
@@ -489,26 +491,40 @@ function template(name){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),y0=c.
    ['Volume displacement/confirmation par zyada',X(5),300-68,'#64748b']]);
  }
  else if(name==='FVG Entry'){dx=46;
-  /* Teen candle displacement me pehli candle high (20) aur teesri
-     candle low (-26) ke darmiyan khaali gap = bullish FVG. Return
-     gap me, confirmation, entry/SL/TP RR ke saath. */
-  const data=[[92,58,50,100,32],[58,76,50,84,30],[76,44,36,82,32],
-   [44,70,38,78,34],[70,28,20,78,36],[28,-34,20,-42,40],
-   [-34,-82,-90,-26,38],[-82,-112,-120,-74,36],[-112,-84,-118,-76,32],
-   [-84,-38,-90,-30,34],[-38,0,-44,8,32],[0,14,-6,22,30],
-   [14,-42,6,-50,38],[-42,-88,-96,-34,38],[-88,-128,-136,-80,36]];
-  zone(X(4)-22,-26,X(12)+22,20,'FVG','#06b6d4');
+  /* SAHI tartib (Rayyan correction): pehle uptrend 1-2 confirm —
+     1 level = pehla high (26), retracement ka low 84 = 2, phir
+     displacement candle (i6) 1 level ke paar CLOSE karke 2 confirm
+     karti hai. Displacement ki teen candles me candle1 high (34) aur
+     candle3 low (16) ke darmiyan gap = FVG, aur 1 level (26) usi FVG
+     ke andar hai — yani FVG 1 ke level par hai, wahi se entry setup.
+     Price wapas FVG test karti hai (i13 bari return candle, close 24
+     1 level ke qareeb), phir bullish confirmation candle (i14) pichli
+     sell candle ke high ke paar CLOSE karti hai. Entry us confirmation
+     close ke BAAD hai, pehle nahi — trade box confirmation candle ke
+     baad wali candle se shuru hota hai. SL FVG ke neeche, TP first high.
+     FVG box sirf displacement se return test tak hai, trade box tak
+     lamba nahi. Arrows nahi — chhoti detail notes saaf jagah par. */
+  const data=[[112,84,76,120,34],[84,58,50,90,34],[58,34,26,66,36],
+   [34,58,28,66,32],[58,76,50,84,32],[76,42,34,82,36],
+   [42,2,-6,50,40],[2,-34,-42,16,38],[-34,-64,-72,-26,36],
+   [-64,-88,-96,-56,36],[-88,-62,-94,-54,32],[-62,-34,-40,-26,32],
+   [-34,-4,-40,4,34],[-4,24,-10,32,36],[24,-18,14,30,38],
+   [-18,-58,-66,-10,36],[-58,-96,-104,-50,36]];
+  zone(X(5)-20,16,X(13)+22,34,'FVG','#06b6d4');
+  line(X(2),26,X(13)+22,26,'#7c3aed',[7,5]);   /* 1 level, FVG ke andar */
   candles(data);
-  volBars(data,[30,24,32,36,48,70,64,56,28,34,26,22,58,56,54],300);
-  tradeBox(X(12)-16,X(14)+76,-38,28,-128);
+  volBars(data,[34,40,46,24,20,54,68,62,54,58,28,24,30,22,60,52,56],300);
+  tradeBox(X(15)-22,X(16)+76,-18,42,-96);
   tag('FVG ENTRY',x0-40,-190,'#0891b2');
-  tagSide('Return to FVG',X(11)-48,22,'below','#0891b2');
-  tagSide('Confirm',X(12)-64,-42,'above','#059669');
-  detailLane(300,[
-   ['FVG: candle 1 high aur candle 3 low ka gap',X(6),-26,'#0891b2'],
-   ['Return gap me, phir bullish confirmation',X(12),-42,'#059669'],
-   ['Entry confirmation par, SL FVG ke neeche',X(12),-38,'#059669'],
-   ['Volume displacement par zyada, return kam',X(5),300-70,'#64748b']]);
+  tag('1 level',X(3)-35,12,'#7c3aed');
+  tagSide('2 confirm',X(4)-42,84,'below','#059669');
+  tagSide('Return test',X(13)-48,32,'below','#0891b2');
+  tag('Confirm close',X(12)-70,-72,'#059669');
+  tag('1 level par FVG',x0+170,-150,'#7c3aed',13);
+  tag('Return par FVG test',X(10)-40,-132,'#0891b2',13);
+  tag('Confirm close ke baad entry',X(10)-40,-104,'#059669',13);
+  tag('SL FVG ke neeche',X(13)-30,104,'#dc2626',13);
+  tag('TP first high',X(15)-20,-122,'#059669',13);
  }
  else if(name==='Liquidity Grab+FVG'){dx=44;
   /* Equal lows pool, sweep wick neeche close wapas upar = liquidity
@@ -519,21 +535,23 @@ function template(name){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),y0=c.
    [72,8,64,80,40],[8,-58,0,-66,40],[-58,-100,-108,-50,38],
    [-100,-38,-106,-30,34],[-38,48,-44,56,32],[48,8,40,0,38],
    [8,-62,0,-70,38],[-62,-112,-120,-54,38],[-112,-142,-150,-104,36]];
-  zone(X(8)-20,28,X(14)+22,62,'FVG','#06b6d4');
+  zone(X(8)-20,28,X(13)+22,62,'FVG','#06b6d4');
   line(X(2)-24,90,X(8)+24,90,'#06b6d4',[8,6]);
   candles(data);
   volBars(data,[34,40,48,26,42,28,44,30,72,66,62,56,30,24,58,56,58,54],310);
-  tradeBox(X(14)-16,X(17)+66,20,136,-140);
+  /* Entry confirmation candle (i14) ke CLOSE (8) ke baad hai — trade
+     box us ke baad wali candle se shuru, SL FVG ke neeche, TP first high. */
+  tradeBox(X(15)-22,X(17)+66,8,70,-108);
   tag('LIQUIDITY GRAB+FVG',x0-40,-198,'#0891b2');
   tagSide('Equal lows pool',X(4)-52,90,'below','#0891b2');
   tagSide('Grab: wick neeche, close wapas',X(8)-86,128,'below','#d97706');
   tagSide('FVG retest',X(13)-38,56,'below','#0891b2');
-  tagSide('Entry',X(15)-20,20,'below','#059669');
+  tag('Confirm close',X(14)-120,-112,'#059669');
   detailLane(310,[
    ['Grab: pool sweep, close wapas andar',X(8),128,'#d97706'],
    ['Displacement ne FVG chhoda',X(10),28,'#0891b2'],
-   ['FVG retest + confirmation = entry',X(14),20,'#059669'],
-   ['SL sweep low ke neeche, volume grab par zyada',X(8),310-72,'#64748b']]);
+   ['FVG retest, confirm close ke baad entry',X(14),8,'#059669'],
+   ['SL FVG ke neeche, volume grab par zyada',X(8),310-72,'#64748b']]);
  }
  else if(name==='Premium Discount'){dx=46;
   /* Dealing range: upar wala hissa Premium, neeche wala Discount,
@@ -644,11 +662,37 @@ function runSelfTest(){
    if(name==='Pennant')ok('Pennant: Pole + Pennant + Breakout',
     ['Pole','Pennant','Breakout close'].every(t=>texts.includes(t)));
    if(name==='Order Block Entry')ok('Order Block Entry: OB zone + Confirm',
-    items.some(i=>i.type==='zone'&&i.label==='OB')&&texts.includes('Confirm'));
+    items.some(i=>i.type==='zone'&&i.label==='OB')&&texts.includes('Confirm close'));
    if(name==='FVG Entry')ok('FVG Entry: FVG zone + Confirm',
-    items.some(i=>i.type==='zone'&&i.label==='FVG')&&texts.includes('Confirm'));
+    items.some(i=>i.type==='zone'&&i.label==='FVG')&&texts.includes('Confirm close'));
    if(name==='Liquidity Grab+FVG')ok('Liquidity Grab+FVG: pool + FVG zone',
     texts.includes('Equal lows pool')&&items.some(i=>i.type==='zone'&&i.label==='FVG'));
+   /* Entry confirmation candle ke close ke BAAD: trade box confirmation
+      candle ke right kinare ke baad shuru, entry = confirmation close. */
+   if(name==='FVG Entry'){const cs=candles.slice().sort((a,b)=>a.x-b.x),
+     fz=items.find(i=>i.type==='zone'&&i.label==='FVG'),
+     lvl=items.find(i=>i.type==='line'&&i.color==='#7c3aed'&&i.y1===i.y2),
+     tr=items.find(i=>i.type==='trade');
+    ok('FVG Entry: 1 level FVG ke andar',!!fz&&!!lvl&&lvl.y1>fz.y1&&lvl.y1<fz.y2);
+    ok('FVG Entry: gap candle1 high se candle3 low tak',
+     !!fz&&Math.abs(fz.y2-cs[5].highY)<.01&&Math.abs(fz.y1-cs[7].lowY)<.01);
+    ok('FVG Entry: return candle FVG test karti hai',
+     !!fz&&cs[13].bodyBottom>fz.y1&&cs[13].bodyBottom<fz.y2&&cs[13].lowY<=fz.y2);
+    ok('FVG Entry: entry confirm close ke baad',
+     !!tr&&tr.x1>cs[14].x+cs[14].width/2&&Math.abs(tr.entry-cs[14].bodyTop)<.01);
+    ok('FVG Entry: box return tak, trade tak lamba nahi',
+     !!fz&&fz.x2<=cs[13].x+23&&fz.x2<tr.x1);}
+   if(name==='Order Block Entry'){const cs=candles.slice().sort((a,b)=>a.x-b.x),
+     tr=items.find(i=>i.type==='trade');
+    ok('Order Block Entry: entry confirm close ke baad',
+     !!tr&&tr.x1>cs[11].x+cs[11].width/2&&Math.abs(tr.entry-cs[11].bodyTop)<.01);}
+   if(name==='Liquidity Grab+FVG'){const cs=candles.slice().sort((a,b)=>a.x-b.x),
+     fz=items.find(i=>i.type==='zone'&&i.label==='FVG'),
+     tr=items.find(i=>i.type==='trade');
+    ok('Liquidity Grab+FVG: entry confirm close ke baad',
+     !!tr&&tr.x1>cs[14].x+cs[14].width/2&&Math.abs(tr.entry-cs[14].bodyTop)<.01);
+    ok('Liquidity Grab+FVG: box retest tak, trade tak nahi',
+     !!fz&&fz.x2<=cs[13].x+23&&fz.x2<tr.x1);}
    if(name==='Premium Discount')ok('Premium Discount: dono zones + EQ',
     items.some(i=>i.type==='zone'&&i.label==='Premium')&&
     items.some(i=>i.type==='zone'&&i.label==='Discount')&&texts.includes('EQ 50%'));
