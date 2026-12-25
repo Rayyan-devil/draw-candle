@@ -91,7 +91,7 @@ const opCtl=makeSlider('Opacity',10,100,1,100,v=>Math.round(v)+'%',(v,pre)=>{
 addDiv(bar2);
 const snapBtn=addBtn(bar2,'🧲 Snap ON',()=>setSnap(!snapOn),'Shift+G — grid/level par magnet');
 
-const tplSel=document.createElement('select');tplSel.innerHTML='<option value="">📐 Template chuno…</option>'+['Uptrend','Downtrend','Uptrend+MSS','Downtrend+MSS','Range','Sweep Reversal','Accumulation','Distribution'].map(t=>`<option>${t}</option>`).join('');
+const tplSel=document.createElement('select');tplSel.innerHTML='<option value="">📐 Template chuno…</option>'+TEMPLATE_NAMES.map(t=>`<option>${t}</option>`).join('');
 tplSel.onchange=()=>{if(tplSel.value)template(tplSel.value);tplSel.value=''};bar2.appendChild(tplSel);
 addBtn(bar2,'⧉ Duplicate',duplicate,'Ctrl+D');addBtn(bar2,'↶ Undo',undo,'Ctrl+Z');addBtn(bar2,'↷ Redo',redo,'Ctrl+Y');
 addBtn(bar2,'🗑 Delete',delSel,'Del');addBtn(bar2,'🧹 Clear',()=>{if(items.length&&confirm('Is page ka board saaf kar dein? (locked bhi jayengi)')){pushUndo();items=[];page().items=items;selectedIds.clear();save();schedule()}});
@@ -158,10 +158,7 @@ document.addEventListener('fullscreenchange',()=>{
 
 /* ---------- Search palette (Ctrl+K) ---------- */
 const ACTIONS=[
- ['📐 Template: Uptrend',()=>template('Uptrend')],['📐 Template: Downtrend',()=>template('Downtrend')],
- ['📐 Template: Uptrend+MSS',()=>template('Uptrend+MSS')],['📐 Template: Downtrend+MSS',()=>template('Downtrend+MSS')],
- ['📐 Template: Range',()=>template('Range')],['📐 Template: Sweep Reversal',()=>template('Sweep Reversal')],
- ['📐 Template: Accumulation',()=>template('Accumulation')],['📐 Template: Distribution',()=>template('Distribution')],
+ ...TEMPLATE_NAMES.map(n=>['📐 Template: '+n,()=>template(n)]),
  ['▶ Presentation mode',togglePresent],['💾 PNG save',exportPNG],['🖼 WebP save',exportWebP],
  ['🩺 Self Test',runSelfTest],['📜 Error Log',showLogPanel],['✂ Crop screenshot',()=>setTool('crop')],
  ['⬇ JSON save',exportJSON],['🖼 Image lagao',()=>{$('fileInput').accept='image/*';$('fileInput').click()}],
