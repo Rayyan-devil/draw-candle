@@ -98,14 +98,14 @@ kaam karna ho to ye folder wala project behtar hai (code saaf, alag alag).
 
 ## Cache / naya version (hard refresh nahi chahiye)
 
-**Maujooda version: v20261225.6** — ye number board par neeche left
+**Maujooda version: v20261225.7** — ye number board par neeche left
 zoom bar me bhi dikhta hai.
 
 User ko hard refresh (Ctrl+F5) karne ki zaroorat nahi. Sirf refresh
 karo ya site band karke dobara kholo, naya code khud load hoga:
 
 - `index.html` me saare CSS/JS links par version query hai
-  (`css/style.css?v=20261225.6`, `js/app.js?v=20261225.6` waghera) —
+  (`css/style.css?v=20261225.7`, `js/app.js?v=20261225.7` waghera) —
   version badalte hi browser purana cached CSS/JS nahi uthata.
 - `index.html` me `Cache-Control: no-cache, no-store` meta lines aur
   `app-version` meta hai.
