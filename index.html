@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="app-version" content="20261225.3">
+<meta name="app-version" content="20261225.4">
 <!-- Cache: naya version khud aye, user ko hard refresh na karna pare.
      Meta cache wali lines madad karti hain lekin asal kaam neeche
      CSS/JS links par ?v= version query hai. HAR UPDATE par version
@@ -19,14 +19,14 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src data:; worker-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Trading Whiteboard Pro — Smooth &amp; Better</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%88%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=20261225.3">
+<link rel="stylesheet" href="css/style.css?v=20261225.4">
 </head>
 <body>
 <div id="skeleton" aria-hidden="true"><div class="skelBar"></div><div class="skelBar short"></div><div class="skelBoard"></div></div>
 <div id="topBars"><div class="bar ui" id="toolbar"></div>
 <div class="bar ui" id="bar2"></div></div>
 <div id="recentBar" class="ui"></div>
-<div id="zoombar" class="ui"><button class="btn" id="zOut">−</button><b id="zLab" style="min-width:48px;text-align:center">100%</b><button class="btn" id="zIn">+</button><button class="btn" id="zReset">Reset</button><span id="saveStatus" title="Autosave haalat">Saved ✓</span><span id="appVersion" title="App version — naya update aya ho to ye number badla hoga, hard refresh ki zaroorat nahi">v20261225.3</span></div>
+<div id="zoombar" class="ui"><button class="btn" id="zOut">−</button><b id="zLab" style="min-width:48px;text-align:center">100%</b><button class="btn" id="zIn">+</button><button class="btn" id="zReset">Reset</button><span id="saveStatus" title="Autosave haalat">Saved ✓</span><span id="appVersion" title="App version — naya update aya ho to ye number badla hoga, hard refresh ki zaroorat nahi">v20261225.4</span></div>
 <div id="pagesBar" class="ui"></div>
 <div id="alignBar" class="ui"></div>
 <div id="fibPanel" class="ui"></div>
@@ -49,7 +49,7 @@
 <h2>Shuru kaise karein?</h2><ul>
 <li><b>Bull / Bear</b> dabao, phir board par drag karo — candle ban jayegi.</li>
 <li>Candle select karo: <b>hara/laal bare handle = wick</b>, neelay handle = body ki height aur width.</li>
-<li><b>Templates</b> se ek click me Uptrend, Downtrend, Uptrend+MSS, Downtrend+MSS, Range, Sweep waghera tayyar chart mil jayega. Har template <b>detail ke saath</b> hai — har phase ka label apni candle par, neeche wajah wali lines arrow ke saath, climax candle (SC/BC) ki origin lines se Resistance/Support banta hai, labels overlap nahi karte. Har template ke neeche <b>volume bars</b> bhi hain — upar <b>📊 Volume ON/OFF</b> button se band/chalu karo.</li>
+<li><b>Templates</b> se ek click me 22 templates — Uptrend, Downtrend, Uptrend+MSS, Downtrend+MSS, Range, Sweep Reversal, Accumulation, Distribution, ChoCH Reversal, Double Top/Bottom, Head and Shoulders / Inverse, Triangle Ascending/Descending, Flag, Pennant, Order Block Entry, FVG Entry, Liquidity Grab+FVG, Premium Discount, Kill Zone Session tayyar chart mil jayega. Har template <b>detail ke saath</b> hai — har phase ka label apni candle par, neeche wajah wali lines arrow ke saath, climax candle (SC/BC) ki origin lines se Resistance/Support banta hai, labels overlap nahi karte. Har template ke neeche <b>volume bars</b> bhi hain — upar <b>📊 Volume ON/OFF</b> button se band/chalu karo.</li>
 <li><b>Entry/SL/TP</b> tool se trade lagao, RR khud hisaab hoga. <b>📏 Measure</b> se pips/% napo.</li>
 <li><b>Shift + click</b> ya khaali jagah drag = kai cheezen ek saath select, phir Align panel ayega.</li>
 <li>Neeche right <b>pages tabs</b> = kai boards/slides. <b>▶ Present</b> = sirf board, full screen.</li>
@@ -59,7 +59,7 @@
 <li><b>Zone None:</b> upar zone dropdown me <b>None</b> chuno to box par kuch likha nahi hoga. Purana zone select karke None chuno to us ka label bhi hat jayega.</li>
 <li><b>Wave 0-5</b> lagao — pehla point <b>(0) origin</b>, phir (1),(2),(3),(4),(5) chhote khaali circle aur neeli line 0→1→2→3→4→5 khud connect hogi, point hilao ge to line saath hilegi. 5 ke baad nayi series (0) se khud shuru. Purani 1-5 wali series load par khud 0 se renumber ho jayegi.</li>
 <li><b>Production polish:</b> board khud save hota hai do backup slots me (ek kharab ho to doosra kaam ayega), image compress hokar lagti hai, <b>🖼 WebP</b> export chhoti file deta hai, <b>🩺 Self Test</b> templates check chalata hai aur <b>📜 Log</b> me ghaltiyan dikhti hain. Pagination yahan nahi lagti — board ek hi canvas hai, pages/slides pehle se hain.</li>
-<li><b>Naya version khud ayega:</b> neeche left <b>v20261225.3</b> version number dikhta hai. Update ke baad sirf refresh karo ya site band karke dobara kholo — naya code khud load hoga, <b>hard refresh (Ctrl+F5) karne ki zaroorat nahi</b>. Version number badla dikhe to samjho naya code aa gaya.</li>
+<li><b>Naya version khud ayega:</b> neeche left <b>v20261225.4</b> version number dikhta hai. Update ke baad sirf refresh karo ya site band karke dobara kholo — naya code khud load hoga, <b>hard refresh (Ctrl+F5) karne ki zaroorat nahi</b>. Version number badla dikhe to samjho naya code aa gaya.</li>
 <li><b>Ctrl+K</b> = tool search. Right-click = menu. Toolbar screen ke andar wrap hota hai; <b>Compact</b> button se aur chhota kar sakte ho. Kaam khud save hota hai.</li></ul>
 <button class="btn big" id="guideClose">Samajh gaya — Shuru karo ▶</button>
 </div></div>
@@ -104,9 +104,9 @@
      Module hota to file:// par CORS ki wajah se band ho jata.
      ?v= version query: HAR UPDATE par ye number badlo taake browser
      purana cached JS na uthaye (meta app-version + APP_VERSION bhi). -->
-<script src="js/storage.js?v=20261225.3"></script>
-<script src="js/templates.js?v=20261225.3"></script>
-<script src="js/tools.js?v=20261225.3"></script>
-<script src="js/app.js?v=20261225.3"></script>
+<script src="js/storage.js?v=20261225.4"></script>
+<script src="js/templates.js?v=20261225.4"></script>
+<script src="js/tools.js?v=20261225.4"></script>
+<script src="js/app.js?v=20261225.4"></script>
 </body>
 </html>
