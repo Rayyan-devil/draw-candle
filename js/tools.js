@@ -6,7 +6,7 @@
    - addBtn / addDiv / renderColors / makeSlider (toolbar helpers)
    - setTool, recent tools, rang lagana, Snap/Grid/Volume/Dark/Compact
    - Selection: align, layer, lock, copy/paste, delete, duplicate
-   - Wave 1-5 series (1->2->3->4->5 line connect)
+   - Wave 0-5 series (0 origin ->1->2->3->4->5 line connect)
    Toolbar ke buttons banana app.js me hai (state wahan hai),
    yahan sirf definitions hain taake load order saaf rahe.
    ============================================================ */
@@ -34,10 +34,10 @@ const TOOLS=[
  ['select','↖ Select','V'],['hand','✋ Hand','H'],['|'],['bull','<span class="ci" style="color:#10b981"></span> Bull','B'],
  ['bear','<span class="ci" style="color:#ef4444"></span> Bear','S'],['|'],['zone','▭ Zone','R'],['line','╱ Trendline','L'],
  ['hline','─ Level',''],['fib','Fib','I'],['fibtrend','╱ Trend Fib','Shift+I'],['arrow','➜ Arrow',''],['pen','✎ Pen','P'],['text','T Text','T'],
- ['bos','BOS',''],['choch','ChoCH',''],['mss','MSS',''],['pool','💧 Pool',''],['wave','Wave 1-5',''],
+ ['bos','BOS',''],['choch','ChoCH',''],['mss','MSS',''],['pool','💧 Pool',''],['wave','Wave 0-5',''],
  ['trade','🎯 Entry/SL/TP',''],['measure','📏 Measure','M'],['crop','✂ Crop','C'],['eraser','🧹 Eraser','E']];
 const TOOLNAME={};TOOLS.forEach(t=>{if(t[0]!=='|')TOOLNAME[t[0]]=t[1].replace(/<[^>]+>/g,'').trim()});
-const HINTS={select:'Select: drag karo. Shift+click ya khaali jagah drag-box = multi-select. Candle: hara/laal bare handle=wick, neela=body.',hand:'Hand: drag karke board hilao — chhoro ge to inertia se smooth rukega. Wheel/pinch zoom.',bull:'Bull candle: board par drag karo. 🧲 Snap level/grid par chipkayega.',bear:'Bear candle: board par drag karo.',zone:'Zone (OB/FVG/Supply/Demand): drag karke box banao.',line:'Trendline: drag karo, kinare bare handle se theek karo.',hline:'Horizontal Level: click karo, poori line banegi. Drag se upar/neeche.',fib:'Fibonacci: swing ke ek kinare se doosre tak drag karo. Right panel se level show/hide, number edit (1.620 jaisa), rang, add/delete karo.',fibtrend:'Trend Fib: 3 click — A (shuru), B (impulse end), C (retracement end). Extension C se aage lagegi. Setting right panel me hai.',arrow:'Arrow: drag karo, direction dikhao.',pen:'Pen: freehand likho/draw karo.',text:'Text: click karo aur label likho, Enter = pakka.',bos:'BOS label: jahan structure toota wahan click karo.',choch:'ChoCH label: click karke lagao.',mss:'MSS label: sirf tab lagao jab dusari candle bhi confirm Level 2 ke paar close kar chuki ho. Level 2 tab confirm hota hai jab retracement ke baad high/low break close ho. Pehli close = sirf watch, MSS nahi.',pool:'Liquidity Pool: click karo, stops wali jagah mark hogi.',wave:'Wave: click karo, 1 se 5 tak number khud lagega aur 1→2→3→4→5 line khud connect hogi. Nayi series ke liye Wave button dobara dabao.',trade:'Entry/SL/TP: drag karo. Entry beech me, TP upar, SL neeche. RR khud ayega.',measure:'📏 Measure: ek point se doosre tak drag karo — Δ units, pips aur % ayega. Units/Pip + Price upar bar me set karo.',crop:'✂ Crop: jis hisse ki screenshot chahiye wahan drag karo, PNG download ho jayegi.',eraser:'Eraser: jis cheez par drag karo wo mit jayegi (locked nahi mitegi).'};
+const HINTS={select:'Select: drag karo. Shift+click ya khaali jagah drag-box = multi-select. Candle: hara/laal bare handle=wick, neela=body.',hand:'Hand: drag karke board hilao — chhoro ge to inertia se smooth rukega. Wheel/pinch zoom.',bull:'Bull candle: board par drag karo. 🧲 Snap level/grid par chipkayega.',bear:'Bear candle: board par drag karo.',zone:'Zone (OB/FVG/Supply/Demand): drag karke box banao.',line:'Trendline: drag karo, kinare bare handle se theek karo.',hline:'Horizontal Level: click karo, poori line banegi. Drag se upar/neeche.',fib:'Fibonacci: swing ke ek kinare se doosre tak drag karo. Right panel se level show/hide, number edit (1.620 jaisa), rang, add/delete karo.',fibtrend:'Trend Fib: 3 click — A (shuru), B (impulse end), C (retracement end). Extension C se aage lagegi. Setting right panel me hai.',arrow:'Arrow: drag karo, direction dikhao.',pen:'Pen: freehand likho/draw karo.',text:'Text: click karo aur label likho, Enter = pakka.',bos:'BOS label: jahan structure toota wahan click karo.',choch:'ChoCH label: click karke lagao.',mss:'MSS label: sirf tab lagao jab dusari candle bhi confirm Level 2 ke paar close kar chuki ho. Level 2 tab confirm hota hai jab retracement ke baad high/low break close ho. Pehli close = sirf watch, MSS nahi.',pool:'Liquidity Pool: click karo, stops wali jagah mark hogi.',wave:'Wave: pehla click 0 origin par lagao, phir 1,2,3,4,5 number khud lagega aur 0→1→2→3→4→5 line khud connect hogi. Nayi series ke liye Wave button dobara dabao.',trade:'Entry/SL/TP: drag karo. Entry beech me, TP upar, SL neeche. RR khud ayega.',measure:'📏 Measure: ek point se doosre tak drag karo — Δ units, pips aur % ayega. Units/Pip + Price upar bar me set karo.',crop:'✂ Crop: jis hisse ki screenshot chahiye wahan drag karo, PNG download ho jayegi.',eraser:'Eraser: jis cheez par drag karo wo mit jayegi (locked nahi mitegi).'};
 
 function addBtn(bar,label,fn,title){const b=document.createElement('button');b.className='btn';b.innerHTML=label;b.title=title||label.replace(/<[^>]+>/g,'');b.onclick=fn;bar.appendChild(b);return b}
 function addDiv(bar){const d=document.createElement('div');d.className='div';bar.appendChild(d)}
@@ -74,8 +74,8 @@ function setDark(v){dark=v;document.body.classList.toggle('dark',v);darkBtn.text
 function setTool(t){
  if(t!=='fibtrend'&&fibTrendPts.length){fibTrendPts=[];if(draft&&draft.type==='fib')draft=null}
  if(t==='fib'||t==='fibtrend')fibPanelHidden=false;
- if(t==='wave'&&tool==='wave'&&waveNext!==1){waveNext=1;curWaveSeries=null;
-  hint.textContent='Wave: nayi series shuru — ab 1 lagao, line 1→2→3→4→5 khud connect hogi.';schedule();return}
+ if(t==='wave'&&tool==='wave'&&waveNext!==0){waveNext=0;curWaveSeries=null;
+  hint.textContent='Wave: nayi series shuru — ab 0 origin lagao, line 0→1→2→3→4→5 khud connect hogi.';schedule();return}
  tool=t;document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('active',b.dataset.tool===t));
  hint.textContent=HINTS[t]||'';canvas.style.cursor=t==='hand'?'grab':t==='text'?'text':'crosshair';
  if(!['select','hand'].includes(t)){recentTools=[t,...recentTools.filter(x=>x!==t)].slice(0,5);renderRecent();save()}
@@ -264,33 +264,40 @@ function duplicate(){const s=selItems();if(!s.length)return;pushUndo();const new
   items.push(c);newIds.push(c.id)});
  selectedIds=new Set(newIds);lastSelSig='';save();schedule()}
 
-/* ---------- Wave 1-5 series (line connect) ---------- */
+/* ---------- Wave 0-5 series (line connect) ---------- */
 function normalizeWaves(){
- /* Purane board ke waves jin par series nahi: lagane ki tartib se series banao
-    (1 aate hi nayi series, baaki number us series me jisme pichla number ho) */
+ /* Wave numbering 0 se shuru hoti hai: 0 origin, phir 1,2,3,4,5.
+    Purane board ke waves jin par series nahi: lagane ki tartib se series banao
+    (0 aate hi nayi series; purani 1-5 wali series me 1 aate hi nayi series,
+     baaki number us series me jisme pichla number ho) */
  const series=[];
  items.forEach(it=>{if(it.type!=='wave')return;
-  let n=parseInt(it.text,10);if(!(n>=1&&n<=5))n=1;it.waveNum=n;
+  let n=parseInt(it.text,10);if(!(n>=0&&n<=5))n=0;it.waveNum=n;
   if(it.waveSeries){let g=series.find(x=>x.id===it.waveSeries);
    if(!g){g={id:it.waveSeries,nums:new Set()};series.push(g)}g.nums.add(n);return}
   let g=null;
-  if(n!==1){for(let k=series.length-1;k>=0;k--)
+  if(n!==0){for(let k=series.length-1;k>=0;k--)
    if(!series[k].nums.has(n)&&series[k].nums.has(n-1)){g=series[k];break}
-   if(!g)for(let k=series.length-1;k>=0;k--)
+   if(!g&&n!==1)for(let k=series.length-1;k>=0;k--)
     if(!series[k].nums.has(n)){g=series[k];break}}
   if(!g){g={id:uid(),nums:new Set()};series.push(g)}
   it.waveSeries=g.id;g.nums.add(n)});
- /* Agla wave number: aakhri adhoori series se aage, warna nayi series */
+ /* Agla wave number: aakhri adhoori series se aage, warna nayi series 0 se.
+    Migration: purani series jisme 0 nahi (1-5 wali) adhoori ho to wahi
+    tartib se aage chalegi (maslan 1,2 ke baad 3), taake purana board na toote;
+    purani mukammal 1-5 ke baad nayi series 0 origin se shuru hogi. */
  const last=series[series.length-1];
- if(last&&last.nums.size<5){curWaveSeries=last.id;
+ if(last&&last.nums.has(0)&&last.nums.size<6){curWaveSeries=last.id;
+  waveNext=0;while(last.nums.has(waveNext)&&waveNext<5)waveNext++}
+ else if(last&&!last.nums.has(0)&&last.nums.size<5){curWaveSeries=last.id;
   waveNext=1;while(last.nums.has(waveNext)&&waveNext<5)waveNext++}
- else{curWaveSeries=null;waveNext=1}
+ else{curWaveSeries=null;waveNext=0}
 }
 function waveGroups(){
  const map=new Map();
  items.forEach(it=>{if(it.type!=='wave')return;
   const key=it.waveSeries||('solo_'+it.id);
   if(!map.has(key))map.set(key,[]);map.get(key).push(it)});
- map.forEach(g=>g.sort((a,b)=>(a.waveNum||parseInt(a.text,10)||0)-(b.waveNum||parseInt(b.text,10)||0)));
+ map.forEach(g=>g.sort((a,b)=>(typeof a.waveNum==='number'?a.waveNum:parseInt(a.text,10)||0)-(typeof b.waveNum==='number'?b.waveNum:parseInt(b.text,10)||0)));
  return[...map.values()].filter(g=>g.length>1);
 }
