@@ -18,7 +18,7 @@ const $=id=>document.getElementById(id);
    Hadd: agar browser ne purana index.html hi cache kar rakha hai to
    ye naya code pehli dafa khud nahi aa sakta — ek dafa naya index
    mil jaye to us ke baad ke saare updates fresh ayenge. */
-const APP_VERSION='20261225.7';
+const APP_VERSION='20261225.8';
 function appVersionInfo(){try{
  const meta=document.querySelector('meta[name="app-version"]');
  const metaV=meta?meta.getAttribute('content'):'';
