@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trading Whiteboard Pro — Smooth Body & Wick Controls</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+      background: #ffffff;
+      user-select: none;
+    }
+
+    #canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      background-color: #ffffff;
+      background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+      background-size: 24px 24px;
+      will-change: background-position;
+    }
+
+    .toolbar {
+      position: fixed;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      padding: 6px 10px;
+      border-radius: 14px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.12), 0 1px 3px rgba(15, 23, 42, 0.08);
+      border: 1px solid #e2e8f0;
+      z-index: 100;
+      max-width: 98vw;
+      overflow-x: auto;
+    }
+
+    .tool-btn {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 7px 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      border-radius: 9px;
+      cursor: pointer;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #334155;
+      white-space: nowrap;
+      transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+    }
+
+    .tool-btn:hover { background: #f1f5f9; }
+    .tool-btn.active { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+    .tool-btn.hand.active { background: #2563eb; color: #ffffff; border-color: #1d4ed8; }
+    .tool-btn.bull.active { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+    .tool-btn.bear.active { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+    .tool-btn.eraser.active { background: #fff7ed; color: #c2410c; border-color: #fed7aa; }
+
+    .divider {
+      width: 1px;
+      height: 22px;
+      background: #e2e8f0;
+      margin: 0 3px;
+      flex-shrink: 0;
+    }
+
+    .palette-bar {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      padding: 6px 10px;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08);
+      z-index: 99;
+    }
+
+    .swatch {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      border: 2px solid rgba(15, 23, 42, 0.14);
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    .swatch:hover { transform: scale(1.12); }
+    .swatch.active {
+      border-color: #0f172a;
+      box-shadow: 0 0 0 2px #fff, 0 0 0 4px #2563eb;
+    }
+
+    .color-picker {
+      width: 28px;
+      height: 24px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 1px;
+      cursor: pointer;
+      background: #fff;
+    }
+
+    .opacity-wrap {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      color: #475569;
+      font-weight: 600;
+      margin-left: 4px;
+    }
+    .opacity-wrap input { width: 64px; cursor: pointer; }
+
+    .zoom-bar {
+      position: fixed;
+      bottom: 14px;
+      left: 14px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(255, 255, 255, 0.96);
+      padding: 5px 8px;
+      border-radius: 10px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+      z-index: 95;
+    }
+
+    .zoom-btn {
+      border: none;
+      background: transparent;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 13px;
+      color: #334155;
+      cursor: pointer;
+    }
+    .zoom-btn:hover { background: #f1f5f9; }
+    .zoom-label { min-width: 46px; text-align: center; font-size: 12px; font-weight: 700; color: #0f172a; }
+
+    .hint {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.88);
+      color: #f8fafc;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      pointer-events: none;
+      z-index: 90;
+      white-space: nowrap;
+    }
+
+    .candle-icon {
+      display: inline-block;
+      width: 10px;
+      height: 15px;
+      position: relative;
+    }
+    .candle-icon::before {
+      content: '';
+      position: absolute;
+      left: 4px;
+      top: 0;
+      width: 2px;
+      height: 15px;
+      background: currentColor;
+    }
+    .candle-icon::after {
+      content: '';
+      position: absolute;
+      left: 1px;
+      top: 3px;
+      width: 8px;
+      height: 9px;
+      background: currentColor;
+      border-radius: 1px;
+    }
+
+    #textInput {
+      position: fixed;
+      display: none;
+      border: 2px solid #2563eb;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 16px;
+      font-weight: 700;
+      outline: none;
+      background: #fff;
+      z-index: 200;
+      min-width: 140px;
+      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.2);
+    }
+
+    #fileInput { display: none; }
+  </style>
+</head>
+<body>
+
+  <div class="toolbar">
+    <button class="tool-btn active" data-tool="select" title="Select / Move / Resize (V)">↖ Select</button>
+    <button class="tool-btn hand" data-tool="hand" title="Hand Pan (H or hold Space)">✋ Hand</button>
+    <div class="divider"></div>
+    <button class="tool-btn bull" data-tool="bull" title="Bullish Candle (B)">
+      <span class="candle-icon" style="color:#10b981;"></span> Bullish
+    </button>
+    <button class="tool-btn bear" data-tool="bear" title="Bearish Candle (S)">
+      <span class="candle-icon" style="color:#ef4444;"></span> Bearish
+    </button>
+    <div class="divider"></div>
+    <button class="tool-btn" data-tool="box" title="Zone / Order Block Box (R)">▭ Zone</button>
+    <button class="tool-btn" data-tool="line" title="Trend / BOS Line (L)">╱ Line</button>
+    <button class="tool-btn" data-tool="pen" title="Freehand Pen (P)">✎ Pen</button>
+    <button class="tool-btn" data-tool="text" title="Text Label (T)">T Text</button>
+    <button class="tool-btn eraser" data-tool="eraser" title="Eraser (E)">🧹 Eraser</button>
+    <button class="tool-btn" id="imageBtn" title="Upload Image">🖼 Image</button>
+    <div class="divider"></div>
+    <button class="tool-btn" id="undoBtn" title="Undo (Ctrl+Z)">↶</button>
+    <button class="tool-btn" id="redoBtn" title="Redo (Ctrl+Y)">↷</button>
+    <button class="tool-btn" id="deleteBtn" title="Delete Selected (Del)">🗑</button>
+    <button class="tool-btn" id="clearBtn" title="Clear Board">Clear</button>
+    <button class="tool-btn" id="saveBtn" title="Save PNG">💾 PNG</button>
+  </div>
+
+  <div class="palette-bar" id="paletteBar">
+    <button class="swatch active" data-color="#10b981" style="background:#10b981" title="Emerald"></button>
+    <button class="swatch" data-color="#ef4444" style="background:#ef4444" title="Red"></button>
+    <button class="swatch" data-color="#2563eb" style="background:#2563eb" title="Blue"></button>
+    <button class="swatch" data-color="#f59e0b" style="background:#f59e0b" title="Amber"></button>
+    <button class="swatch" data-color="#8b5cf6" style="background:#8b5cf6" title="Purple"></button>
+    <button class="swatch" data-color="#06b6d4" style="background:#06b6d4" title="Cyan"></button>
+    <button class="swatch" data-color="#ec4899" style="background:#ec4899" title="Pink"></button>
+    <button class="swatch" data-color="#334155" style="background:#334155" title="Slate"></button>
+    <button class="swatch" data-color="#f97316" style="background:#f97316" title="Orange"></button>
+    <button class="swatch" data-color="#14b8a6" style="background:#14b8a6" title="Teal"></button>
+    <input type="color" id="customColor" class="color-picker" value="#10b981" title="Custom Color" />
+    <div class="opacity-wrap">
+      <span>Zone</span>
+      <input type="range" id="zoneAlpha" min="8" max="65" value="22" title="Zone Fill Opacity" />
+    </div>
+  </div>
+
+  <div class="zoom-bar">
+    <button class="zoom-btn" id="zoomOutBtn" title="Zoom Out">-</button>
+    <span class="zoom-label" id="zoomLabel">100%</span>
+    <button class="zoom-btn" id="zoomInBtn" title="Zoom In">+</button>
+    <button class="zoom-btn" id="zoomResetBtn" title="Reset View">Reset</button>
+  </div>
+
+  <input type="file" id="fileInput" accept="image/*" />
+  <canvas id="canvas"></canvas>
+  <input type="text" id="textInput" placeholder="Label & Enter..." />
+  <div class="hint" id="hintText">Candle handles: Green/Red = Wicks, Blue Top/Bottom = Body height, Left/Right = Width, Space = Pan.</div>
+
+  <script>
+    const STORAGE_KEY = 'trading_whiteboard_v3';
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const textInput = document.getElementById('textInput');
+    const fileInput = document.getElementById('fileInput');
+    const hintText = document.getElementById('hintText');
+    const customColor = document.getElementById('customColor');
+    const zoneAlphaInput = document.getElementById('zoneAlpha');
+    const zoomLabel = document.getElementById('zoomLabel');
+
+    let currentTool = 'select';
+    let spacePanActive = false;
+    let currentColor = '#10b981';
+    let items = [];
+    let undoStack = [];
+    let redoStack = [];
+
+    let selectedId = null;
+    let editingTextId = null;
+
+    let panX = 0, panY = 0, scale = 1;
+
+    let mode = null; // 'pan', 'create', 'move', 'handle', 'erase'
+    let activeHandle = null;
+    let dragStartWorld = { x: 0, y: 0 };
+    let dragStartScreen = { x: 0, y: 0 };
+    let dragStartPan = { x: 0, y: 0 };
+    let snapshotItem = null;
+    let draftItem = null;
+    let penPoints = [];
+    let rafId = null;
+
+    function uid() {
+      return 'el_' + Math.random().toString(36).slice(2, 9);
+    }
+
+    function scheduleDraw() {
+      if (rafId) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = null;
+        draw();
+      });
+    }
+
+    function hexToRgba(hex, alpha) {
+      const clean = hex.replace('#', '');
+      const num = parseInt(clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean, 16);
+      const r = (num >> 16) & 255;
+      const g = (num >> 8) & 255;
+      const b = num & 255;
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function screenToWorld(sx, sy) {
+      return { x: (sx - panX) / scale, y: (sy - panY) / scale };
+    }
+
+    function updateGrid() {
+      const size = 24 * scale;
+      canvas.style.backgroundSize = `${size}px ${size}px`;
+      canvas.style.backgroundPosition = `${panX}px ${panY}px`;
+      zoomLabel.textContent = `${Math.round(scale * 100)}%`;
+    }
+
+    function serializeItem(it) {
+      if (it.type === 'image') {
+        return { ...it, _src: it.img ? it.img.src : it._src, img: undefined };
+      }
+      return { ...it };
+    }
+
+    function restoreItems(arr) {
+      items = arr.map(raw => {
+        if (raw.type === 'image' && raw._src) {
+          const img = new Image();
+          img.onload = scheduleDraw;
+          img.src = raw._src;
+          return { ...raw, img };
+        }
+        return { ...raw };
+      });
+    }
+
+    function saveLocal() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          items: items.map(serializeItem),
+          panX, panY, scale,
+          alpha: zoneAlphaInput.value
+        }));
+      } catch (_) {}
+    }
+
+    function loadLocal() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (!raw || !Array.isArray(raw.items)) return;
+        restoreItems(raw.items);
+        panX = raw.panX || 0;
+        panY = raw.panY || 0;
+        scale = raw.scale || 1;
+        if (raw.alpha) zoneAlphaInput.value = raw.alpha;
+      } catch (_) {}
+    }
+
+    function pushUndo() {
+      undoStack.push(JSON.parse(JSON.stringify(items.map(serializeItem))));
+      if (undoStack.length > 60) undoStack.shift();
+      redoStack = [];
+    }
+
+    function resizeCanvas() {
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = window.innerWidth * dpr;
+      canvas.height = window.innerHeight * dpr;
+      canvas.style.width = window.innerWidth + 'px';
+      canvas.style.height = window.innerHeight + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      updateGrid();
+      draw();
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    loadLocal();
+    resizeCanvas();
+
+    const hints = {
+      select: 'Candle handles: Green/Red = Wicks, Blue Top/Bottom = Body height, Left/Right = Width, Space = Pan.',
+      hand: 'Hand: Drag to pan board. Scroll to zoom.',
+      bull: 'Bullish Candle: Drag up/down for body. After drawing, adjust wicks & body separately.',
+      bear: 'Bearish Candle: Drag up/down for body. After drawing, adjust wicks & body separately.',
+      box: 'Zone Box: Drag to create Order Block / FVG / Supply-Demand zone.',
+      line: 'Line: Drag to draw BOS / CHoCH / Trendline. Drag endpoints to adjust.',
+      pen: 'Pen: Freehand annotations.',
+      text: 'Text: Click to add label. Double-click existing text to edit.',
+      eraser: 'Eraser: Click or drag across any element to remove it.'
+    };
+
+    function effectiveTool() {
+      return spacePanActive ? 'hand' : currentTool;
+    }
+
+    function setTool(tool) {
+      currentTool = tool;
+      document.querySelectorAll('.tool-btn[data-tool]').forEach(b => {
+        b.classList.toggle('active', b.dataset.tool === tool);
+      });
+      hintText.textContent = hints[tool] || '';
+      canvas.style.cursor = effectiveTool() === 'hand' ? 'grab' : (tool === 'text' ? 'text' : 'crosshair');
+      scheduleDraw();
+    }
+
+    document.querySelectorAll('.tool-btn[data-tool]').forEach(btn => {
+      btn.addEventListener('click', () => setTool(btn.dataset.tool));
+    });
+
+    function applyColor(color, syncSwatches = true) {
+      currentColor = color;
+      customColor.value = color;
+      if (syncSwatches) {
+        document.querySelectorAll('.swatch').forEach(s => {
+          s.classList.toggle('active', s.dataset.color.toLowerCase() === color.toLowerCase());
+        });
+      }
+      const sel = items.find(i => i.id === selectedId);
+      if (sel && sel.type !== 'image' && sel.color !== color) {
+        pushUndo();
+        sel.color = color;
+        saveLocal();
+        scheduleDraw();
+      }
+    }
+
+    document.querySelectorAll('.swatch').forEach(btn => {
+      btn.addEventListener('click', () => applyColor(btn.dataset.color, true));
+    });
+    customColor.addEventListener('input', (e) => applyColor(e.target.value, true));
+    zoneAlphaInput.addEventListener('input', () => { saveLocal(); scheduleDraw(); });
+
+    document.getElementById('imageBtn').addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          pushUndo();
+          const center = screenToWorld(window.innerWidth / 2, window.innerHeight / 2);
+          const w = Math.min(360, img.width);
+          const h = (w / img.width) * img.height;
+          const el = { id: uid(), type: 'image', img, _src: ev.target.result, x: center.x - w / 2, y: center.y - h / 2, w, h };
+          items.push(el);
+          selectedId = el.id;
+          setTool('select');
+          saveLocal();
+          scheduleDraw();
+        };
+        img.src = ev.target.result;
+      };
+      fileInput.value = '';
+      reader.readAsDataURL(file);
+    });
+
+    function getCandleMetrics(it) {
+      const bodyTop = Math.min(it.bodyTop, it.bodyBottom);
+      const bodyBottom = Math.max(it.bodyTop, it.bodyBottom);
+      const width = Math.max(12, it.width || 28);
+      const defaultWick = Math.max(14, (bodyBottom - bodyTop) * 0.35);
+      const highY = typeof it.highY === 'number' ? Math.min(bodyTop, it.highY) : bodyTop - defaultWick;
+      const lowY = typeof it.lowY === 'number' ? Math.max(bodyBottom, it.lowY) : bodyBottom + defaultWick;
+      return { x: it.x, width, bodyTop, bodyBottom, highY, lowY };
+    }
+
+    function getBounds(it) {
+      if (it.type === 'box') {
+        return {
+          x: Math.min(it.x1, it.x2),
+          y: Math.min(it.y1, it.y2),
+          w: Math.max(4, Math.abs(it.x2 - it.x1)),
+          h: Math.max(4, Math.abs(it.y2 - it.y1))
+        };
+      }
+      if (it.type === 'candle') {
+        const m = getCandleMetrics(it);
+        return { x: m.x - m.width / 2, y: m.highY, w: m.width, h: Math.max(8, m.lowY - m.highY) };
+      }
+      if (it.type === 'image') {
+        return { x: it.x, y: it.y, w: it.w, h: it.h };
+      }
+      if (it.type === 'line') {
+        const minX = Math.min(it.x1, it.x2), maxX = Math.max(it.x1, it.x2);
+        const minY = Math.min(it.y1, it.y2), maxY = Math.max(it.y1, it.y2);
+        return { x: minX, y: minY, w: Math.max(4, maxX - minX), h: Math.max(4, maxY - minY) };
+      }
+      if (it.type === 'pen') {
+        const xs = it.points.map(p => p.x), ys = it.points.map(p => p.y);
+        const minX = Math.min(...xs), maxX = Math.max(...xs);
+        const minY = Math.min(...ys), maxY = Math.max(...ys);
+        return { x: minX, y: minY, w: Math.max(8, maxX - minX), h: Math.max(8, maxY - minY) };
+      }
+      if (it.type === 'text') {
+        ctx.font = 'bold 17px "Segoe UI", system-ui, sans-serif';
+        const w = Math.max(40, ctx.measureText(it.text || '').width);
+        return { x: it.x, y: it.y - 18, w, h: 24 };
+      }
+      return { x: 0, y: 0, w: 0, h: 0 };
+    }
+
+    function getHandles(it) {
+      if (it.type === 'line') {
+        return [
+          { name: 'p1', x: it.x1, y: it.y1, kind: 'blue' },
+          { name: 'p2', x: it.x2, y: it.y2, kind: 'blue' }
+        ];
+      }
+      if (it.type === 'candle') {
+        const m = getCandleMetrics(it);
+        const midY = (m.bodyTop + m.bodyBottom) / 2;
+        return [
+          { name: 'wickTop', x: m.x, y: m.highY, kind: 'green', title: 'Upper Wick' },
+          { name: 'wickBot', x: m.x, y: m.lowY, kind: 'red', title: 'Lower Wick' },
+          { name: 'bodyTop', x: m.x, y: m.bodyTop, kind: 'blue', title: 'Body Top' },
+          { name: 'bodyBot', x: m.x, y: m.bodyBottom, kind: 'blue', title: 'Body Bottom' },
+          { name: 'widthL', x: m.x - m.width / 2, y: midY, kind: 'blue', title: 'Body Width' },
+          { name: 'widthR', x: m.x + m.width / 2, y: midY, kind: 'blue', title: 'Body Width' }
+        ];
+      }
+      const b = getBounds(it);
+      const mx = b.x + b.w / 2;
+      const my = b.y + b.h / 2;
+      return [
+        { name: 'nw', x: b.x, y: b.y, kind: 'blue' },
+        { name: 'n',  x: mx,  y: b.y, kind: 'blue' },
+        { name: 'ne', x: b.x + b.w, y: b.y, kind: 'blue' },
+        { name: 'e',  x: b.x + b.w, y: my, kind: 'blue' },
+        { name: 'se', x: b.x + b.w, y: b.y + b.h, kind: 'blue' },
+        { name: 's',  x: mx,  y: b.y + b.h, kind: 'blue' },
+        { name: 'sw', x: b.x, y: b.y + b.h, kind: 'blue' },
+        { name: 'w',  x: b.x, y: my, kind: 'blue' }
+      ];
+    }
+
+    function hitHandle(it, wx, wy) {
+      const r = 9 / scale;
+      for (const h of getHandles(it)) {
+        if (Math.hypot(wx - h.x, wy - h.y) <= r) return h.name;
+      }
+      return null;
+    }
+
+    function hitItem(it, wx, wy) {
+      if (it.type === 'line') {
+        const dx = it.x2 - it.x1, dy = it.y2 - it.y1;
+        const lenSq = dx * dx + dy * dy || 1;
+        const t = Math.max(0, Math.min(1, ((wx - it.x1) * dx + (wy - it.y1) * dy) / lenSq));
+        const px = it.x1 + t * dx, py = it.y1 + t * dy;
+        return Math.hypot(wx - px, wy - py) <= 10 / scale;
+      }
+      const b = getBounds(it);
+      const pad = 6 / scale;
+      return wx >= b.x - pad && wx <= b.x + b.w + pad && wy >= b.y - pad && wy <= b.y + b.h + pad;
+    }
+
+    function drawItem(it) {
+      ctx.save();
+      const alpha = (parseInt(zoneAlphaInput.value, 10) || 22) / 100;
+
+      if (it.type === 'image' && it.img) {
+        ctx.drawImage(it.img, it.x, it.y, it.w, it.h);
+      } else if (it.type === 'candle') {
+        const m = getCandleMetrics(it);
+        const fill = it.color || (it.side === 'bull' ? '#10b981' : '#ef4444');
+        ctx.strokeStyle = fill;
+        ctx.fillStyle = fill;
+        ctx.lineWidth = 2.4;
+
+        // Upper & Lower Wicks
+        ctx.beginPath();
+        ctx.moveTo(m.x, m.highY);
+        ctx.lineTo(m.x, m.bodyTop);
+        ctx.moveTo(m.x, m.bodyBottom);
+        ctx.lineTo(m.x, m.lowY);
+        ctx.stroke();
+
+        // Body
+        ctx.beginPath();
+        ctx.roundRect(m.x - m.width / 2, m.bodyTop, m.width, Math.max(6, m.bodyBottom - m.bodyTop), 3);
+        ctx.fill();
+        ctx.stroke();
+      } else if (it.type === 'box') {
+        const b = getBounds(it);
+        ctx.fillStyle = hexToRgba(it.color, alpha);
+        ctx.strokeStyle = it.color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(b.x, b.y, b.w, b.h, 4);
+        ctx.fill();
+        ctx.stroke();
+      } else if (it.type === 'line') {
+        ctx.strokeStyle = it.color;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(it.x1, it.y1);
+        ctx.lineTo(it.x2, it.y2);
+        ctx.stroke();
+      } else if (it.type === 'pen' && it.points.length > 1) {
+        ctx.strokeStyle = it.color;
+        ctx.lineWidth = 2.5;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(it.points[0].x, it.points[0].y);
+        for (let i = 1; i < it.points.length; i++) ctx.lineTo(it.points[i].x, it.points[i].y);
+        ctx.stroke();
+      } else if (it.type === 'text') {
+        ctx.font = 'bold 17px "Segoe UI", system-ui, sans-serif';
+        ctx.fillStyle = it.color;
+        ctx.fillText(it.text, it.x, it.y);
+      }
+
+      if (it.id === selectedId && effectiveTool() !== 'eraser') {
+        const b = getBounds(it);
+        ctx.strokeStyle = '#2563eb';
+        ctx.lineWidth = 1.5 / scale;
+        ctx.setLineDash([5 / scale, 4 / scale]);
+        ctx.strokeRect(b.x - 3 / scale, b.y - 3 / scale, b.w + 6 / scale, b.h + 6 / scale);
+        ctx.setLineDash([]);
+
+        for (const h of getHandles(it)) {
+          const r = 4.6 / scale;
+          ctx.beginPath();
+          ctx.arc(h.x, h.y, r, 0, Math.PI * 2);
+          ctx.fillStyle = h.kind === 'green' ? '#10b981' : h.kind === 'red' ? '#ef4444' : '#ffffff';
+          ctx.fill();
+          ctx.lineWidth = 1.8 / scale;
+          ctx.strokeStyle = h.kind === 'green' ? '#047857' : h.kind === 'red' ? '#b91c1c' : '#2563eb';
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      ctx.save();
+      ctx.translate(panX, panY);
+      ctx.scale(scale, scale);
+      for (const it of items) drawItem(it);
+      if (draftItem) drawItem(draftItem);
+      ctx.restore();
+    }
+
+    function openTextEditor(screenX, screenY, worldX, worldY, existingItem = null) {
+      editingTextId = existingItem ? existingItem.id : null;
+      textInput.style.left = screenX + 'px';
+      textInput.style.top = (screenY - 14) + 'px';
+      textInput.style.display = 'block';
+      textInput.value = existingItem ? existingItem.text : '';
+      textInput.dataset.wx = worldX;
+      textInput.dataset.wy = worldY + 6;
+      setTimeout(() => textInput.focus(), 0);
+    }
+
+    function commitTextEditor() {
+      if (textInput.style.display === 'none') return;
+      const val = textInput.value.trim();
+      if (editingTextId) {
+        const target = items.find(i => i.id === editingTextId);
+        if (target) {
+          pushUndo();
+          if (val) target.text = val;
+          else items = items.filter(i => i.id !== editingTextId);
+        }
+      } else if (val) {
+        pushUndo();
+        const el = {
+          id: uid(),
+          type: 'text',
+          x: parseFloat(textInput.dataset.wx),
+          y: parseFloat(textInput.dataset.wy),
+          text: val,
+          color: currentColor
+        };
+        items.push(el);
+        selectedId = el.id;
+      }
+      textInput.style.display = 'none';
+      editingTextId = null;
+      saveLocal();
+      scheduleDraw();
+    }
+
+    textInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') commitTextEditor();
+      if (e.key === 'Escape') {
+        textInput.style.display = 'none';
+        editingTextId = null;
+      }
+    });
+
+    canvas.addEventListener('dblclick', (e) => {
+      const w = screenToWorld(e.clientX, e.clientY);
+      const hit = [...items].reverse().find(i => i.type === 'text' && hitItem(i, w.x, w.y));
+      if (hit) {
+        selectedId = hit.id;
+        openTextEditor(e.clientX, e.clientY, hit.x, hit.y - 6, hit);
+      }
+    });
+
+    canvas.addEventListener('mousedown', (e) => {
+      if (textInput.style.display !== 'none') commitTextEditor();
+
+      const tool = effectiveTool();
+      const w = screenToWorld(e.clientX, e.clientY);
+      dragStartWorld = w;
+      dragStartScreen = { x: e.clientX, y: e.clientY };
+
+      if (tool === 'hand' || e.button === 1) {
+        mode = 'pan';
+        dragStartPan = { x: panX, y: panY };
+        canvas.style.cursor = 'grabbing';
+        return;
+      }
+
+      if (tool === 'eraser') {
+        mode = 'erase';
+        eraseAt(w.x, w.y);
+        return;
+      }
+
+      if (tool === 'text') {
+        openTextEditor(e.clientX, e.clientY, w.x, w.y, null);
+        return;
+      }
+
+      if (tool === 'select') {
+        const sel = items.find(i => i.id === selectedId);
+        if (sel) {
+          const h = hitHandle(sel, w.x, w.y);
+          if (h) {
+            pushUndo();
+            mode = 'handle';
+            activeHandle = h;
+            snapshotItem = serializeItem(sel);
+            return;
+          }
+        }
+        const hit = [...items].reverse().find(i => hitItem(i, w.x, w.y));
+        if (hit) {
+          selectedId = hit.id;
+          if (hit.type !== 'image') applyColor(hit.color, true);
+          pushUndo();
+          mode = 'move';
+          snapshotItem = serializeItem(hit);
+        } else {
+          selectedId = null;
+        }
+        scheduleDraw();
+        return;
+      }
+
+      mode = 'create';
+      if (tool === 'bull' || tool === 'bear') {
+        const defaultCol = tool === 'bull' ? '#10b981' : '#ef4444';
+        draftItem = {
+          id: uid(),
+          type: 'candle',
+          side: tool,
+          x: w.x,
+          bodyTop: w.y,
+          bodyBottom: w.y,
+          highY: null,
+          lowY: null,
+          width: 28,
+          color: defaultCol
+        };
+      } else if (tool === 'box') {
+        draftItem = { id: uid(), type: 'box', x1: w.x, y1: w.y, x2: w.x, y2: w.y, color: currentColor };
+      } else if (tool === 'line') {
+        draftItem = { id: uid(), type: 'line', x1: w.x, y1: w.y, x2: w.x, y2: w.y, color: currentColor };
+      } else if (tool === 'pen') {
+        penPoints = [w];
+        draftItem = { id: uid(), type: 'pen', points: penPoints, color: currentColor };
+      }
+      scheduleDraw();
+    });
+
+    function eraseAt(wx, wy) {
+      const before = items.length;
+      items = items.filter(it => !hitItem(it, wx, wy));
+      if (items.length !== before) {
+        if (selectedId && !items.some(i => i.id === selectedId)) selectedId = null;
+        saveLocal();
+        scheduleDraw();
+      }
+    }
+
+    canvas.addEventListener('mousemove', (e) => {
+      const w = screenToWorld(e.clientX, e.clientY);
+
+      if (mode === 'pan') {
+        panX = dragStartPan.x + (e.clientX - dragStartScreen.x);
+        panY = dragStartPan.y + (e.clientY - dragStartScreen.y);
+        updateGrid();
+        scheduleDraw();
+        return;
+      }
+
+      if (mode === 'erase') {
+        eraseAt(w.x, w.y);
+        return;
+      }
+
+      if (mode === 'create' && draftItem) {
+        if (draftItem.type === 'candle') {
+          draftItem.bodyBottom = w.y;
+          const dx = Math.abs(w.x - draftItem.x) * 2;
+          if (dx > 18) draftItem.width = Math.max(12, Math.min(120, dx));
+        } else if (draftItem.type === 'pen') {
+          penPoints.push(w);
+          draftItem.points = penPoints;
+        } else {
+          draftItem.x2 = w.x;
+          draftItem.y2 = w.y;
+        }
+        scheduleDraw();
+        return;
+      }
+
+      const sel = items.find(i => i.id === selectedId);
+      if (!sel || !snapshotItem) return;
+
+      const dx = w.x - dragStartWorld.x;
+      const dy = w.y - dragStartWorld.y;
+
+      if (mode === 'move') {
+        if (sel.type === 'box' || sel.type === 'line') {
+          sel.x1 = snapshotItem.x1 + dx;
+          sel.y1 = snapshotItem.y1 + dy;
+          sel.x2 = snapshotItem.x2 + dx;
+          sel.y2 = snapshotItem.y2 + dy;
+        } else if (sel.type === 'candle') {
+          const m = getCandleMetrics(snapshotItem);
+          sel.x = m.x + dx;
+          sel.bodyTop = m.bodyTop + dy;
+          sel.bodyBottom = m.bodyBottom + dy;
+          sel.highY = m.highY + dy;
+          sel.lowY = m.lowY + dy;
+        } else if (sel.type === 'image' || sel.type === 'text') {
+          sel.x = snapshotItem.x + dx;
+          sel.y = snapshotItem.y + dy;
+        } else if (sel.type === 'pen') {
+          sel.points = snapshotItem.points.map(p => ({ x: p.x + dx, y: p.y + dy }));
+        }
+        scheduleDraw();
+      } else if (mode === 'handle') {
+        if (sel.type === 'line') {
+          if (activeHandle === 'p1') { sel.x1 = w.x; sel.y1 = w.y; }
+          if (activeHandle === 'p2') { sel.x2 = w.x; sel.y2 = w.y; }
+        } else if (sel.type === 'candle') {
+          const m = getCandleMetrics(snapshotItem);
+          if (activeHandle === 'wickTop') {
+            sel.highY = Math.min(m.bodyTop, w.y);
+          } else if (activeHandle === 'wickBot') {
+            sel.lowY = Math.max(m.bodyBottom, w.y);
+          } else if (activeHandle === 'bodyTop') {
+            const nextTop = Math.min(m.bodyBottom - 10, w.y);
+            const delta = nextTop - m.bodyTop;
+            sel.bodyTop = nextTop;
+            sel.highY = Math.min(sel.bodyTop, m.highY + delta);
+          } else if (activeHandle === 'bodyBot') {
+            const nextBot = Math.max(m.bodyTop + 10, w.y);
+            const delta = nextBot - m.bodyBottom;
+            sel.bodyBottom = nextBot;
+            sel.lowY = Math.max(sel.bodyBottom, m.lowY + delta);
+          } else if (activeHandle === 'widthL' || activeHandle === 'widthR') {
+            sel.width = Math.max(12, Math.min(140, Math.abs(w.x - m.x) * 2));
+          }
+        } else if (sel.type === 'box') {
+          if (activeHandle.includes('w')) sel.x1 = w.x;
+          if (activeHandle.includes('e')) sel.x2 = w.x;
+          if (activeHandle.includes('n')) sel.y1 = w.y;
+          if (activeHandle.includes('s')) sel.y2 = w.y;
+        } else if (sel.type === 'image') {
+          const minSize = 30;
+          if (activeHandle.includes('e')) sel.w = Math.max(minSize, snapshotItem.w + dx);
+          if (activeHandle.includes('s')) sel.h = Math.max(minSize, snapshotItem.h + dy);
+          if (activeHandle.includes('w')) {
+            const nw = Math.max(minSize, snapshotItem.w - dx);
+            sel.x = snapshotItem.x + (snapshotItem.w - nw);
+            sel.w = nw;
+          }
+          if (activeHandle.includes('n')) {
+            const nh = Math.max(minSize, snapshotItem.h - dy);
+            sel.y = snapshotItem.y + (snapshotItem.h - nh);
+            sel.h = nh;
+          }
+        }
+        scheduleDraw();
+      }
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (mode === 'pan') {
+        canvas.style.cursor = effectiveTool() === 'hand' ? 'grab' : 'crosshair';
+      }
+      if (mode === 'create' && draftItem) {
+        pushUndo();
+        if (draftItem.type === 'candle') {
+          const a = draftItem.bodyTop, b = draftItem.bodyBottom;
+          if (Math.abs(b - a) < 10) {
+            draftItem.bodyTop = a - 35;
+            draftItem.bodyBottom = a + 15;
+          } else {
+            draftItem.bodyTop = Math.min(a, b);
+            draftItem.bodyBottom = Math.max(a, b);
+          }
+          const m = getCandleMetrics(draftItem);
+          draftItem.highY = m.highY;
+          draftItem.lowY = m.lowY;
+        }
+        items.push(draftItem);
+        selectedId = draftItem.id;
+        draftItem = null;
+      }
+      if (mode) saveLocal();
+      mode = null;
+      activeHandle = null;
+      snapshotItem = null;
+      scheduleDraw();
+    });
+
+    function setZoom(nextScale, cx = window.innerWidth / 2, cy = window.innerHeight / 2) {
+      const clamped = Math.max(0.25, Math.min(3.5, nextScale));
+      const worldBefore = screenToWorld(cx, cy);
+      scale = clamped;
+      panX = cx - worldBefore.x * scale;
+      panY = cy - worldBefore.y * scale;
+      updateGrid();
+      saveLocal();
+      scheduleDraw();
+    }
+
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.1 : 0.9;
+      setZoom(scale * factor, e.clientX, e.clientY);
+    }, { passive: false });
+
+    document.getElementById('zoomInBtn').addEventListener('click', () => setZoom(scale * 1.15));
+    document.getElementById('zoomOutBtn').addEventListener('click', () => setZoom(scale / 1.15));
+    document.getElementById('zoomResetBtn').addEventListener('click', () => { panX = 0; panY = 0; scale = 1; updateGrid(); saveLocal(); scheduleDraw(); });
+
+    document.getElementById('undoBtn').addEventListener('click', () => {
+      if (!undoStack.length) return;
+      redoStack.push(JSON.parse(JSON.stringify(items.map(serializeItem))));
+      restoreItems(undoStack.pop());
+      selectedId = null;
+      saveLocal();
+      scheduleDraw();
+    });
+
+    document.getElementById('redoBtn').addEventListener('click', () => {
+      if (!redoStack.length) return;
+      undoStack.push(JSON.parse(JSON.stringify(items.map(serializeItem))));
+      restoreItems(redoStack.pop());
+      saveLocal();
+      scheduleDraw();
+    });
+
+    document.getElementById('deleteBtn').addEventListener('click', () => {
+      if (!selectedId) return;
+      pushUndo();
+      items = items.filter(i => i.id !== selectedId);
+      selectedId = null;
+      saveLocal();
+      scheduleDraw();
+    });
+
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      if (!items.length) return;
+      pushUndo();
+      items = [];
+      selectedId = null;
+      saveLocal();
+      scheduleDraw();
+    });
+
+    document.getElementById('saveBtn').addEventListener('click', () => {
+      const prevSel = selectedId;
+      selectedId = null;
+      draw();
+      const temp = document.createElement('canvas');
+      temp.width = canvas.width;
+      temp.height = canvas.height;
+      const tctx = temp.getContext('2d');
+      tctx.fillStyle = '#ffffff';
+      tctx.fillRect(0, 0, temp.width, temp.height);
+      tctx.drawImage(canvas, 0, 0);
+      const link = document.createElement('a');
+      link.download = 'trading-whiteboard.png';
+      link.href = temp.toDataURL('image/png');
+      link.click();
+      selectedId = prevSel;
+      scheduleDraw();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (document.activeElement === textInput) return;
+      if (e.code === 'Space' && !spacePanActive) {
+        e.preventDefault();
+        spacePanActive = true;
+        canvas.style.cursor = mode === 'pan' ? 'grabbing' : 'grab';
+        return;
+      }
+      const k = e.key.toLowerCase();
+      if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); document.getElementById('undoBtn').click(); return; }
+      if ((e.ctrlKey || e.metaKey) && (k === 'y' || (e.shiftKey && k === 'z'))) { e.preventDefault(); document.getElementById('redoBtn').click(); return; }
+      if (e.key === 'Delete' || e.key === 'Backspace') { document.getElementById('deleteBtn').click(); return; }
+      const map = { v: 'select', h: 'hand', b: 'bull', s: 'bear', r: 'box', l: 'line', p: 'pen', t: 'text', e: 'eraser' };
+      if (map[k]) setTool(map[k]);
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'Space') {
+        spacePanActive = false;
+        canvas.style.cursor = effectiveTool() === 'hand' ? 'grab' : (currentTool === 'text' ? 'text' : 'crosshair');
+      }
+    });
+  </script>
+</body>
+</html>
