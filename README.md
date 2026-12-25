@@ -60,7 +60,10 @@ par right-click → "Open with Live Server" chal jayega.
 - **Fib + Trend Fib (A-B-C)** — ⚙ Fib Setting panel: har level checkbox
   show/hide, number apna likho (1.618 ki jagah 1.620), rang, add/delete
 - **8 templates:** Uptrend, Downtrend, Uptrend+MSS, Downtrend+MSS, Range,
-  Sweep Reversal, Accumulation, Distribution — har ek ke neeche **volume bars**
+  Sweep Reversal, Accumulation, Distribution — har ek **detail ke saath**
+  (har phase ka label apni candle par, neeche wajah wali lines arrow ke
+  saath, SC/BC climax candle ki origin lines se Resistance/Support,
+  labels overlap nahi karte) aur neeche **volume bars**
   (📊 Volume ON/OFF button)
 - Entry/SL/TP RR calculator, 📏 Measure pips/%, ✂ Crop screenshot
 - Undo/redo, multi-select, align, layer, lock, copy/paste, right-click menu
@@ -68,7 +71,7 @@ par right-click → "Open with Live Server" chal jayega.
   grid, 🧲 snap magnet, Compact toolbar, mobile touch + pinch zoom
 - Export: PNG, 🖼 WebP, JSON save/load, image import (compress hokar lagti hai)
 - **Autosave do backup slots me** — ek kharab ho to doosra load ho jata hai
-- **🩺 Self Test** button templates ki geometry check chalata hai (40 checks),
+- **🩺 Self Test** button templates ki geometry + label overlap check chalata hai (58 checks),
   **📜 Log** me structured error log dikhta hai
 
 ## Security (CSP)
