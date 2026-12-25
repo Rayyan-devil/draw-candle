@@ -71,7 +71,7 @@ par right-click → "Open with Live Server" chal jayega.
   labels overlap nahi karte) aur neeche **volume bars**.
   Har template ke **2-4 examples** hain (minimum 2, max 5): Template menu
   me template par hover (mobile par click/tap) karne se side submenu
-  khulta hai — **Ex 1, Ex 2, Ex 3…** naam ke saath (maslan Bull Flag /
+  khulta hai — **Ex 1, Ex 2, Ex 3 (har example asal different structure: mirror / tez merge / slow extra candles / deep extra test leg)…** naam ke saath (maslan Bull Flag /
   Bear Flag, bullish OB buy / bearish OB sell, equal highs sweep /
   equal lows sweep, tez impulse / slow grind / deep wick)
   (📊 Volume ON/OFF button)
@@ -103,14 +103,14 @@ kaam karna ho to ye folder wala project behtar hai (code saaf, alag alag).
 
 ## Cache / naya version (hard refresh nahi chahiye)
 
-**Maujooda version: v20261225.14** — ye number board par neeche left
+**Maujooda version: v20261225.15** — ye number board par neeche left
 zoom bar me bhi dikhta hai.
 
 User ko hard refresh (Ctrl+F5) karne ki zaroorat nahi. Sirf refresh
 karo ya site band karke dobara kholo, naya code khud load hoga:
 
 - `index.html` me saare CSS/JS links par version query hai
-  (`css/style.css?v=20261225.14`, `js/app.js?v=20261225.14` waghera) —
+  (`css/style.css?v=20261225.15`, `js/app.js?v=20261225.15` waghera) —
   version badalte hi browser purana cached CSS/JS nahi uthata.
 - `index.html` me `Cache-Control: no-cache, no-store` meta lines aur
   `app-version` meta hai.
