@@ -31,33 +31,35 @@ const TEMPLATE_NAMES=['Uptrend','Downtrend','Uptrend+MSS','Downtrend+MSS','Range
    Ex 2 jahan opposite type asal hai wahan mirror hai (maslan Bull Flag ka
    Bear Flag, bullish OB buy ka bearish OB sell, equal highs sweep ka equal
    lows sweep) — naam jitna hai sirf utna, structure mirror me bhi sahi.
-   Baaki examples tez impulse / slow grind / deep wick type hain: candle
-   spacing, body size, wick aur volume badal jata hai, swing/close/level
-   wali tartib wahi rehti hai. Entry examples me SL hamesha next PDRA ke
+   Baaki examples ASAL different structure hain, sirf scale nahi:
+   Tez = candles merge hokar kam + bari ho jati hain, Slow = beech me
+   extra chhoti sideways candles lag kar phase lamba ho jata hai,
+   Deep = extra test leg (doosra test) jud jata hai. Swing/close/level
+   wali asal tartib phir bhi wahi rehti hai. Entry examples me SL hamesha next PDRA ke
    2-3 dollar paar rehta hai (mirror me bhi, buffer units nahi badalte). */
 const TEMPLATE_EXAMPLES={
- 'Uptrend':['Normal HH/HL','Tez impulse','Slow grind'],
- 'Downtrend':['Normal LL/LH','Tez girawat','Slow grind'],
- 'Uptrend+MSS':['Normal MSS','Tez girawat MSS','Slow MSS','Deep wick MSS'],
- 'Downtrend+MSS':['Normal MSS','Tez rally MSS','Slow MSS','Deep wick MSS'],
- 'Range':['Normal range','Mirror range','Wide range'],
- 'Sweep Reversal':['Sell sweep — equal highs','Buy sweep — equal lows','Slow sweep','Deep wick sweep'],
- 'Accumulation':['Normal Spring','Tez Markup','Slow Phase B','Deep Spring'],
- 'Distribution':['Normal UTAD','Tez Markdown','Slow Phase B','Deep UTAD'],
- 'ChoCH Reversal':['Bearish ChoCH','Bullish ChoCH','Slow ChoCH','Deep wick ChoCH'],
- 'Double Top':['Normal Double Top','Tez neckline break','Slow Double Top'],
- 'Double Bottom':['Normal Double Bottom','Tez neckline break','Slow Double Bottom'],
- 'Head and Shoulders':['Normal H&S','Tez neckline break','Slow H&S'],
- 'Inverse Head and Shoulders':['Normal Inverse H&S','Tez neckline break','Slow Inverse H&S'],
- 'Triangle Ascending':['Normal Ascending','Tez breakout','Slow Ascending'],
- 'Triangle Descending':['Normal Descending','Tez breakdown','Slow Descending'],
- 'Flag':['Bull Flag','Bear Flag','Slow Flag','Deep wick Flag'],
- 'Pennant':['Bull Pennant','Bear Pennant','Slow Pennant','Deep wick Pennant'],
- 'Order Block Entry':['Bullish OB buy','Bearish OB sell','Slow OB','Deep test OB'],
- 'FVG Entry':['Bullish FVG buy','Bearish FVG sell','Slow FVG','Deep test FVG'],
- 'Liquidity Grab+FVG':['Equal lows grab — buy','Equal highs grab — sell','Slow grab','Deep grab'],
- 'Premium Discount':['Normal range','Mirror range','Wide range'],
- 'Kill Zone Session':['London break up','Tez London move','Slow session']};
+ 'Uptrend':['Classic HH/HL','Tez impulse — kam bari candles','Slow grind — zyada chhoti candles'],
+ 'Downtrend':['Classic LL/LH','Tez girawat — kam bari candles','Slow grind — zyada chhoti candles'],
+ 'Uptrend+MSS':['Classic MSS','Tez MSS — kam bari candles','Slow MSS — lambi tartib','Deep test MSS — extra test leg'],
+ 'Downtrend+MSS':['Classic MSS','Tez MSS — kam bari candles','Slow MSS — lambi tartib','Deep test MSS — extra test leg'],
+ 'Range':['Classic range','Mirror range — ulta safar','Slow range — zyada sideways candles'],
+ 'Sweep Reversal':['Sell sweep — equal highs','Buy sweep — equal lows','Slow sweep — lambi pool tartib','Deep sweep — extra test leg'],
+ 'Accumulation':['Classic Spring','Tez Markup — chhoti Phase B','Slow Phase B — lambi range','Deep Spring — doosra test'],
+ 'Distribution':['Classic UTAD','Tez Markdown — chhoti Phase B','Slow Phase B — lambi range','Deep UTAD — doosra test'],
+ 'ChoCH Reversal':['Bearish ChoCH','Bullish ChoCH — mirror','Slow ChoCH — lambi tartib','Deep ChoCH — extra test leg'],
+ 'Double Top':['Classic Double Top','Tez neckline break — kam bari candles','Slow Double Top — zyada candles'],
+ 'Double Bottom':['Classic Double Bottom','Tez neckline break — kam bari candles','Slow Double Bottom — zyada candles'],
+ 'Head and Shoulders':['Classic H&S','Tez neckline break — kam bari candles','Slow H&S — zyada candles'],
+ 'Inverse Head and Shoulders':['Classic Inverse H&S','Tez neckline break — kam bari candles','Slow Inverse H&S — zyada candles'],
+ 'Triangle Ascending':['Classic Ascending','Tez breakout — kam bari candles','Slow Ascending — zyada candles'],
+ 'Triangle Descending':['Classic Descending','Tez breakdown — kam bari candles','Slow Descending — zyada candles'],
+ 'Flag':['Bull Flag','Bear Flag — mirror','Slow Flag — lamba channel','Deep Flag — extra test leg'],
+ 'Pennant':['Bull Pennant','Bear Pennant — mirror','Slow Pennant — lamba pennant','Deep Pennant — extra test leg'],
+ 'Order Block Entry':['Bullish OB buy','Bearish OB sell — mirror','Slow OB — lamba return','Deep OB test — extra test leg'],
+ 'FVG Entry':['Bullish FVG buy','Bearish FVG sell — mirror','Slow FVG — lamba return','Deep FVG test — extra test leg'],
+ 'Liquidity Grab+FVG':['Equal lows grab — buy','Equal highs grab — sell','Slow grab — lambi tartib','Deep grab — extra test leg'],
+ 'Premium Discount':['Classic range','Mirror range — ulta safar','Slow range — zyada sideways candles'],
+ 'Kill Zone Session':['London break up','Tez London move — kam bari candles','Slow session — zyada candles']};
 /* Ex 2 mirror wale templates: opposite type bhi usi naam ka asal example hai */
 const TEMPLATE_MIRROR_EX2=['Range','Sweep Reversal','ChoCH Reversal','Flag','Pennant',
  'Order Block Entry','FVG Entry','Liquidity Grab+FVG','Premium Discount'];
@@ -712,18 +714,23 @@ function template(name,ex=1){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),
    ['New York KZ: continuation ya reversal dekho',X(15),-118,'#0891b2'],
    ['Session waqt apne broker par check karo',X(12),-52,'#64748b']]);
  }
- /* ---- Example variant (Ex 2/3/4) ----
-    Ex 1 asal template hai. Ex 2 mirror wale templates me opposite type
-    (bearish/bullish) banta hai: saari geometry y0 ke gird ulta, candle
-    rang/side ulta, volume panel neeche hi rehta hai sirf rang ulta,
-    labels ka text bhi ulta (HH<->LL, upar<->neeche, buy<->sell,
-    Premium<->Discount, Demand<->Supply). Trade mirror me SHORT ban
-    jata hai, SL next PDRA ke 2-3$ paar hi rehta hai kyunke buffer
-    units mirror me nahi badalte.
-    Tez = x sikuda, y lamba, body chauri, volume zyada.
-    Slow = x phaila, body patli, volume kam — slow grind jaisa.
-    Deep wick = wick lambi, halka phaila — deep test/sweep jaisa.
-    Entry/Sweep me y scale 1 rakha hai taake SL buffer 2-3$ hi rahe. */
+ /* ---- Example variant (Ex 2/3/4) — ASAL different structure ----
+    Rayyan ki correction: examples ek jaise nazar aate thay kyunke
+    pehle sirf scale/spacing badalta tha. Ab har example ki candle
+    tartib hi alag hai:
+    - Mirror (Ex 2, jahan opposite type asal hai): poori geometry
+      ulta — bullish buy ka bearish sell, equal highs ka equal lows.
+    - Tez: shuru ki candle jodiyan MERGE ho jati hain — kam, bari
+      candles, tez move jaisa. Volume bhi jud jata hai.
+    - Slow: har doosri candle ke baad ek extra chhoti sideways
+      candle jud jati hai — phase/range lamba, slow grind jaisa.
+      Baad wali saari cheezen (labels, zones, trade box) shift ho
+      jati hain taake alignment na toote.
+    - Deep: aakhir se pehle ek EXTRA TEST LEG judti hai — price
+      dobara test karne jati hai, phir wapas aati hai (doosra test /
+      failed retest jaisa), wicks bhi lambi.
+    Entry/Sweep me y geometry nahi badalti, is liye SL next PDRA ke
+    2-3$ paar aur RR asal hi rehta hai. */
  const exList=TEMPLATE_EXAMPLES[name]||['Normal'];
  ex=Math.max(1,Math.min(exList.length,ex|0||1));
  if(ex>1){
@@ -741,7 +748,33 @@ function template(name,ex=1){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),
   const swapCol=c=>({'#059669':'#dc2626','#dc2626':'#059669',
    '#10b981':'#ef4444','#ef4444':'#10b981'}[c]||c);
   const mirrorY=y=>2*y0-y;
-  if(ex===2&&TEMPLATE_MIRROR_EX2.includes(name)){
+  const isMirror=ex===2&&TEMPLATE_MIRROR_EX2.includes(name);
+  /* Candle spacing + open/close nikalna (y neeche barhta hai) */
+  const sortedCandles=()=>add.filter(i=>i.type==='candle').sort((a,b)=>a.x-b.x);
+  const cOpen=c=>c.side==='bull'?c.bodyBottom:c.bodyTop;
+  const cClose=c=>c.side==='bull'?c.bodyTop:c.bodyBottom;
+  const spacing=()=>{const cs=sortedCandles(),ds=[];
+   for(let i=1;i<cs.length;i++)ds.push(cs[i].x-cs[i-1].x);
+   ds.sort((a,b)=>a-b);return ds[Math.floor(ds.length/2)]||46};
+  /* Ek slot khaali/bharna: threshold ke right wali har cheez shift.
+     Spanning zone/line ka sirf right kinara shift hota hai, is liye
+     box phase ke saath lamba/chhota ho jata hai, alignment rehta hai. */
+  const shiftRight=(threshold,amount)=>{add.forEach(it=>{
+   /* Detail lane + title apni jagah rehte hain, warna tez merge me
+      do columns aapas me takra jate hain. Chart labels shift hote hain. */
+   if(it.type==='tag'&&((it.text||'').length>=24||
+     /^[A-Z][A-Z +\-—\/]{4,}/.test(it.text||'')))return;
+   ['x','x1','x2','x3'].forEach(k=>{if(typeof it[k]==='number'&&it[k]>threshold)it[k]+=amount})})};
+  const volBaseY=()=>{const v=add.find(i=>i.type==='volbar');return v?v.y:y0+300};
+  const addCandleVol=(x,o,cl,h,l,w,volH)=>{const bull=cl<o;
+   add.push({...base(),type:'candle',side:bull?'bull':'bear',x,
+    bodyTop:Math.min(o,cl),bodyBottom:Math.max(o,cl),highY:h,lowY:l,width:w,
+    color:bull?'#10b981':'#ef4444'});
+   add.push({...base(),type:'volbar',vol:true,x,y:volBaseY(),h:volH,
+    width:Math.max(16,w-9),color:bull?'#10b981':'#ef4444'})};
+  let typeNote='';
+  if(isMirror){
+   typeNote='Mirror type: direction ulta hai, tartib wahi sahi hai.';
    add.forEach(it=>{
     if(it.type==='candle'){const bt=mirrorY(it.bodyBottom),bb=mirrorY(it.bodyTop),
       hy=mirrorY(it.lowY),ly=mirrorY(it.highY);
@@ -754,29 +787,95 @@ function template(name,ex=1){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),
     else if(it.type==='trade'){it.entry=mirrorY(it.entry);it.sl=mirrorY(it.sl);it.tp=mirrorY(it.tp)}
     else if(it.type==='wave'){it.y=mirrorY(it.y)}
     else if(it.type==='tag'){it.text=swapText(it.text);it.color=swapCol(it.color);
-     /* Title aur neeche detail lane apni jagah rehte hain, chart labels mirror */
      const keep=it.y<y0-140||/^[A-Z][A-Z +\-—\/]{4,}$/.test(it.text||'')||(it.fs===13&&it.y>y0+240)||it.vol;
      if(!keep)it.y=mirrorY(it.y)+(it.fs||17)-3}});
+  }else if(ex===2){
+   /* TEZ: shuru ki ~60% candle jodiyan merge — kam, bari candles.
+      Aakhri hissa (breakout/entry/confirmation) waisa hi rehta hai. */
+   typeNote='Tez type: candles merge hokar kam aur bari hain, move tez hai.';
+   const dxc=spacing();let cs=sortedCandles();
+   /* Accumulation/Distribution me SC/BC climax + AR merge nahi honge —
+      merge Phase B se shuru hoga, climax candle asal rahegi. */
+   const startIdx=(name==='Accumulation'||name==='Distribution')?6:0,
+    pairs=Math.max(2,Math.floor((cs.length-startIdx)*.3));
+   for(let k=pairs-1;k>=0;k--){cs=sortedCandles();
+    const a=cs[startIdx+k*2],b=cs[startIdx+k*2+1];if(!a||!b)continue;
+    const o=cOpen(a),cl=cClose(b);
+    a.side=cl<o?'bull':'bear';a.color=cl<o?'#10b981':'#ef4444';
+    a.bodyTop=Math.min(o,cl);a.bodyBottom=Math.max(o,cl);
+    a.highY=Math.min(a.highY,b.highY);a.lowY=Math.max(a.lowY,b.lowY);
+    a.width=Math.max(a.width,b.width)+4;
+    const vs=add.filter(i=>i.type==='volbar').sort((p,q)=>p.x-q.x);
+    const va=vs[startIdx+k*2],vb=vs[startIdx+k*2+1];
+    if(va&&vb){va.h=Math.min(78,Math.max(va.h,vb.h)+6);va.color=a.color}
+    add.splice(add.indexOf(b),1);if(vb)add.splice(add.indexOf(vb),1);
+    shiftRight(b.x-dxc/2,-dxc)}
+   /* Volume tez move par zyada, pullback volume kam hi rahe */
+   const vMax=add.filter(i=>i.type==='volbar').sort((a,b)=>b.h-a.h)[0];
+   if(vMax)vMax.h=Math.max(vMax.h,84);
+  }else if(ex===3){
+   /* SLOW: har doosri candle ke baad extra chhoti sideways candle —
+      phase lamba ho jata hai. Right se left insert karo taake
+      indices na bigren. */
+   typeNote='Slow type: beech me extra chhoti candles hain, phase lamba hai.';
+   const dxc=spacing(),cs=sortedCandles();
+   for(let i=cs.length-2;i>=1;i-=2){
+    const prev=cs[i],next=cs[i+1],nx=next.x,mid=(cClose(prev)+cOpen(next))/2,
+     bull=i%4===1,o=mid+(bull?4:-4),cl=mid+(bull?-4:4);
+    shiftRight(nx-dxc/2,dxc);
+    addCandleVol(nx,o,cl,Math.min(o,cl)-8,Math.max(o,cl)+8,22,13+(i%3)*3)}
   }else{
-   const hasTrade=add.some(i=>i.type==='trade');
-   const cfg=ex===2?{sx:1.04,sy:hasTrade?1:1.08,wm:1.15,wick:1.2,vm:1.2}
-    :ex===3?{sx:1.3,sy:1,wm:.8,wick:.9,vm:.85}
-    :{sx:1.07,sy:hasTrade?1:1.05,wm:.95,wick:1.65,vm:1};
-   const X2=x=>x0+(x-x0)*cfg.sx,Y2=y=>y0+(y-y0)*cfg.sy;
-   let volIdx=0;add.forEach(it=>{
-    if(it.type==='candle'){it.x=X2(it.x);it.width*=cfg.wm;
-     it.bodyTop=Y2(it.bodyTop);it.bodyBottom=Y2(it.bodyBottom);
-     it.highY=it.bodyTop-(it.bodyTop-Y2(it.highY))*cfg.wick;
-     it.lowY=it.bodyBottom+(Y2(it.lowY)-it.bodyBottom)*cfg.wick}
-    else if(it.type==='volbar'){it.x=X2(it.x);it.y=Y2(it.y);
-     it.h*=cfg.vm;volIdx++;it.width*=cfg.wm}
-    else if(it.type==='zone'||it.type==='line'||it.type==='arrow'){
-     it.x1=X2(it.x1);it.x2=X2(it.x2);it.y1=Y2(it.y1);it.y2=Y2(it.y2)}
-    else if(it.type==='trade'){it.x1=X2(it.x1);it.x2=X2(it.x2);
-     it.entry=Y2(it.entry);it.sl=Y2(it.sl);it.tp=Y2(it.tp)}
-    else if(it.type==='wave'){it.x=X2(it.x);it.y=Y2(it.y)}
-    else if(it.type==='tag'){it.x=X2(it.x);it.y=Y2(it.y)}});
+   /* DEEP: aakhir se pehle extra test leg — price dobara test
+      karne jati hai (gehra), chhoti test candle, phir wapas. */
+   typeNote='Deep type: extra test leg hai — price dobara test karke wapas aati hai.';
+   const dxc=spacing(),cs=sortedCandles(),
+    p=Math.max(3,Math.floor(cs.length*.72)),
+    prev=cs[p-1],next=cs[p],
+    upOverall=cClose(cs[cs.length-1])<cClose(cs[0]),
+    sgn=upOverall?1:-1, /* test leg overall direction ke khilaf jati hai */
+    start=cClose(prev),deep=start+sgn*58,back=cOpen(next),nx=next.x;
+   shiftRight(nx-dxc/2,3*dxc);
+   addCandleVol(nx,start,deep-sgn*14,Math.min(start,deep)-8,Math.max(start,deep)+10,30,58);
+   addCandleVol(nx+dxc,deep-sgn*14,deep-sgn*24,Math.min(deep-sgn*14,deep-sgn*24)-16,
+    Math.max(deep-sgn*14,deep-sgn*24)+16,24,16);
+   addCandleVol(nx+2*dxc,deep-sgn*24,back,Math.min(deep-sgn*24,back)-8,
+    Math.max(deep-sgn*24,back)+8,30,52);
+   /* Baaki wicks bhi lambi — deep test jaisa mahol */
+   sortedCandles().forEach((c,i)=>{if(i%3===0){
+    c.highY=c.bodyTop-(c.bodyTop-c.highY)*1.7;
+    c.lowY=c.bodyBottom+(c.lowY-c.bodyBottom)*1.7}});
   }
+  /* Type wali detail note sab se neeche — difference saaf parha jaye */
+  const maxTagY=Math.max(...add.filter(i=>i.type==='tag').map(i=>i.y));
+  add.push({...base(),type:'tag',x:x0-40,y:maxTagY+40,fs:13,
+   text:'Ex '+ex+' type: '+exList[ex-1]+' — '+typeNote,color:'#7c3aed'});
+  /* Title par example number + type ka pehla lafz saaf likha aye */
+  const titleTag=add.find(i=>i.type==='tag'&&/^[A-Z][A-Z +\-—\/]{4,}$/.test(i.text||''));
+  if(titleTag)titleTag.text+=' \u2022Ex'+ex+' '+exList[ex-1].split(' ')[0];
+  /* Label takrao theek karo: title lamba hone ya merge/insert se
+     jo tags takrayen, unhe saaf jagah dhakelo (top lane me right,
+     detail lane me neeche, candle par charha label candle se door). */
+  const tBox=t=>{const fs=t.fs||17,w=(t.text||'').length*fs*.62+14;
+   return{x1:t.x-7,y1:t.y-fs-4,x2:t.x-7+w,y2:t.y+7}};
+  const ov=(a,b)=>a.x1<b.x2-2&&b.x1<a.x2-2&&a.y1<b.y2-2&&b.y1<a.y2-2;
+  for(let iter=0;iter<80;iter++){let moved=false;
+   const tags=add.filter(i=>i.type==='tag');
+   for(let i=0;i<tags.length&&!moved;i++)for(let j=i+1;j<tags.length;j++){
+    const a=tags[i],b=tags[j];
+    if(ov(tBox(a),tBox(b))){const right=a.x>b.x?a:b,left=right===a?b:a;
+     if(right.y<y0-40&&Math.abs(a.y-b.y)<30)right.x=tBox(left).x2+12;
+     else right.y=Math.max(a.y,b.y)+36;
+     moved=true;break}}
+   if(!moved){const vs2=add.filter(i=>i.type==='volbar');
+    for(const t of tags){const hit=vs2.find(v=>ov(tBox(t),
+      {x1:v.x-v.width/2,y1:v.y-v.h,x2:v.x+v.width/2,y2:v.y}));
+     if(hit){t.y=hit.y-hit.h-16;moved=true;break}}}
+   if(!moved){const cs2=sortedCandles();
+    for(const t of tags){const hit=cs2.find(c=>ov(tBox(t),
+      {x1:c.x-c.width/2,y1:c.bodyTop,x2:c.x+c.width/2,y2:c.bodyBottom}));
+     if(hit){t.y=(t.y<(hit.bodyTop+hit.bodyBottom)/2)
+       ?hit.bodyTop-16:hit.bodyBottom+40;moved=true;break}}}
+   if(!moved)break}
   /* Mirror me Return/Retest tag trade box par aa sakta hai — use
      trade box ke left saaf jagah par kar do, overlap na ho. */
   const trItem=add.find(i=>i.type==='trade');
@@ -787,10 +886,6 @@ function template(name,ex=1){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),
      x2:trItem.x2,y2:Math.max(trItem.tp,trItem.sl)};
    if(b.x1<tb.x2-2&&tb.x1<b.x2-2&&b.y1<tb.y2-2&&tb.y1<b.y2-2)
     t.x=tb.x1-w-2});
-  /* Title par example number + type saaf likha aye (title = bara
-     uppercase tag; Volume/High jaisi chhoti tags title nahi hain) */
-  const titleTag=add.find(i=>i.type==='tag'&&/^[A-Z][A-Z +\-—\/]{4,}$/.test(i.text||''));
-  if(titleTag)titleTag.text+=' \u2022Ex'+ex;
  }
  items.push(...add);selectedIds.clear();lastSelSig='';setTool('select');save();schedule();
  hint.textContent=name+' Ex '+ex+' ('+exList[ex-1]+') template lag gaya. Ab apne hisaab se drag karke badlo.';}
@@ -1045,7 +1140,15 @@ function runSelfTest(){
   TEMPLATE_NAMES.forEach(name=>{
    const list=TEMPLATE_EXAMPLES[name]||[];
    ok(name+': examples 2-5',list.length>=2&&list.length<=5,list.length+' examples');
-   list.forEach((lab,ei)=>{const ex=ei+1;if(ex===1)return;exTotal++;
+   const sigs=[];
+   list.forEach((lab,ei)=>{const ex=ei+1;
+    items=[];page().items=items;template(name,ex);
+    const scs=items.filter(i=>i.type==='candle').sort((a,b)=>a.x-b.x),
+     closes=scs.map(c=>c.side==='bull'?c.bodyTop:c.bodyBottom),
+     rs=Array.from({length:12},(_,k)=>closes[Math.min(closes.length-1,
+      Math.floor(k*closes.length/12))]);
+    sigs.push({ex,count:scs.length,rs});
+    if(ex===1)return;exTotal++;
     items=[];page().items=items;template(name,ex);
     const cs=items.filter(i=>i.type==='candle'),vs=items.filter(i=>i.type==='volbar'),
      tgs=items.filter(i=>i.type==='tag'),txt=tgs.map(i=>i.text||''),
@@ -1054,8 +1157,10 @@ function runSelfTest(){
      cs.length>=10&&vs.length===cs.length&&cs.every(cn=>
       cn.highY<cn.bodyTop&&cn.lowY>cn.bodyBottom&&cn.bodyBottom>cn.bodyTop),
      cs.length+' candles');
-    ok(name+' Ex '+ex+': title par Ex number + detail',
-     txt.some(t=>t.includes('\u2022Ex'+ex))&&tgs.filter(t=>t.fs===13).length>=3);
+    ok(name+' Ex '+ex+': title par Ex number + type + detail',
+     txt.some(t=>t.includes('\u2022Ex'+ex+' '+lab.split(' ')[0]))&&
+     txt.some(t=>t.startsWith('Ex '+ex+' type:'))&&
+     tgs.filter(t=>t.fs===13).length>=3);
     ok(name+' Ex '+ex+': arrows bheed nahi',
      items.filter(i=>i.type==='arrow').length===0);
     let tt=0,tc=0,tv=0;const bx=tgs.map(tagBox);
@@ -1079,7 +1184,19 @@ function runSelfTest(){
       !overlap(tagBox(t),{x1:tr.x1,y1:Math.min(tr.tp,tr.sl)-24,
        x2:tr.x2,y2:Math.max(tr.tp,tr.sl)})));}
     else ok(name+' Ex '+ex+': entry naam nahi, trade box nahi',true);
-   });});
+   });
+   /* Har example dusre se ASAL different ho: candle count ka farq
+      ya close path ka bara farq (mirror). Sirf scale wala farq
+      is check me pass nahi hoga. */
+   let minDist=1e9;
+   for(let a=0;a<sigs.length;a++)for(let b=a+1;b<sigs.length;b++){
+    const pathDiff=sigs[a].rs.reduce((sum,v,k)=>sum+Math.abs(v-sigs[b].rs[k]),0)/12,
+     dist=Math.abs(sigs[a].count-sigs[b].count)*22+pathDiff;
+    if(dist<minDist)minDist=dist}
+   ok(name+': saare examples asal different (ek jaise nahi)',
+    minDist>=40,'sab se kam farq '+Math.round(minDist)+
+    ' counts '+sigs.map(g=>g.count).join('/'));
+  });
   ok('Examples kul (Ex1 समेत) 44+',exTotal+TEMPLATE_NAMES.length>=44,
    (exTotal+TEMPLATE_NAMES.length)+' examples');
   /* Mirror examples asal opposite type hon, sirf naam na badla ho */
