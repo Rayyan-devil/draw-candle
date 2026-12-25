@@ -10,6 +10,59 @@
 'use strict';
 const $=id=>document.getElementById(id);
 
+/* ---------- Cache / version: naya code khud aye ----------
+   HAR UPDATE par APP_VERSION badlo (index.html ke meta app-version,
+   badge aur saare CSS/JS ?v= links ke saath ek hi number rakho).
+   Version query ki wajah se browser CSS/JS cache se purana nahi
+   uthata. Purana service worker ho to unregister, apni cache saaf.
+   Hadd: agar browser ne purana index.html hi cache kar rakha hai to
+   ye naya code pehli dafa khud nahi aa sakta — ek dafa naya index
+   mil jaye to us ke baad ke saare updates fresh ayenge. */
+const APP_VERSION='20261225.3';
+function appVersionInfo(){try{
+ const meta=document.querySelector('meta[name="app-version"]');
+ const metaV=meta?meta.getAttribute('content'):'';
+ const assets=[...document.querySelectorAll('script[src],link[rel="stylesheet"][href]')]
+  .map(el=>el.getAttribute('src')||el.getAttribute('href')||'')
+  .filter(u=>/(^|\/)(js|css)\//.test(u));
+ const badAssets=assets.filter(u=>!u.includes('?v='+APP_VERSION));
+ return{version:APP_VERSION,meta:metaV,assets,badAssets,
+  ok:metaV===APP_VERSION&&badAssets.length===0};
+}catch(e){return{version:APP_VERSION,meta:'',assets:[],badAssets:[],ok:false}}}
+function showAppVersion(){const el=$('appVersion');if(el){
+ el.textContent='v'+APP_VERSION;
+ el.title='App version v'+APP_VERSION+' — naya update aya ho to ye number badla hoga, hard refresh ki zaroorat nahi'}}
+function clearOldServiceWorkers(){try{
+ if(!/^https?:$/.test(location.protocol))return;
+ if('serviceWorker' in navigator&&navigator.serviceWorker.getRegistrations)
+  navigator.serviceWorker.getRegistrations().then(regs=>regs.forEach(r=>{
+   try{const scope=new URL(r.scope).pathname;
+    const dir=location.pathname.replace(/[^/]*$/,'');
+    if(dir.startsWith(scope)||scope.startsWith(dir))r.unregister()}catch(e){}
+  })).catch(()=>{});
+ if(window.caches&&caches.keys)caches.keys().then(keys=>keys
+  .filter(k=>/whiteboard|twb|draw-candle/i.test(k))
+  .forEach(k=>caches.delete(k))).catch(()=>{});
+}catch(e){}}
+function cacheVersionGuard(){try{
+ showAppVersion();clearOldServiceWorkers();
+ const info=appVersionInfo();
+ /* Mixed purana/naya load ho to ek dafa version query ke saath
+    fresh load karo. Flag loop rokta hai. file:// par nahi. */
+ if(info.ok||!/^https?:$/.test(location.protocol))return info;
+ if(!info.meta&&!info.badAssets.length)return info;
+ const flag='twb_version_reload_'+APP_VERSION;
+ if(sessionStorage.getItem(flag))return info;
+ sessionStorage.setItem(flag,'1');
+ const url=new URL(location.href);
+ url.searchParams.set('v',APP_VERSION);
+ location.replace(url.toString());
+ return info;
+}catch(e){return appVersionInfo()}}
+/* Back/forward cache (bfcache) se purana code wapas aye to fresh load */
+addEventListener('pageshow',e=>{if(e.persisted){try{location.reload()}catch(err){}}});
+cacheVersionGuard();
+
 /* SECURE: user text hamesha escape karke HTML me dalo (XSS rokna).
    Canvas par text waisay hi safe hai, HTML wali jagah ye lazmi hai. */
 const escHtml=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
