@@ -70,7 +70,36 @@ function setCompact(v){compact=v;document.body.classList.toggle('compact',v);
 function openFibPanel(){fibPanelHidden=false;const s=sel();
  if(!(s&&s.type==='fib'&&selectedIds.size===1)&&tool!=='fib'&&tool!=='fibtrend')setTool('fib');
  fibPanelKey='';renderFibPanel(true)}
-function setDark(v){dark=v;document.body.classList.toggle('dark',v);darkBtn.textContent=v?'☀️ Light':'🌙 Dark';save();schedule()}
+function themeButtonLabel(){
+ if(themeMode==='light')return '☀️ Light';
+ if(themeMode==='dark')return '🌙 Dark';
+ return '🖥️ System ('+(dark?'Dark':'Light')+')'}
+function syncThemeUI(){
+ if(typeof darkBtn!=='undefined'&&darkBtn){
+  darkBtn.innerHTML=themeButtonLabel()+' <span aria-hidden="true">▾</span>';
+  darkBtn.title='Theme chuno: Light, Dark ya System (default System — device ki theme auto)';
+  darkBtn.setAttribute('aria-label','Theme: '+themeMode+'. Theme dropdown kholo')}
+ document.querySelectorAll('.themeOption').forEach(b=>{
+  const selected=b.dataset.themeMode===themeMode;
+  b.classList.toggle('selected',selected);
+  b.setAttribute('aria-checked',selected?'true':'false');
+  const check=b.querySelector('.themeCheck');
+  if(check)check.textContent=selected?'✓':''})}
+function applyTheme(saveChoice){
+ themeMode=normalizeThemeMode(themeMode,false);
+ dark=resolveThemeDark(themeMode,systemPrefersDark());
+ document.body.classList.toggle('dark',dark);
+ document.documentElement.style.colorScheme=dark?'dark':'light';
+ syncThemeUI();
+ if(saveChoice)save();
+ schedule()}
+function setThemeMode(mode){
+ themeMode=normalizeThemeMode(mode,false);
+ applyTheme(true);
+ hint.textContent=themeMode==='system'
+  ?'Theme: System — device ki '+(dark?'Dark':'Light')+' theme auto lag gayi, system badle to board bhi badlega.'
+  :'Theme: '+(themeMode==='dark'?'Dark':'Light')+' — ye choice save ho gayi.'}
+function setDark(v){setThemeMode(v?'dark':'light')}
 function setTool(t){
  if(t!=='fibtrend'&&fibTrendPts.length){fibTrendPts=[];if(draft&&draft.type==='fib')draft=null}
  if(t==='fib'||t==='fibtrend')fibPanelHidden=false;
