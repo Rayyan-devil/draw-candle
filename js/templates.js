@@ -306,7 +306,8 @@ function template(name){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),y0=c.
 function runSelfTest(){
  const checks=[];const ok=(name,cond,detail)=>checks.push({name,pass:!!cond,detail:detail||''});
  const savedItems=items,savedUndo=undoStack.slice(),savedRedo=redoStack.slice(),
-  savedSel=new Set(selectedIds),savedTool=tool,savedWaveNext=waveNext,savedSeries=curWaveSeries;
+  savedSel=new Set(selectedIds),savedTool=tool,savedWaveNext=waveNext,savedSeries=curWaveSeries,
+  savedZoneSel=zoneSel.value;
  /* Tag ka takreeban box (font 17 ya detail 13) overlap check ke liye */
  const tagBox=t=>{const fs=t.fs||17,w=(t.text||'').length*fs*.62+14;
   return{x1:t.x-7,y1:t.y-fs-4,x2:t.x-7+w,y2:t.y+7}};
@@ -413,13 +414,28 @@ function runSelfTest(){
   const wgNs=waveGroups();
   ok('Wave bina-series purani series 0 se renumber',wgNs.length===2&&
    wgNs.every(g=>g.map(i=>i.text).join(',')==='0,1,2,3,4'));
+  /* Zone None: dropdown me None hai, naya box bina label ke banta hai,
+     aur purana selected zone None karne se us ka label hat jata hai */
+  const noneOpt=[...zoneSel.options].find(o=>o.textContent==='None');
+  ok('Zone dropdown me None hai',!!noneOpt&&noneOpt.value==='');
+  zoneSel.value='';
+  const noneZone=makeZoneDraft({id:'zone_none',lw:1,opacity:1},{x:0,y:0});
+  ok('Zone None = box par koi label nahi',
+   noneZone.type==='zone'&&noneZone.label==='');
+  items=[{id:'zone_old',type:'zone',x1:0,y1:0,x2:100,y2:50,
+   label:'Demand',color:'#10b981'}];
+  page().items=items;selectedIds=new Set(['zone_old']);
+  ok('Purana selected zone None se label hat gaya',
+   applyZoneLabelToSelected('')===1&&items[0].label==='');
+  ok('Selected zone par Demand label wapas lag gaya',
+   applyZoneLabelToSelected('Demand')===1&&items[0].label==='Demand');
  }catch(e){
   ok('Self test chala',false,String(e&&e.message||e));
   logEvent('error','self_test_crash',String(e&&e.message||e));
  }finally{
   items=savedItems;page().items=items;undoStack=savedUndo;redoStack=savedRedo;
   selectedIds=savedSel;lastSelSig='';setTool(savedTool);
-  waveNext=savedWaveNext;curWaveSeries=savedSeries;save();schedule();
+  waveNext=savedWaveNext;curWaveSeries=savedSeries;zoneSel.value=savedZoneSel;save();schedule();
  }
  const passed=checks.filter(c=>c.pass).length,failed=checks.filter(c=>!c.pass);
  logEvent(failed.length?'warn':'info','self_test',passed+'/'+checks.length+' PASS'+
