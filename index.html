@@ -85,8 +85,28 @@ kbd{background:var(--hover);border:1px solid var(--border);border-bottom-width:3
 #searchList button{display:flex;justify-content:space-between;width:100%;text-align:left;background:transparent;border:0;border-radius:9px;padding:11px 12px;font-size:15px;font-weight:620;color:var(--text);cursor:pointer;transition:background .13s ease}
 #searchList button:hover,#searchList button.sel{background:var(--hover)}
 #searchList .none{padding:14px;color:var(--muted);font-weight:650}
+/* Fib settings panel */
+#fibPanel{position:fixed;right:10px;top:50%;transform:translateY(-50%);width:308px;max-width:94vw;max-height:82dvh;overflow-y:auto;background:var(--panel);border:1px solid var(--border);border-radius:15px;box-shadow:0 18px 44px rgba(0,0,0,.28);z-index:98;padding:13px 14px;display:none;scrollbar-width:thin;touch-action:pan-y}
+#fibPanel.show{display:block}
+#fibPanel h3{font-size:16px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+#fibPanel .sub{font-size:12px;color:var(--muted);font-weight:650;margin:3px 0 9px;line-height:1.4}
+#fibPanel .fibRow{display:grid;grid-template-columns:24px 1fr 44px 32px;gap:6px;align-items:center;margin:5px 0}
+#fibPanel .fibRow input[type=number]{width:100%;min-height:36px;font-size:14px}
+#fibPanel .fibRow input[type=color]{width:44px;min-height:36px;padding:2px}
+#fibPanel input[type=checkbox]{width:19px;height:19px;accent-color:var(--accent);cursor:pointer;flex:none}
+#fibPanel .delBtn{min-height:36px;border:1px solid var(--border);background:transparent;color:#dc2626;border-radius:8px;cursor:pointer;font-weight:900}
+#fibPanel .delBtn:hover{background:#fee2e2}
+#fibPanel .fibBtns{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}
+#fibPanel .fibBtns .btn{min-height:34px;padding:6px 9px;font-size:12.5px;border:1px solid var(--border)}
+#fibPanel .optRow{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;margin:7px 0;cursor:pointer}
+#fibPanel .addRow{display:grid;grid-template-columns:1fr auto;gap:6px;margin-top:9px}
+#fibPanel .addRow input[type=number]{width:100%;min-height:38px}
+#fibPanel .addRow .btn{background:var(--accent);color:#fff;justify-content:center}
+#fibPanel .closeBtn{border:0;background:var(--hover);color:var(--text);width:32px;height:32px;border-radius:8px;cursor:pointer;font-weight:900;flex:none}
+#fibPanel .cols{display:grid;grid-template-columns:24px 1fr 44px 32px;gap:6px;font-size:10.5px;font-weight:800;color:var(--muted);margin-top:6px}
+@media(max-width:760px){#fibPanel{right:6px;width:292px;max-height:76dvh}}
 /* Presentation mode */
-body.present #topBars,body.present .bar,body.present #zoombar,body.present #hint,body.present #pagesBar,body.present #recentBar,body.present #alignBar{opacity:0;pointer-events:none}
+body.present #topBars,body.present .bar,body.present #zoombar,body.present #hint,body.present #pagesBar,body.present #recentBar,body.present #alignBar,body.present #fibPanel{opacity:0;pointer-events:none}
 #presentHint{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,.85);color:#fff;padding:7px 15px;border-radius:999px;font-size:12.5px;z-index:500;display:none;pointer-events:none}
 body.present #presentHint{display:block}
 </style></head><body>
@@ -96,6 +116,7 @@ body.present #presentHint{display:block}
 <div id="zoombar" class="ui"><button class="btn" id="zOut">−</button><b id="zLab" style="min-width:48px;text-align:center">100%</b><button class="btn" id="zIn">+</button><button class="btn" id="zReset">Reset</button></div>
 <div id="pagesBar" class="ui"></div>
 <div id="alignBar" class="ui"></div>
+<div id="fibPanel" class="ui"></div>
 <canvas id="canvas"></canvas>
 <input id="textInput" placeholder="Label likho, Enter dabao">
 <input type="file" id="fileInput" accept="image/*,.json" style="display:none">
@@ -113,6 +134,7 @@ body.present #presentHint{display:block}
 <li><b>Entry/SL/TP</b> tool se trade lagao, RR khud hisaab hoga. <b>📏 Measure</b> se pips/% napo.</li>
 <li><b>Shift + click</b> ya khaali jagah drag = kai cheezen ek saath select, phir Align panel ayega.</li>
 <li>Neeche right <b>pages tabs</b> = kai boards/slides. <b>▶ Present</b> = sirf board, full screen.</li>
+<li><b>Fib / Trend Fib:</b> Fib select karte hi right side <b>⚙ Fib Setting</b> panel ayega — har level checkbox se show/hide, number apna likho (maslan 1.618 ki jagah 1.620), rang badlo, naya level add ya delete karo. <b>Trend Fib</b> 3 click me banta hai: A (shuru), B (impulse ka end), C (retracement ka end) — extension levels C se aage lagenge.</li>
 <li><b>Wave 1-5</b> lagao — 1→2→3→4→5 line khud connect hogi, number hilao ge to line saath hilegi. 5 ke baad nayi series khud shuru.</li>
 <li><b>Ctrl+K</b> = tool search. Right-click = menu. Toolbar screen ke andar wrap hota hai; <b>Compact</b> button se aur chhota kar sakte ho. Kaam khud save hota hai.</li></ul>
 <button class="btn big" id="guideClose">Samajh gaya — Shuru karo ▶</button>
@@ -131,6 +153,7 @@ body.present #presentHint{display:block}
 <li><kbd>PageUp</kbd>/<kbd>PageDown</kbd> Page/slide badlo &nbsp;<kbd>Esc</kbd> Selection/Presentation band</li>
 <li>Mouse wheel = cursor par smooth zoom, pinch = touch zoom. Double-click text = edit, double-click page tab = naam badlo.</li>
 <li>Right-click = menu (copy, layer, lock, align). Arrow keys = selected hilao (Shift = tez).</li>
+<li><b>Fib setting:</b> <kbd>I</kbd> Fib, <kbd>Shift+I</kbd> Trend Fib (A→B→C 3 click). Fib select karo ya tool chuno, right panel se level show/hide (checkbox), number edit (1.620 jaisa apna), rang, add/delete. Koi Fib select na ho to panel <b>default</b> setting hai jo naye Fib par lagegi; select ho to sirf usi par. Setting khud save hoti hai.</li>
 <li><b>Wave 1-5:</b> number lagate jao, line 1→2→3→4→5 khud connect hogi. Beech me nayi series chahiye to Wave button dobara dabao.</li>
 <li>Toolbar cut ho to fikar nahi — wo wrap ho kar agli line me aa jata hai. <b>Compact</b> button se buttons chhote ho jate hain.</li>
 <li>Measure: upar bar me <b>Units/Pip</b> aur <b>Price</b> set karo — pips aur % usi hisaab se ayega (gold: 1 pip = 0.1 price).</li></ul>
@@ -151,6 +174,25 @@ let tool='select',color='#10b981',recentColors=[],recentTools=[];
 let pages=[],pageIdx=0,items=[],selectedIds=new Set(),undoStack=[],redoStack=[],clipboard=[],pasteCount=0;
 let panX=0,panY=0,scale=1,tPanX=0,tPanY=0,tScale=1,gridOn=true,dark=false,snapOn=true,spacePan=false,waveNext=1;
 let thickness=1,opacityVal=1,pipUnits=1,refPrice=4500,compact=false,curWaveSeries=null;
+let fibTrendPts=[],fibPanelHidden=false,fibPanelKey='',fibEditSnap=null;
+function factoryFibLevels(kind){
+ const retr=[[0,1,'#64748b'],[.236,1,'#06b6d4'],[.382,1,'#2563eb'],[.5,1,'#f59e0b'],[.618,1,'#f59e0b'],[.705,1,'#8b5cf6'],[.786,1,'#f59e0b'],[1,1,'#64748b'],[1.272,0,'#06b6d4'],[1.618,0,'#ec4899'],[2,0,'#ef4444'],[2.618,0,'#8b5cf6']];
+ const trend=[[0,1,'#64748b'],[.382,0,'#2563eb'],[.5,0,'#f59e0b'],[.618,1,'#f59e0b'],[.786,0,'#f59e0b'],[1,1,'#10b981'],[1.272,1,'#06b6d4'],[1.382,0,'#2563eb'],[1.5,0,'#8b5cf6'],[1.618,1,'#ec4899'],[2,1,'#ef4444'],[2.618,1,'#8b5cf6'],[3.618,0,'#f59e0b'],[4.236,0,'#64748b']];
+ return (kind==='trend'?trend:retr).map(([v,show,color])=>({v,show:!!show,color}));}
+let fibDefaults={retr:factoryFibLevels('retr'),trend:factoryFibLevels('trend')};
+let fibDefaultOpts={retr:{showArea:true,showLabels:true,extendLines:false},trend:{showArea:true,showLabels:true,extendLines:false}};
+function cloneLevels(lv){return (lv||[]).map(l=>({v:+l.v,show:l.show!==false,color:l.color||'#2563eb'}))}
+function sanitizeLevels(lv,kind){if(!Array.isArray(lv)||!lv.length)return factoryFibLevels(kind);
+ const out=lv.filter(l=>l&&isFinite(+l.v)).map(l=>({v:clamp(+l.v,-2,10),show:l.show!==false,color:/^#[0-9a-f]{6}$/i.test(l.color||'')?l.color:'#2563eb'}));
+ return out.length?out:factoryFibLevels(kind)}
+function ensureFib(it){if(!it||it.type!=='fib')return it;it.kind=it.kind==='trend'?'trend':'retr';
+ if(!Array.isArray(it.levels)||!it.levels.length)it.levels=cloneLevels(fibDefaults[it.kind]);
+ if(typeof it.x3!=='number'){it.x3=it.x2;it.y3=it.y2}
+ if(it.showArea===undefined)it.showArea=true;
+ if(it.showLabels===undefined)it.showLabels=true;
+ if(it.extendLines===undefined)it.extendLines=false;return it}
+function fmtFib(v){let t=(+v).toFixed(4);while(t.endsWith('0')&&t.split('.')[1].length>3)t=t.slice(0,-1);return t}
+function fibLevelY(it,v){return it.kind==='trend'?it.y3+(it.y2-it.y1)*v:it.y1+(it.y2-it.y1)*v}
 let mode=null,draft=null,snapshot=null,snapshots=null,activeHandle=null,dragW={x:0,y:0},dragS={x:0,y:0},dragPan={x:0,y:0},penPts=[],editingId=null;
 let marquee=null,cropRect=null,snapGuides={x:null,y:null},exporting=false,dirty=true,panVel={x:0,y:0},lastPanT=0,lastPanPos=null,zoomSavePending=false;
 const pointers=new Map();let pinch=null;
@@ -167,11 +209,11 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const TOOLS=[
  ['select','↖ Select','V'],['hand','✋ Hand','H'],['|'],['bull','<span class="ci" style="color:#10b981"></span> Bull','B'],
  ['bear','<span class="ci" style="color:#ef4444"></span> Bear','S'],['|'],['zone','▭ Zone','R'],['line','╱ Trendline','L'],
- ['hline','─ Level',''],['fib','Fib',''],['arrow','➜ Arrow',''],['pen','✎ Pen','P'],['text','T Text','T'],
+ ['hline','─ Level',''],['fib','Fib','I'],['fibtrend','╱ Trend Fib','Shift+I'],['arrow','➜ Arrow',''],['pen','✎ Pen','P'],['text','T Text','T'],
  ['bos','BOS',''],['choch','ChoCH',''],['mss','MSS',''],['pool','💧 Pool',''],['wave','Wave 1-5',''],
  ['trade','🎯 Entry/SL/TP',''],['measure','📏 Measure','M'],['crop','✂ Crop','C'],['eraser','🧹 Eraser','E']];
 const TOOLNAME={};TOOLS.forEach(t=>{if(t[0]!=='|')TOOLNAME[t[0]]=t[1].replace(/<[^>]+>/g,'').trim()});
-const HINTS={select:'Select: drag karo. Shift+click ya khaali jagah drag-box = multi-select. Candle: hara/laal bare handle=wick, neela=body.',hand:'Hand: drag karke board hilao — chhoro ge to inertia se smooth rukega. Wheel/pinch zoom.',bull:'Bull candle: board par drag karo. 🧲 Snap level/grid par chipkayega.',bear:'Bear candle: board par drag karo.',zone:'Zone (OB/FVG/Supply/Demand): drag karke box banao.',line:'Trendline: drag karo, kinare bare handle se theek karo.',hline:'Horizontal Level: click karo, poori line banegi. Drag se upar/neeche.',fib:'Fibonacci: swing ke ek kinare se doosre tak drag karo (0.5 / 0.618 / 0.786).',arrow:'Arrow: drag karo, direction dikhao.',pen:'Pen: freehand likho/draw karo.',text:'Text: click karo aur label likho, Enter = pakka.',bos:'BOS label: jahan structure toota wahan click karo.',choch:'ChoCH label: click karke lagao.',mss:'MSS label: click karke lagao.',pool:'Liquidity Pool: click karo, stops wali jagah mark hogi.',wave:'Wave: click karo, 1 se 5 tak number khud lagega aur 1→2→3→4→5 line khud connect hogi. Nayi series ke liye Wave button dobara dabao.',trade:'Entry/SL/TP: drag karo. Entry beech me, TP upar, SL neeche. RR khud ayega.',measure:'📏 Measure: ek point se doosre tak drag karo — Δ units, pips aur % ayega. Units/Pip + Price upar bar me set karo.',crop:'✂ Crop: jis hisse ki screenshot chahiye wahan drag karo, PNG download ho jayegi.',eraser:'Eraser: jis cheez par drag karo wo mit jayegi (locked nahi mitegi).'};
+const HINTS={select:'Select: drag karo. Shift+click ya khaali jagah drag-box = multi-select. Candle: hara/laal bare handle=wick, neela=body.',hand:'Hand: drag karke board hilao — chhoro ge to inertia se smooth rukega. Wheel/pinch zoom.',bull:'Bull candle: board par drag karo. 🧲 Snap level/grid par chipkayega.',bear:'Bear candle: board par drag karo.',zone:'Zone (OB/FVG/Supply/Demand): drag karke box banao.',line:'Trendline: drag karo, kinare bare handle se theek karo.',hline:'Horizontal Level: click karo, poori line banegi. Drag se upar/neeche.',fib:'Fibonacci: swing ke ek kinare se doosre tak drag karo. Right panel se level show/hide, number edit (1.620 jaisa), rang, add/delete karo.',fibtrend:'Trend Fib: 3 click — A (shuru), B (impulse end), C (retracement end). Extension C se aage lagegi. Setting right panel me hai.',arrow:'Arrow: drag karo, direction dikhao.',pen:'Pen: freehand likho/draw karo.',text:'Text: click karo aur label likho, Enter = pakka.',bos:'BOS label: jahan structure toota wahan click karo.',choch:'ChoCH label: click karke lagao.',mss:'MSS label: click karke lagao.',pool:'Liquidity Pool: click karo, stops wali jagah mark hogi.',wave:'Wave: click karo, 1 se 5 tak number khud lagega aur 1→2→3→4→5 line khud connect hogi. Nayi series ke liye Wave button dobara dabao.',trade:'Entry/SL/TP: drag karo. Entry beech me, TP upar, SL neeche. RR khud ayega.',measure:'📏 Measure: ek point se doosre tak drag karo — Δ units, pips aur % ayega. Units/Pip + Price upar bar me set karo.',crop:'✂ Crop: jis hisse ki screenshot chahiye wahan drag karo, PNG download ho jayegi.',eraser:'Eraser: jis cheez par drag karo wo mit jayegi (locked nahi mitegi).'};
 TOOLS.forEach(t=>{
  if(t[0]==='|'){const d=document.createElement('div');d.className='div';$('toolbar').appendChild(d);return}
  const b=document.createElement('button');b.className='btn '+t[0];b.dataset.tool=t[0];b.innerHTML=t[1];
@@ -238,8 +280,14 @@ const compactBtn=addBtn(bar2,'▦ Compact',()=>setCompact(!compact),'Toolbar chh
 function setCompact(v){compact=v;document.body.classList.toggle('compact',v);
  compactBtn.textContent=v?'▦ Normal':'▦ Compact';compactBtn.classList.toggle('active',v);save();schedule()}
 
+addBtn(bar2,'⚙ Fib Setting',openFibPanel,'Fib levels show/hide, number edit, add/delete — trend fib bhi');
+function openFibPanel(){fibPanelHidden=false;const s=sel();
+ if(!(s&&s.type==='fib'&&selectedIds.size===1)&&tool!=='fib'&&tool!=='fibtrend')setTool('fib');
+ fibPanelKey='';renderFibPanel(true)}
 function setDark(v){dark=v;document.body.classList.toggle('dark',v);darkBtn.textContent=v?'☀️ Light':'🌙 Dark';save();schedule()}
 function setTool(t){
+ if(t!=='fibtrend'&&fibTrendPts.length){fibTrendPts=[];if(draft&&draft.type==='fib')draft=null}
+ if(t==='fib'||t==='fibtrend')fibPanelHidden=false;
  if(t==='wave'&&tool==='wave'&&waveNext!==1){waveNext=1;curWaveSeries=null;
   hint.textContent='Wave: nayi series shuru — ab 1 lagao, line 1→2→3→4→5 khud connect hogi.';schedule();return}
  tool=t;document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('active',b.dataset.tool===t));
@@ -256,8 +304,109 @@ function renderRecent(){const bar=$('recentBar');bar.innerHTML='';
 function applyColor(c,custom){color=c;picker.value=c;
  if(custom){recentColors=[c,...recentColors.filter(x=>x!==c)].slice(0,4)}
  renderColors();
- const s=selItems().filter(i=>i.type!=='image'&&i.color!==c);
- if(s.length){pushUndo();s.forEach(i=>i.color=c);save();schedule()}}
+ const s=selItems().filter(i=>i.type!=='image'&&(i.color!==c||i.type==='fib'));
+ if(s.length){pushUndo();s.forEach(i=>{i.color=c;if(i.type==='fib')ensureFib(i).levels.forEach(l=>l.color=c)});fibPanelKey='';save();schedule()}}
+
+/* ---------- ⚙ Fib settings panel ---------- */
+function fibTarget(){const s=sel();
+ if(s&&s.type==='fib'&&selectedIds.size===1)return{kind:ensureFib(s).kind,item:s,key:'item:'+s.id};
+ if(tool==='fib')return{kind:'retr',item:null,key:'def:retr'};
+ if(tool==='fibtrend')return{kind:'trend',item:null,key:'def:trend'};
+ return null}
+function refreshFibPanel(){const t=fibTarget();
+ if(!t||fibPanelHidden||document.body.classList.contains('present')){$('fibPanel').classList.remove('show');return}
+ if(t.key!==fibPanelKey)renderFibPanel(true);else $('fibPanel').classList.add('show')}
+function renderFibPanel(force){const panel=$('fibPanel'),t=fibTarget();
+ if(!t||fibPanelHidden){panel.classList.remove('show');return}
+ fibPanelKey=t.key;
+ const levels=t.item?ensureFib(t.item).levels:fibDefaults[t.kind];
+ const opts=t.item?t.item:fibDefaultOpts[t.kind];
+ const before=()=>{if(t.item)pushUndo()};
+ const commitSnap=()=>{if(t.item&&fibEditSnap!==null){
+   if(fibEditSnap!==JSON.stringify(items.map(ser))){undoStack.push(fibEditSnap);if(undoStack.length>80)undoStack.shift();redoStack=[]}
+   fibEditSnap=null}};
+ const snapFocus=()=>{if(t.item&&fibEditSnap===null)fibEditSnap=JSON.stringify(items.map(ser))};
+ panel.innerHTML='';
+ const h=document.createElement('h3');
+ h.innerHTML='<span>⚙ Fib Setting</span>';
+ const close=document.createElement('button');close.className='closeBtn';close.textContent='✕';close.title='Panel band karo (⚙ Fib Setting button se wapas)';
+ close.onclick=()=>{fibPanelHidden=true;panel.classList.remove('show')};h.appendChild(close);panel.appendChild(h);
+ const sub=document.createElement('div');sub.className='sub';
+ sub.textContent=(t.kind==='trend'?'Trend Based Fib (A→B→C extension)':'Fib Retracement')+' — '+
+  (t.item?'ye selected Fib hai, setting sirf isi par lagegi.':'koi Fib select nahi, ye DEFAULT setting hai — naye Fib par lagegi, pehle se bane par nahi. Board par Fib select karo to usi ki setting khulegi.');
+ panel.appendChild(sub);
+ const cols=document.createElement('div');cols.className='cols';
+ cols.innerHTML='<span>Show</span><span>Level number (apna likho)</span><span>Rang</span><span></span>';panel.appendChild(cols);
+ levels.forEach((lv,idx)=>{
+  const row=document.createElement('div');row.className='fibRow';
+  const chk=document.createElement('input');chk.type='checkbox';chk.checked=lv.show!==false;
+  chk.title=fmtFib(lv.v)+' level show/hide';
+  chk.onchange=()=>{before();lv.show=chk.checked;save();schedule()};
+  const num=document.createElement('input');num.type='number';num.step='0.001';num.min='-2';num.max='10';
+  num.value=fmtFib(lv.v);num.title='Level number badlo — maslan 1.618 ki jagah 1.620';
+  num.addEventListener('focus',snapFocus);
+  num.addEventListener('input',()=>{const v=parseFloat(num.value);
+   if(isFinite(v)){lv.v=clamp(v,-2,10);schedule()}});
+  num.addEventListener('change',()=>{const v=parseFloat(num.value);
+   if(isFinite(v))lv.v=clamp(v,-2,10);else num.value=fmtFib(lv.v);
+   levels.sort((a,b)=>a.v-b.v);commitSnap();save();schedule();renderFibPanel(true)});
+  const col=document.createElement('input');col.type='color';col.value=/^#[0-9a-f]{6}$/i.test(lv.color||'')?lv.color:'#2563eb';
+  col.title='Is level ka rang';
+  col.addEventListener('focus',snapFocus);
+  col.addEventListener('input',()=>{lv.color=col.value;schedule()});
+  col.addEventListener('change',()=>{commitSnap();save();schedule()});
+  const del=document.createElement('button');del.className='delBtn';del.textContent='✕';del.title='Ye level delete karo';
+  del.onclick=()=>{if(levels.length<=1){hint.textContent='Kam az kam ek level rehna chahiye.';return}
+   before();levels.splice(idx,1);save();schedule();renderFibPanel(true)};
+  row.append(chk,num,col,del);panel.appendChild(row);});
+ const addRow=document.createElement('div');addRow.className='addRow';
+ const addInp=document.createElement('input');addInp.type='number';addInp.step='0.001';addInp.min='-2';addInp.max='10';
+ addInp.placeholder='Naya level — maslan 1.620';addInp.title='Naya level number likho';
+ const addBtnEl=document.createElement('button');addBtnEl.className='btn';addBtnEl.textContent='＋ Level Add';
+ const doAdd=()=>{const v=parseFloat(addInp.value);
+  if(!isFinite(v)){hint.textContent='Pehle naya level number likho — maslan 1.620';addInp.focus();return}
+  const ex=levels.find(l=>Math.abs(l.v-v)<1e-9);
+  before();
+  if(ex){ex.show=true;hint.textContent=fmtFib(v)+' pehle se hai — show kar diya ✔'}
+  else{const pal=['#f59e0b','#ec4899','#06b6d4','#8b5cf6','#10b981','#ef4444','#2563eb'];
+   levels.push({v:clamp(v,-2,10),show:true,color:pal[levels.length%pal.length]});
+   levels.sort((a,b)=>a.v-b.v);hint.textContent=fmtFib(v)+' level add ho gaya ✔'}
+  save();schedule();renderFibPanel(true)};
+ addBtnEl.onclick=doAdd;
+ addInp.addEventListener('keydown',e=>{if(e.key==='Enter')doAdd()});
+ addRow.append(addInp,addBtnEl);panel.appendChild(addRow);
+ const btns=document.createElement('div');btns.className='fibBtns';
+ const mk=(lab,fn,title)=>{const b=document.createElement('button');b.className='btn';b.textContent=lab;b.title=title||lab;b.onclick=fn;btns.appendChild(b);return b};
+ mk('✔ Sab Show',()=>{before();levels.forEach(l=>l.show=true);save();schedule();renderFibPanel(true)});
+ mk('✕ Sab Hide',()=>{before();levels.forEach(l=>l.show=false);save();schedule();renderFibPanel(true)});
+ mk('↺ Reset',()=>{before();const fresh=factoryFibLevels(t.kind);
+   if(t.item)t.item.levels=fresh;else fibDefaults[t.kind]=fresh;
+   save();schedule();renderFibPanel(true)},'Factory levels wapas');
+ if(t.item){
+  mk('⭐ Default Bana Do',()=>{fibDefaults[t.kind]=cloneLevels(levels);
+    fibDefaultOpts[t.kind]={showArea:!!opts.showArea,showLabels:opts.showLabels!==false,extendLines:!!opts.extendLines};
+    save();hint.textContent='⭐ Ye setting default ban gayi — naye '+(t.kind==='trend'?'Trend Fib':'Fib')+' par yahi lagegi ✔'},
+   'Is Fib ki setting naye Fib ke liye default kar do');
+  mk('Sab Fib Par Lagao',()=>{pushUndo();let n=0;
+    items.forEach(it=>{if(it.type==='fib'&&ensureFib(it).kind===t.kind){
+     it.levels=cloneLevels(levels);it.showArea=!!opts.showArea;it.showLabels=opts.showLabels!==false;it.extendLines=!!opts.extendLines;n++}});
+    save();schedule();hint.textContent=n+' Fib par ye setting lag gayi ✔'},
+   'Is page ke isi qisam ke saare Fib par ye levels lagao');}
+ panel.appendChild(btns);
+ [['showArea','Area shade (levels ke darmiyan rang)'],
+  ['showLabels','Level number labels'],
+  ['extendLines','Lines poori screen width tak']].forEach(([key,lab])=>{
+  const r=document.createElement('label');r.className='optRow';
+  const c=document.createElement('input');c.type='checkbox';
+  c.checked=key==='showLabels'?opts.showLabels!==false:!!opts[key];
+  c.onchange=()=>{before();opts[key]=c.checked;save();schedule()};
+  r.append(c,document.createTextNode(lab));panel.appendChild(r);});
+ const note=document.createElement('div');note.className='sub';note.style.marginTop='9px';
+ note.textContent=t.kind==='trend'
+  ?'Trend Fib: A = shuru, B = impulse ka end, C = retracement ka end. Level ki line = C + (B−A) × level. 1.000 = barabar move, 1.618 = extension target.'
+  :'Retracement: 0 se 1 swing hai, 1 se upar wale levels extension hain — checkbox se show karo, number apna likho.';
+ panel.appendChild(note);
+ panel.classList.add('show');}
 
 /* ---------- Selection / align panel ---------- */
 const alignBar=$('alignBar');
@@ -357,7 +506,7 @@ const ACTIONS=[
  ['🧲 Snap ON/OFF',()=>setSnap(!snapOn)],['▦ Grid ON/OFF',()=>setGrid(!gridOn)],
  ['🌙 Dark / Light',()=>setDark(!dark)],['⧉ Duplicate',duplicate],['⎘ Paste',pasteSel],
  ['🔒 Lock / Unlock',toggleLock],['⬆ Layer upar',()=>layerSel(1)],['⬇ Layer neeche',()=>layerSel(-1)],
- ['↶ Undo',undo],['↷ Redo',redo],['❓ Shortcuts / Madad',()=>$('help').style.display='flex']];
+ ['↶ Undo',undo],['↷ Redo',redo],['⚙ Fib Setting',openFibPanel],['╱ Trend Fib (A-B-C)',()=>setTool('fibtrend')],['❓ Shortcuts / Madad',()=>$('help').style.display='flex']];
 let searchSelIdx=0,searchResults=[];
 function openSearch(){$('searchOverlay').style.display='flex';$('searchInput').value='';
  renderSearch('');setTimeout(()=>$('searchInput').focus(),0)}
@@ -387,7 +536,7 @@ let saveT=null;
 function save(){clearTimeout(saveT);saveT=setTimeout(()=>{syncPage();try{
  localStorage.setItem(KEY,JSON.stringify({
   pages:pages.map(p=>({id:p.id,name:p.name,items:(p.items||[]).map(ser),panX:p.panX||0,panY:p.panY||0,scale:p.scale||1})),
-  pageIdx,gridOn,dark,snapOn,recentTools,recentColors,thickness,opacityVal,pipUnits,refPrice,compact}))}catch(e){}},250)}
+  pageIdx,gridOn,dark,snapOn,recentTools,recentColors,thickness,opacityVal,pipUnits,refPrice,compact,fibDefaults,fibDefaultOpts}))}catch(e){}},250)}
 function load(){try{
  const r=JSON.parse(localStorage.getItem(KEY)||'null');
  if(r&&r.pages&&r.pages.length){
@@ -397,6 +546,8 @@ function load(){try{
   gridOn=r.gridOn!==false;dark=!!r.dark;snapOn=r.snapOn!==false;
   recentTools=r.recentTools||[];recentColors=r.recentColors||[];
   thickness=r.thickness||1;opacityVal=r.opacityVal||1;pipUnits=r.pipUnits||1;refPrice=r.refPrice||4500;compact=!!r.compact;
+  if(r.fibDefaults){fibDefaults={retr:sanitizeLevels(r.fibDefaults.retr,'retr'),trend:sanitizeLevels(r.fibDefaults.trend,'trend')}}
+  if(r.fibDefaultOpts)fibDefaultOpts={retr:{...fibDefaultOpts.retr,...r.fibDefaultOpts.retr},trend:{...fibDefaultOpts.trend,...r.fibDefaultOpts.trend}};
  }else{
   const old=JSON.parse(localStorage.getItem(OLDKEY)||'null');
   pages=[{id:uid(),name:'Page 1',items:restoreItems(old?.items),
@@ -405,9 +556,9 @@ function load(){try{
  }}catch(e){pages=[{id:uid(),name:'Page 1',items:[],panX:0,panY:0,scale:1,undo:[],redo:[]}];pageIdx=0}}
 function pushUndo(){undoStack.push(JSON.stringify(items.map(ser)));if(undoStack.length>80)undoStack.shift();redoStack=[]}
 function undo(){if(!undoStack.length)return;redoStack.push(JSON.stringify(items.map(ser)));
- items=restoreItems(JSON.parse(undoStack.pop()));page().items=items;normalizeWaves();selectedIds.clear();lastSelSig='';save();schedule()}
+ items=restoreItems(JSON.parse(undoStack.pop()));page().items=items;normalizeWaves();fibPanelKey='';selectedIds.clear();lastSelSig='';save();schedule()}
 function redo(){if(!redoStack.length)return;undoStack.push(JSON.stringify(items.map(ser)));
- items=restoreItems(JSON.parse(redoStack.pop()));page().items=items;normalizeWaves();selectedIds.clear();lastSelSig='';save();schedule()}
+ items=restoreItems(JSON.parse(redoStack.pop()));page().items=items;normalizeWaves();fibPanelKey='';selectedIds.clear();lastSelSig='';save();schedule()}
 function delSel(){const s=selItems();if(!s.length)return;
  const locked=s.filter(i=>i.locked);
  if(locked.length===s.length){hint.textContent='🔒 Locked hai — pehle Ctrl+L se unlock karo.';return}
@@ -472,7 +623,10 @@ function candleM(it){const bt=Math.min(it.bodyTop,it.bodyBottom),bb=Math.max(it.
  highY:typeof it.highY==='number'?Math.min(bt,it.highY):bt-dw,lowY:typeof it.lowY==='number'?Math.max(bb,it.lowY):bb+dw}}
 function bounds(it){
  if(it.type==='candle'){const m=candleM(it);return{x:m.x-m.width/2,y:m.highY,w:m.width,h:Math.max(8,m.lowY-m.highY)}}
- if(['zone','line','fib','arrow','measure'].includes(it.type))return{x:Math.min(it.x1,it.x2),y:Math.min(it.y1,it.y2),w:Math.max(6,Math.abs(it.x2-it.x1)),h:Math.max(6,Math.abs(it.y2-it.y1))};
+ if(it.type==='fib'){ensureFib(it);const xs=[it.x1,it.x2,it.x3];
+  const ys=[it.y1,it.y2,it.y3,...it.levels.filter(l=>l.show!==false).map(l=>fibLevelY(it,l.v))];
+  return{x:Math.min(...xs),y:Math.min(...ys),w:Math.max(60,Math.max(...xs)-Math.min(...xs)+64),h:Math.max(20,Math.max(...ys)-Math.min(...ys))}}
+ if(['zone','line','arrow','measure'].includes(it.type))return{x:Math.min(it.x1,it.x2),y:Math.min(it.y1,it.y2),w:Math.max(6,Math.abs(it.x2-it.x1)),h:Math.max(6,Math.abs(it.y2-it.y1))};
  if(it.type==='hline'||it.type==='pool')return{x:it.x-160,y:it.y-10,w:320,h:20};
  if(it.type==='trade')return{x:Math.min(it.x1,it.x2),y:Math.min(it.tp,it.sl,it.entry),w:Math.max(40,Math.abs(it.x2-it.x1)),h:Math.max(20,Math.abs(it.tp-it.sl))};
  if(it.type==='image')return{x:it.x,y:it.y,w:it.w,h:it.h};
@@ -485,7 +639,9 @@ function handles(it){
   {n:'wickTop',x:m.x,y:m.highY,k:'green'},{n:'wickBot',x:m.x,y:m.lowY,k:'red'},
   {n:'bodyTop',x:m.x,y:m.bodyTop,k:'blue'},{n:'bodyBot',x:m.x,y:m.bodyBottom,k:'blue'},
   {n:'widthL',x:m.x-m.width/2,y:my,k:'blue'},{n:'widthR',x:m.x+m.width/2,y:my,k:'blue'}]}
- if(['line','fib','arrow','measure'].includes(it.type))return[{n:'p1',x:it.x1,y:it.y1,k:'blue'},{n:'p2',x:it.x2,y:it.y2,k:'blue'}];
+ if(it.type==='fib'){ensureFib(it);const hs=[{n:'p1',x:it.x1,y:it.y1,k:'blue'},{n:'p2',x:it.x2,y:it.y2,k:'blue'}];
+  if(it.kind==='trend')hs.push({n:'p3',x:it.x3,y:it.y3,k:'green'});return hs}
+ if(['line','arrow','measure'].includes(it.type))return[{n:'p1',x:it.x1,y:it.y1,k:'blue'},{n:'p2',x:it.x2,y:it.y2,k:'blue'}];
  if(it.type==='trade'){const mx=(it.x1+it.x2)/2;return[{n:'tp',x:mx,y:it.tp,k:'green'},{n:'entry',x:mx,y:it.entry,k:'blue'},{n:'sl',x:mx,y:it.sl,k:'red'},
   {n:'x1',x:it.x1,y:it.entry,k:'blue'},{n:'x2',x:it.x2,y:it.entry,k:'blue'}]}
  if(it.type==='hline'||it.type==='pool')return[{n:'y',x:it.x,y:it.y,k:'blue'}];
@@ -502,7 +658,9 @@ function hit(it,wx,wy){
  const b=bounds(it),p=7/scale;return wx>=b.x-p&&wx<=b.x+b.w+p&&wy>=b.y-p&&wy<=b.y+b.h+p;
 }
 function moveItem(s,snap,dx,dy){
- if(['zone','line','fib','arrow','measure'].includes(s.type)){s.x1=snap.x1+dx;s.y1=snap.y1+dy;s.x2=snap.x2+dx;s.y2=snap.y2+dy}
+ if(s.type==='fib'){s.x1=snap.x1+dx;s.y1=snap.y1+dy;s.x2=snap.x2+dx;s.y2=snap.y2+dy;
+  s.x3=(typeof snap.x3==='number'?snap.x3:snap.x2)+dx;s.y3=(typeof snap.y3==='number'?snap.y3:snap.y2)+dy}
+ else if(['zone','line','arrow','measure'].includes(s.type)){s.x1=snap.x1+dx;s.y1=snap.y1+dy;s.x2=snap.x2+dx;s.y2=snap.y2+dy}
  else if(s.type==='candle'){const m=candleM(snap);s.x=m.x+dx;s.bodyTop=m.bodyTop+dy;s.bodyBottom=m.bodyBottom+dy;s.highY=m.highY+dy;s.lowY=m.lowY+dy}
  else if(s.type==='trade'){s.x1=snap.x1+dx;s.x2=snap.x2+dx;s.entry=snap.entry+dy;s.tp=snap.tp+dy;s.sl=snap.sl+dy}
  else if(s.type==='pen')s.points=snap.points.map(p=>({x:p.x+dx,y:p.y+dy}));
@@ -522,6 +680,7 @@ function snapPoint(w,excludeIds){
   else if(it.type==='candle'){const m=candleM(it);ys.push(m.bodyTop,m.bodyBottom,m.highY,m.lowY);xs.push(m.x)}
   else if(it.type==='trade')ys.push(it.entry,it.tp,it.sl);
   else if(it.type==='zone')ys.push(it.y1,it.y2);
+  else if(it.type==='fib'){ensureFib(it);it.levels.filter(l=>l.show!==false).forEach(l=>ys.push(fibLevelY(it,l.v)))}
   ys.forEach(v=>{const d=Math.abs(v-y);if(d<bdY){bdY=d;bestY=v}});
   xs.forEach(v=>{const d=Math.abs(v-x);if(d<bdX){bdX=d;bestX=v}});});
  if(bestY!==null){y=bestY;snapGuides.y=y}
@@ -557,13 +716,34 @@ function drawItem(it,now){
  else if(it.type==='hline'||it.type==='pool'){const w=1e5;ctx.strokeStyle=c;ctx.lineWidth=(it.type==='pool'?2.2:2)*lw;ctx.setLineDash(it.type==='pool'?[8,6]:[2,0]);
   ctx.beginPath();ctx.moveTo(it.x-w,it.y);ctx.lineTo(it.x+w,it.y);ctx.stroke();ctx.setLineDash([]);
   label(it.type==='pool'?'💧 Liquidity Pool':(it.label||'Level'),it.x+8,it.y-6,c);}
- else if(it.type==='fib'){const lv=[0,.236,.382,.5,.618,.705,.786,1];ctx.lineWidth=1.6*lw;
-  lv.forEach(f=>{const y=it.y1+(it.y2-it.y1)*f,hot=[.5,.618,.786].includes(f);
-   ctx.strokeStyle=hot?'#f59e0b':c;ctx.globalAlpha=(typeof it.opacity==='number'?it.opacity:1)*(hot?1:.65);ctx.setLineDash(hot?[]:[6,5]);
-   ctx.beginPath();ctx.moveTo(Math.min(it.x1,it.x2),y);ctx.lineTo(Math.max(it.x1,it.x2),y);ctx.stroke();
-   ctx.globalAlpha=typeof it.opacity==='number'?it.opacity:1;ctx.setLineDash([]);
-   label(f.toFixed(3).replace(/0$/,''),Math.max(it.x1,it.x2)+6,y+4,hot?'#d97706':c);});
-  ctx.strokeStyle=c;ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(it.x1,it.y1);ctx.lineTo(it.x2,it.y2);ctx.stroke();ctx.setLineDash([]);}
+ else if(it.type==='fib'){ensureFib(it);
+  const baseA=typeof it.opacity==='number'?it.opacity:1;
+  const ptsX=[it.x1,it.x2,it.x3];
+  let lx=Math.min(...ptsX),rx=Math.max(...ptsX);if(rx-lx<40)rx=lx+40;
+  if(it.extendLines){lx=(-panX)/scale-20;rx=(innerWidth-panX)/scale+20}
+  const vis=it.levels.filter(l=>l.show!==false).slice().sort((a,b)=>a.v-b.v);
+  const hotV=[.5,.618,.786,1.618];
+  /* Area shade — dikhne wale levels ke darmiyan halka rang */
+  if(it.showArea)for(let k=1;k<vis.length;k++){const yA=fibLevelY(it,vis[k-1].v),yB=fibLevelY(it,vis[k].v);
+   ctx.globalAlpha=baseA*(k%2?.10:.055);ctx.fillStyle=vis[k].color||c;
+   ctx.fillRect(lx,Math.min(yA,yB),rx-lx,Math.abs(yB-yA));}
+  ctx.globalAlpha=baseA;
+  vis.forEach(l=>{const y=fibLevelY(it,l.v),hot=hotV.some(h=>Math.abs(h-l.v)<1e-9);
+   ctx.strokeStyle=l.color||c;ctx.lineWidth=(hot?2.3:1.6)*lw;ctx.setLineDash(hot?[]:[6,5]);
+   ctx.beginPath();ctx.moveTo(lx,y);ctx.lineTo(rx,y);ctx.stroke();ctx.setLineDash([]);
+   if(it.showLabels!==false){const labelX=it.extendLines?Math.min(rx-76,(innerWidth-panX)/scale-76):rx+6;
+    label(fmtFib(l.v),labelX,y+4,l.color||c);}});
+  if(!vis.length&&it.showLabels!==false)
+   label('Fib — saare levels hide hain (⚙ setting se show karo)',lx+6,Math.min(it.y1,it.y2)-10,c);
+  /* A-B (aur trend me B-C) guide line + points */
+  ctx.strokeStyle=c;ctx.lineWidth=1.6*lw;ctx.setLineDash([3,4]);
+  ctx.beginPath();ctx.moveTo(it.x1,it.y1);ctx.lineTo(it.x2,it.y2);
+  if(it.kind==='trend')ctx.lineTo(it.x3,it.y3);ctx.stroke();ctx.setLineDash([]);
+  const marks=it.kind==='trend'?[['A',it.x1,it.y1],['B',it.x2,it.y2],['C',it.x3,it.y3]]
+                               :[['A',it.x1,it.y1],['B',it.x2,it.y2]];
+  marks.forEach(([t,x,y])=>{ctx.beginPath();ctx.arc(x,y,4.5,0,Math.PI*2);
+   ctx.fillStyle=c;ctx.fill();ctx.lineWidth=1.6;ctx.strokeStyle=dark?'#0f172a':'#fff';ctx.stroke();
+   if(it.showLabels!==false)label(t,x+8,y-8,c);});}
  else if(it.type==='trade'){const x1=Math.min(it.x1,it.x2),x2=Math.max(it.x1,it.x2),long=it.tp<it.entry;
   ctx.fillStyle='rgba(16,185,129,.18)';ctx.fillRect(x1,Math.min(it.entry,it.tp),x2-x1,Math.abs(it.tp-it.entry));
   ctx.fillStyle='rgba(239,68,68,.18)';ctx.fillRect(x1,Math.min(it.entry,it.sl),x2-x1,Math.abs(it.sl-it.entry));
@@ -635,7 +815,7 @@ function draw(now){
    ctx.fillText('✂ '+Math.round(w)+' × '+Math.round(h)+' — chhoro to screenshot download',x+6,Math.max(18,y-8));}
  }
  $('zLab').textContent=Math.round(scale*100)+'%';
- refreshAlignBar();
+ refreshAlignBar();refreshFibPanel();
 }
 function resize(){const dpr=Math.min(2,devicePixelRatio||1);canvas.width=innerWidth*dpr;canvas.height=innerHeight*dpr;
  canvas.style.width=innerWidth+'px';canvas.style.height=innerHeight+'px';ctx.setTransform(dpr,0,0,dpr,0,0);schedule()}
@@ -668,7 +848,7 @@ canvas.addEventListener('pointerdown',e=>{
  panVel={x:0,y:0};
  if(pointers.size===2){const p=[...pointers.values()];
   pinch={d:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y),scale,panX,panY,cx:(p[0].x+p[1].x)/2,cy:(p[0].y+p[1].y)/2};
-  mode='pinch';marquee=null;cropRect=null;draft=null;return}
+  mode='pinch';marquee=null;cropRect=null;draft=null;fibTrendPts=[];return}
  if(textInput.style.display==='block')commitText();
  const t=effTool(),raw=s2w(e.clientX,e.clientY);dragS={x:e.clientX,y:e.clientY};
  if(t==='hand'||e.button===1){mode='pan';dragPan={x:panX,y:panY};lastPanT=performance.now();
@@ -686,6 +866,21 @@ canvas.addEventListener('pointerdown',e=>{
    waveNext=waveNext%5+1;if(waveNext===1)curWaveSeries=null}
   else it={...base,type:'tag',x:raw.x,y:raw.y,text:t.toUpperCase(),color:t==='bos'?'#2563eb':t==='choch'?'#f59e0b':'#8b5cf6'};
   items.push(it);selectedIds=new Set([it.id]);lastSelSig='';save();schedule();return}
+ if(t==='fibtrend'){
+  fibTrendPts.push(w);selectedIds.clear();lastSelSig='';
+  const base={id:uid(),lw:thickness,opacity:opacityVal};
+  if(fibTrendPts.length===1){draft={...base,type:'fib',kind:'trend',x1:w.x,y1:w.y,x2:w.x,y2:w.y,x3:w.x,y3:w.y,
+    color,levels:cloneLevels(fibDefaults.trend),...fibDefaultOpts.trend};
+   hint.textContent='Trend Fib: A lag gaya ✔ Ab B click karo (impulse ka end).'}
+  else if(fibTrendPts.length===2){draft.x2=w.x;draft.y2=w.y;draft.x3=w.x;draft.y3=w.y;
+   hint.textContent='Trend Fib: B lag gaya ✔ Ab C click karo (retracement ka end) — extension wahan se lagegi.'}
+  else{pushUndo();const[A,B,C]=fibTrendPts;
+   const it={...base,type:'fib',kind:'trend',x1:A.x,y1:A.y,x2:B.x,y2:B.y,x3:C.x,y3:C.y,
+    color,levels:cloneLevels(fibDefaults.trend),...fibDefaultOpts.trend};
+   items.push(it);selectedIds=new Set([it.id]);lastSelSig='';fibTrendPts=[];draft=null;
+   hint.textContent='Trend Fib ban gaya ✔ Right panel se levels show/hide, number edit (1.620 jaisa), rang badlo.';
+   save()}
+  schedule();return}
  if(t==='select'){
   const s=sel();
   if(s&&selectedIds.size===1&&!s.locked){const h=hitHandle(s,raw.x,raw.y);
@@ -713,6 +908,8 @@ canvas.addEventListener('pointerdown',e=>{
  else if(t==='trade')draft={...base,type:'trade',x1:w.x,x2:w.x+10,entry:w.y,tp:w.y-70,sl:w.y+45,color};
  else if(t==='measure')draft={...base,type:'measure',x1:w.x,y1:w.y,x2:w.x,y2:w.y,color:'#8b5cf6'};
  else if(t==='pen'){penPts=[raw];draft={...base,type:'pen',points:penPts,color}}
+ else if(t==='fib')draft={...base,type:'fib',kind:'retr',x1:w.x,y1:w.y,x2:w.x,y2:w.y,x3:w.x,y3:w.y,
+  color,levels:cloneLevels(fibDefaults.retr),...fibDefaultOpts.retr};
  else draft={...base,type:t,x1:w.x,y1:w.y,x2:w.x,y2:w.y,color};
  schedule();
 });
@@ -740,6 +937,11 @@ canvas.addEventListener('pointermove',e=>{
   items.forEach(it=>{const bb=bounds(it);
    if(bb.x< b.x&&bb.x+bb.w>a.x&&bb.y<b.y&&bb.y+bb.h>a.y)selectedIds.add(it.id)});
   lastSelSig='';schedule();return}
+ if(fibTrendPts.length&&draft&&draft.type==='fib'&&!pointers.size){
+  const w=snapPoint(raw,null);
+  if(fibTrendPts.length===1){draft.x2=w.x;draft.y2=w.y;draft.x3=w.x;draft.y3=w.y}
+  else if(fibTrendPts.length===2){draft.x3=w.x;draft.y3=w.y}
+  schedule();return}
  if(mode==='erase'){eraseAt(raw.x,raw.y);return}
  if(mode==='create'&&draft){
   if(draft.type==='pen'){evs.forEach(ev=>penPts.push(s2w(ev.clientX,ev.clientY)));draft.points=penPts}
@@ -761,7 +963,9 @@ canvas.addEventListener('pointermove',e=>{
   schedule();return}
  const s=sel();if(!s||!snapshot||mode!=='handle')return;
  const w=snapPoint(raw,selectedIds),dx=raw.x-dragW.x,dy=raw.y-dragW.y;
- if(['line','fib','arrow','measure'].includes(s.type)){if(activeHandle==='p1'){s.x1=w.x;s.y1=w.y}else{s.x2=w.x;s.y2=w.y}}
+ if(s.type==='fib'){if(activeHandle==='p1'){s.x1=w.x;s.y1=w.y}
+   else if(activeHandle==='p3'){s.x3=w.x;s.y3=w.y}else{s.x2=w.x;s.y2=w.y}}
+ else if(['line','arrow','measure'].includes(s.type)){if(activeHandle==='p1'){s.x1=w.x;s.y1=w.y}else{s.x2=w.x;s.y2=w.y}}
  else if(s.type==='candle'){const m=candleM(snapshot);
   if(activeHandle==='wickTop')s.highY=Math.min(m.bodyTop,w.y);
   else if(activeHandle==='wickBot')s.lowY=Math.max(m.bodyBottom,w.y);
@@ -909,7 +1113,7 @@ function exportCrop(r){const x=Math.min(r.x1,r.x2),y=Math.min(r.y1,r.y2);
 function exportJSON(){syncPage();download('trading-whiteboard.json','data:application/json;charset=utf-8,'+
  encodeURIComponent(JSON.stringify({app:'TradingWhiteboardPro',version:5,
   pages:pages.map(p=>({name:p.name,items:(p.items||[]).map(ser),panX:p.panX||0,panY:p.panY||0,scale:p.scale||1})),
-  pageIdx},null,2)))}
+  pageIdx,fibDefaults,fibDefaultOpts},null,2)))}
 $('fileInput').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
  if(f.name.endsWith('.json')){f.text().then(txt=>{try{const r=JSON.parse(txt);syncPage();
    if(r.pages&&r.pages.length){
@@ -919,7 +1123,9 @@ $('fileInput').addEventListener('change',e=>{const f=e.target.files[0];e.target.
    }else{ /* purana v4 JSON */
     pages=[{id:uid(),name:'Page 1',items:restoreItems(r.items),panX:r.panX||0,panY:r.panY||0,scale:r.scale||1,undo:[],redo:[]}];
     pageIdx=0;}
-   loadPage();save();hint.textContent='Board load ho gaya ✔ ('+pages.length+' page)'}
+   if(r.fibDefaults)fibDefaults={retr:sanitizeLevels(r.fibDefaults.retr,'retr'),trend:sanitizeLevels(r.fibDefaults.trend,'trend')};
+   if(r.fibDefaultOpts)fibDefaultOpts={retr:{...fibDefaultOpts.retr,...r.fibDefaultOpts.retr},trend:{...fibDefaultOpts.trend,...r.fibDefaultOpts.trend}};
+   loadPage();fibPanelKey='';save();hint.textContent='Board load ho gaya ✔ ('+pages.length+' page)'}
   catch(err){alert('JSON file theek nahi hai')}});return}
  const rd=new FileReader();rd.onload=ev=>{const img=new Image();img.onload=()=>{pushUndo();
   const c=s2w(innerWidth/2,innerHeight/2),w=Math.min(380,img.width),h=w/img.width*img.height;
@@ -936,7 +1142,7 @@ addEventListener('keydown',e=>{
  if(e.key==='Escape'){hideCtx();closeSearch();
   if(presenting){togglePresent();return}
   $('help').style.display='none';$('guide').style.display='none';
-  selectedIds.clear();lastSelSig='';schedule();return}
+  fibTrendPts=[];if(draft&&draft.type==='fib')draft=null;selectedIds.clear();lastSelSig='';schedule();return}
  if(mod&&k==='k'){e.preventDefault();openSearch();return}
  if(e.key==='PageDown'||(presenting&&e.key==='ArrowRight')){e.preventDefault();switchPage(pageIdx+1);return}
  if(e.key==='PageUp'||(presenting&&e.key==='ArrowLeft')){e.preventDefault();switchPage(pageIdx-1);return}
@@ -960,6 +1166,7 @@ addEventListener('keydown',e=>{
  if(k==='g'&&!mod){e.shiftKey?setSnap(!snapOn):setGrid(!gridOn);return}
  if(k==='f'&&!mod){togglePresent();return}
  const map={v:'select',h:'hand',b:'bull',s:'bear',r:'zone',l:'line',p:'pen',t:'text',e:'eraser',m:'measure',c:'crop'};
+ if(k==='i'&&!mod){setTool(e.shiftKey?'fibtrend':'fib');return}
  if(map[k]&&!mod)setTool(map[k]);
 });
 addEventListener('keyup',e=>{if(e.code==='Space'){spacePan=false;canvas.style.cursor=tool==='hand'?'grab':'crosshair'}});
