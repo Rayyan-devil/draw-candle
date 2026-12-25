@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="app-version" content="20261225.4">
+<meta name="app-version" content="20261225.5">
 <!-- Cache: naya version khud aye, user ko hard refresh na karna pare.
      Meta cache wali lines madad karti hain lekin asal kaam neeche
      CSS/JS links par ?v= version query hai. HAR UPDATE par version
@@ -19,23 +19,39 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src data:; worker-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Trading Whiteboard Pro — Smooth &amp; Better</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%88%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=20261225.4">
+<link rel="stylesheet" href="css/style.css?v=20261225.5">
 </head>
 <body>
 <div id="skeleton" aria-hidden="true"><div class="skelBar"></div><div class="skelBar short"></div><div class="skelBoard"></div></div>
 <div id="topBars"><div class="bar ui" id="toolbar"></div>
 <div class="bar ui" id="bar2"></div></div>
 <div id="recentBar" class="ui"></div>
-<div id="zoombar" class="ui"><button class="btn" id="zOut">−</button><b id="zLab" style="min-width:48px;text-align:center">100%</b><button class="btn" id="zIn">+</button><button class="btn" id="zReset">Reset</button><span id="saveStatus" title="Autosave haalat">Saved ✓</span><span id="appVersion" title="App version — naya update aya ho to ye number badla hoga, hard refresh ki zaroorat nahi">v20261225.4</span></div>
+<div id="zoombar" class="ui"><button class="btn" id="zOut">−</button><b id="zLab" style="min-width:48px;text-align:center">100%</b><button class="btn" id="zIn">+</button><button class="btn" id="zReset">Reset</button><span id="saveStatus" title="Autosave haalat">Saved ✓</span><span id="appVersion" title="App version — naya update aya ho to ye number badla hoga, hard refresh ki zaroorat nahi">v20261225.5</span></div>
 <div id="pagesBar" class="ui"></div>
 <div id="alignBar" class="ui"></div>
 <div id="fibPanel" class="ui"></div>
 <canvas id="canvas"></canvas>
-<div id="emptyState"><div class="emptyCard">
-<h2>📈 Board khaali hai</h2>
-<p>Shuru karne ke liye <b>Bull / Bear</b> dabao aur board par drag karo, ya ek click me tayyar template lagao.</p>
-<div class="row"><button class="btn primary" id="emptyTemplate">📐 Uptrend Template</button>
-<button class="btn" id="emptyGuide">❓ Guide Kholo</button></div>
+<!-- Empty welcome (Excalidraw jaisi): board par kuch draw na ho to
+     beech me naam + save note + Open/Help/Template. Kuch draw karte
+     hi ghayab (app.js draw() me show toggle), board khaali karne par
+     wapas. Buttons ke ilawa poori welcome pointer-events:none hai,
+     taake us ke upar se bhi drag karke drawing shuru ho sake. -->
+<div id="emptyState" aria-label="Welcome — khaali board"><div class="welcome">
+<div class="welcomePick" aria-hidden="true">
+<div class="welcomePickText">Pick a tool &amp; Start drawing!<span>Upar toolbar se tool chuno — ya 📐 Template chuno…</span></div>
+<svg class="welcomeArrow" viewBox="0 0 80 96" fill="none" aria-hidden="true"><path d="M10 90 C 42 84, 66 58, 58 16"/><path d="M45 27 L58 10 L69 28"/></svg>
+</div>
+<h2 class="welcomeLogo"><span class="welcomeMark">📈</span> Trading Whiteboard</h2>
+<p class="welcomeNote">Tumhari drawings browser me khud save hoti hain.<br>
+Browser storage kabhi saaf ho sakta hai —<br>
+is liye <b>JSON file</b> me bhi save kar liya karo.</p>
+<div class="welcomeActions">
+<button class="welcomeBtn" id="emptyOpen"><span>📂 Open</span><kbd>Ctrl+O</kbd></button>
+<button class="welcomeBtn" id="emptyHelp"><span>❓ Help</span><kbd>?</kbd></button>
+<button class="welcomeBtn" id="emptyTemplate"><span>📐 Template chuno…</span><kbd>↑ toolbar</kbd></button>
+<button class="welcomeBtn" id="emptyGuide"><span>▶ Guide</span></button>
+</div>
+<p class="welcomeHint">Ya board par kahin bhi drag karke candle banao — welcome khud ghayab ho jayega.</p>
 </div></div>
 <input id="textInput" placeholder="Label likho, Enter dabao">
 <input type="file" id="fileInput" accept="image/*,.json" style="display:none">
@@ -59,7 +75,8 @@
 <li><b>Zone None:</b> upar zone dropdown me <b>None</b> chuno to box par kuch likha nahi hoga. Purana zone select karke None chuno to us ka label bhi hat jayega.</li>
 <li><b>Wave 0-5</b> lagao — pehla point <b>(0) origin</b>, phir (1),(2),(3),(4),(5) chhote khaali circle aur neeli line 0→1→2→3→4→5 khud connect hogi, point hilao ge to line saath hilegi. 5 ke baad nayi series (0) se khud shuru. Purani 1-5 wali series load par khud 0 se renumber ho jayegi.</li>
 <li><b>Production polish:</b> board khud save hota hai do backup slots me (ek kharab ho to doosra kaam ayega), image compress hokar lagti hai, <b>🖼 WebP</b> export chhoti file deta hai, <b>🩺 Self Test</b> templates check chalata hai aur <b>📜 Log</b> me ghaltiyan dikhti hain. Pagination yahan nahi lagti — board ek hi canvas hai, pages/slides pehle se hain.</li>
-<li><b>Naya version khud ayega:</b> neeche left <b>v20261225.4</b> version number dikhta hai. Update ke baad sirf refresh karo ya site band karke dobara kholo — naya code khud load hoga, <b>hard refresh (Ctrl+F5) karne ki zaroorat nahi</b>. Version number badla dikhe to samjho naya code aa gaya.</li>
+<li><b>Naya version khud ayega:</b> neeche left <b>v20261225.5</b> version number dikhta hai. Update ke baad sirf refresh karo ya site band karke dobara kholo — naya code khud load hoga, <b>hard refresh (Ctrl+F5) karne ki zaroorat nahi</b>. Version number badla dikhe to samjho naya code aa gaya.</li>
+<li><b>Khaali board par welcome:</b> jab kuch draw na ho to beech me <b>Trading Whiteboard</b> welcome ayega — wahan se <b>📂 Open</b> (JSON file, <kbd>Ctrl+O</kbd>), <b>❓ Help</b> ya <b>📐 Template chuno…</b> (upar toolbar ki taraf ishara) use karo. Kuch draw karte hi welcome ghayab, board khaali karne par wapas.</li>
 <li><b>Ctrl+K</b> = tool search. Right-click = menu. Toolbar screen ke andar wrap hota hai; <b>Compact</b> button se aur chhota kar sakte ho. Kaam khud save hota hai.</li></ul>
 <button class="btn big" id="guideClose">Samajh gaya — Shuru karo ▶</button>
 </div></div>
@@ -71,7 +88,7 @@
 <li><kbd>M</kbd> 📏 Measure (pips/%) &nbsp;<kbd>C</kbd> ✂ Crop screenshot &nbsp;<kbd>F</kbd> ▶ Presentation</li>
 <li><kbd>Ctrl+K</kbd> Tool search &nbsp;<kbd>Ctrl+A</kbd> Sab select &nbsp;<kbd>Shift+click</kbd> / drag-box = multi-select</li>
 <li><kbd>Ctrl+C</kbd> Copy &nbsp;<kbd>Ctrl+V</kbd> Paste &nbsp;<kbd>Ctrl+D</kbd> Duplicate &nbsp;<kbd>Del</kbd> Delete</li>
-<li><kbd>Ctrl+Z</kbd> Undo &nbsp;<kbd>Ctrl+Y</kbd> Redo &nbsp;<kbd>Ctrl+S</kbd> PNG save</li>
+<li><kbd>Ctrl+O</kbd> JSON file Open (khaali board ki welcome se bhi) &nbsp;<kbd>Ctrl+Z</kbd> Undo &nbsp;<kbd>Ctrl+Y</kbd> Redo &nbsp;<kbd>Ctrl+S</kbd> PNG save</li>
 <li><kbd>[</kbd> <kbd>]</kbd> Layer neeche/upar &nbsp;<kbd>Shift+[</kbd> <kbd>Shift+]</kbd> Sab se peeche/aage &nbsp;<kbd>Ctrl+L</kbd> Lock/Unlock</li>
 <li><kbd>G</kbd> Grid ON/OFF &nbsp;<kbd>Shift+G</kbd> 🧲 Snap (magnet) ON/OFF</li>
 <li><kbd>PageUp</kbd>/<kbd>PageDown</kbd> Page/slide badlo &nbsp;<kbd>Esc</kbd> Selection/Presentation band</li>
@@ -104,9 +121,9 @@
      Module hota to file:// par CORS ki wajah se band ho jata.
      ?v= version query: HAR UPDATE par ye number badlo taake browser
      purana cached JS na uthaye (meta app-version + APP_VERSION bhi). -->
-<script src="js/storage.js?v=20261225.4"></script>
-<script src="js/templates.js?v=20261225.4"></script>
-<script src="js/tools.js?v=20261225.4"></script>
-<script src="js/app.js?v=20261225.4"></script>
+<script src="js/storage.js?v=20261225.5"></script>
+<script src="js/templates.js?v=20261225.5"></script>
+<script src="js/tools.js?v=20261225.5"></script>
+<script src="js/app.js?v=20261225.5"></script>
 </body>
 </html>
