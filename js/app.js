@@ -783,15 +783,18 @@ $('fileInput').addEventListener('change',e=>{const f=e.target.files[0];e.target.
 /* ---------- Keyboard ---------- */
 addEventListener('keydown',e=>{
  if(document.activeElement===textInput||document.activeElement===$('searchInput'))return;
+ const k=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey;
+ /* Ctrl+O / Ctrl+K dropdown focus ho tab bhi chalein (welcome ke
+    Template button ke baad select focus me rehta hai) */
+ if(mod&&k==='o'){e.preventDefault();$('fileInput').accept='.json';$('fileInput').click();return}
+ if(mod&&k==='k'){e.preventDefault();openSearch();return}
  const tag=document.activeElement?.tagName;
  if(['INPUT','SELECT','TEXTAREA'].includes(tag)&&e.key!=='Escape')return;
- const k=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey;
  const presenting=document.body.classList.contains('present');
  if(e.key==='Escape'){hideCtx();closeSearch();
   if(presenting){togglePresent();return}
   $('help').style.display='none';$('guide').style.display='none';
   fibTrendPts=[];if(draft&&draft.type==='fib')draft=null;selectedIds.clear();lastSelSig='';schedule();return}
- if(mod&&k==='k'){e.preventDefault();openSearch();return}
  if(e.key==='PageDown'||(presenting&&e.key==='ArrowRight')){e.preventDefault();switchPage(pageIdx+1);return}
  if(e.key==='PageUp'||(presenting&&e.key==='ArrowLeft')){e.preventDefault();switchPage(pageIdx-1);return}
  if(e.code==='Space'&&!spacePan){e.preventDefault();spacePan=true;canvas.style.cursor='grab';return}
@@ -833,7 +836,14 @@ opCtl.inp.value=opacityVal*100;opCtl.out.textContent=opCtl.fmt(opacityVal*100);
 pipInp.value=pipUnits;priceInp.value=refPrice;
 document.body.classList.toggle('compact',compact);compactBtn.textContent=compact?'▦ Normal':'▦ Compact';compactBtn.classList.toggle('active',compact);
 renderColors();buildAlignBar();loadPage();renderRecent();
-$('emptyTemplate').onclick=()=>template('Uptrend');
+/* Empty welcome buttons: Open JSON / Help / Template (toolbar wala
+   dropdown kholo + pulse ishara) / Guide. Welcome khud draw() me
+   items khaali hon tabhi show hoti hai. */
+$('emptyOpen').onclick=()=>{$('fileInput').accept='.json';$('fileInput').click()};
+$('emptyHelp').onclick=()=>$('help').style.display='flex';
+$('emptyTemplate').onclick=()=>{tplSel.scrollIntoView({block:'nearest'});
+ tplSel.classList.remove('tplPulse');void tplSel.offsetWidth;tplSel.classList.add('tplPulse');
+ tplSel.focus();try{if(tplSel.showPicker)tplSel.showPicker()}catch(e){}};
 $('emptyGuide').onclick=()=>$('guide').style.display='flex';
 $('logClose').onclick=()=>$('logOverlay').style.display='none';
 $('logClear').onclick=()=>{LOG.length=0;renderLog()};
