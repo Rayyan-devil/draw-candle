@@ -371,6 +371,15 @@ function runSelfTest(){
    if(raw){slotsFound++;try{JSON.parse(raw)}catch(e){slotsOk=false}}});
   ok('Backup slots sahi',slotsOk,slotsFound+' slot maujood');
   ok('CSP meta maujood',!!document.querySelector('meta[http-equiv="Content-Security-Policy"]'));
+  /* Cache/version: meta, CSS/JS ?v= query aur badge sab ek version par */
+  const vInfo=appVersionInfo();
+  ok('App version meta match',vInfo.meta===APP_VERSION,'v'+APP_VERSION);
+  ok('CSS/JS version query fresh (?v=)',vInfo.badAssets.length===0,
+   vInfo.assets.length?vInfo.assets.join(', '):'single file — external asset nahi');
+  ok('Version badge screen par',!!$('appVersion')&&
+   $('appVersion').textContent==='v'+APP_VERSION);
+  ok('Cache no-store meta maujood',
+   !!document.querySelector('meta[http-equiv="Cache-Control"]'));
   /* Wave 0-5: 0 origin se 5 tak tartib, line ke 5 hisse (0-1,1-2,2-3,3-4,4-5) */
   items=[0,1,2,3,4,5].map(n=>({id:'wv'+n,type:'wave',x:n*100,y:(n%2?-1:1)*50,
    text:String(n),waveNum:n,waveSeries:'wv_series',color:'#10b981'}));
