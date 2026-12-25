@@ -175,3 +175,17 @@ body.present #emptyState{display:none!important}
 button.tplPulse{animation:tplPulse 1s ease 2;border-color:var(--accent)}
 body.present #tplMenu{display:none!important}
 @media(max-width:760px){#tplMenu{width:210px}.tplSub{width:168px}.tplMain{font-size:12.5px;padding:8px 9px}.tplEx{font-size:11.5px;padding:7px 8px}}
+
+/* Theme dropdown: Light / Dark / System (default System).
+   Button click par khulta hai, selected par check mark. */
+#themeMenu{position:fixed;z-index:430;display:none;width:248px;max-width:calc(100vw - 16px);background:var(--panel);border:1px solid var(--border);border-radius:13px;box-shadow:0 18px 44px rgba(0,0,0,.28);padding:6px}
+#themeMenu.show{display:block;animation:popIn .16s cubic-bezier(.34,1.4,.64,1)}
+.themeOption{display:flex;align-items:center;gap:9px;width:100%;text-align:left;background:transparent;border:0;border-radius:9px;padding:9px 10px;color:var(--text);cursor:pointer;font:inherit}
+.themeOption:hover,.themeOption:focus-visible{background:var(--hover);outline:2px solid var(--accent);outline-offset:-2px}
+.themeOption.selected{background:var(--hover)}
+.themeCheck{width:16px;flex:none;text-align:center;color:var(--accent);font-weight:900}
+.themeIcon{width:22px;flex:none;text-align:center}
+.themeText{display:flex;flex-direction:column;gap:1px}
+.themeText b{font-size:13.5px}
+.themeText small{font-size:11.5px;color:var(--muted);font-weight:620}
+body.present #themeMenu{display:none!important}
