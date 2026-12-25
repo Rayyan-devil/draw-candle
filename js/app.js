@@ -39,8 +39,40 @@ TOOLS.forEach(t=>{
 });
 
 const bar2=$('bar2');
-const zoneSel=document.createElement('select');zoneSel.title='Zone ki qisam';
-['OB','FVG','Supply','Demand','Zone'].forEach(z=>{const o=document.createElement('option');o.textContent=z;zoneSel.appendChild(o)});bar2.appendChild(zoneSel);
+const zoneSel=document.createElement('select');zoneSel.title='Zone ki qisam — None = box par koi label nahi';
+[['OB','OB'],['FVG','FVG'],['Supply','Supply'],['Demand','Demand'],['Zone','Zone'],['','None']]
+ .forEach(([value,text])=>{const o=document.createElement('option');o.value=value;o.textContent=text;zoneSel.appendChild(o)});
+bar2.appendChild(zoneSel);
+/* Zone label: dropdown me None ki value khaali hai, is liye naya box
+   bina kisi likhai ke banta hai. Purana zone select ho to dropdown
+   badalne se usi ka label badal/hat jata hai (locked zone nahi badlega). */
+function zoneLabelFromValue(v){return v==='None'?'':(v||'')}
+function makeZoneDraft(base,w){return{...base,type:'zone',x1:w.x,y1:w.y,x2:w.x,y2:w.y,
+ color,label:zoneLabelFromValue(zoneSel.value)}}
+function applyZoneLabelToSelected(value){
+ const label=zoneLabelFromValue(value);
+ const zones=selItems().filter(i=>i.type==='zone'&&!i.locked);
+ if(!zones.length)return 0;
+ if(zones.some(z=>(z.label||'')!==label)){
+  pushUndo();zones.forEach(z=>z.label=label);save();schedule()}
+ return zones.length}
+function syncZoneSel(){
+ const zones=selItems().filter(i=>i.type==='zone');
+ if(!zones.length)return;
+ const labels=[...new Set(zones.map(z=>z.label||''))];
+ if(labels.length!==1)return;
+ const value=['OB','FVG','Supply','Demand','Zone'].includes(labels[0])?labels[0]:'';
+ if(zoneSel.value!==value)zoneSel.value=value}
+zoneSel.onchange=()=>{
+ const zones=selItems().filter(i=>i.type==='zone');
+ const changed=applyZoneLabelToSelected(zoneSel.value);
+ if(changed)hint.textContent=zoneSel.value
+  ?'Zone label: '+zoneSel.value+' lag gaya ✔'
+  :'Zone label: None — box par ab kuch likha nahi hoga ✔';
+ else if(zones.length)hint.textContent='🔒 Locked zone ka label nahi badlega — pehle unlock karo.';
+ else hint.textContent=zoneSel.value
+  ?'Agla zone box: '+zoneSel.value+' label ke saath banega.'
+  :'Agla zone box: None — box par kuch likha nahi hoga.'};
 const colorRow=document.createElement('span');colorRow.style.display='contents';bar2.appendChild(colorRow);
 const picker=document.createElement('input');picker.type='color';picker.value=color;picker.title='Custom rang chuno';
 picker.oninput=e=>applyColor(e.target.value,true);bar2.appendChild(picker);
@@ -401,7 +433,7 @@ function draw(now){
    ctx.fillText('✂ '+Math.round(w)+' × '+Math.round(h)+' — chhoro to screenshot download',x+6,Math.max(18,y-8));}
  }
  $('zLab').textContent=Math.round(scale*100)+'%';
- refreshAlignBar();refreshFibPanel();
+ refreshAlignBar();refreshFibPanel();syncZoneSel();
 }
 function resize(){const dpr=Math.min(2,devicePixelRatio||1);canvas.width=innerWidth*dpr;canvas.height=innerHeight*dpr;
  canvas.style.width=innerWidth+'px';canvas.style.height=innerHeight+'px';ctx.setTransform(dpr,0,0,dpr,0,0);schedule()}
@@ -490,7 +522,7 @@ canvas.addEventListener('pointerdown',e=>{
  mode='create';dragW=w;
  const base={id:uid(),lw:thickness,opacity:opacityVal};
  if(t==='bull'||t==='bear')draft={...base,type:'candle',side:t,x:w.x,bodyTop:w.y,bodyBottom:w.y,highY:null,lowY:null,width:30,color:t==='bull'?'#10b981':'#ef4444'};
- else if(t==='zone')draft={...base,type:'zone',x1:w.x,y1:w.y,x2:w.x,y2:w.y,color,label:zoneSel.value};
+ else if(t==='zone')draft=makeZoneDraft(base,w);
  else if(t==='trade')draft={...base,type:'trade',x1:w.x,x2:w.x+10,entry:w.y,tp:w.y-70,sl:w.y+45,color};
  else if(t==='measure')draft={...base,type:'measure',x1:w.x,y1:w.y,x2:w.x,y2:w.y,color:'#8b5cf6'};
  else if(t==='pen'){penPts=[raw];draft={...base,type:'pen',points:penPts,color}}
