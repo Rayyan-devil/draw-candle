@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src data:; worker-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Trading Whiteboard Pro — Smooth & Better</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -109,15 +110,49 @@ kbd{background:var(--hover);border:1px solid var(--border);border-bottom-width:3
 body.present #topBars,body.present .bar,body.present #zoombar,body.present #hint,body.present #pagesBar,body.present #recentBar,body.present #alignBar,body.present #fibPanel{opacity:0;pointer-events:none}
 #presentHint{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,.85);color:#fff;padding:7px 15px;border-radius:999px;font-size:12.5px;z-index:500;display:none;pointer-events:none}
 body.present #presentHint{display:block}
+/* Production polish: layout shift rokna — bar aur toggle buttons ki fixed min-height/width */
+.bar{min-height:50px}
+body.compact .bar{min-height:42px}
+#saveStatus{font-size:11.5px;font-weight:800;color:var(--muted);min-width:74px;text-align:center;white-space:nowrap}
+.overlay{animation:fadeIn .22s ease}
+.overlay .card{animation:popIn .22s cubic-bezier(.34,1.4,.64,1)}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+/* Skeleton loader (start par) */
+#skeleton{position:fixed;inset:0;z-index:1000;background:var(--bg);display:flex;flex-direction:column;align-items:center;gap:14px;padding:22px 16px;transition:opacity .35s ease}
+#skeleton.done{opacity:0;pointer-events:none}
+.skelBar{width:min(920px,94vw);height:52px;border-radius:14px;background:linear-gradient(100deg,var(--hover) 40%,var(--border) 50%,var(--hover) 60%);background-size:200% 100%;animation:shimmer 1.15s infinite linear}
+.skelBar.short{width:min(640px,88vw)}
+.skelBoard{flex:1;width:min(920px,94vw);border-radius:16px;background:linear-gradient(100deg,var(--hover) 40%,var(--border) 50%,var(--hover) 60%);background-size:200% 100%;animation:shimmer 1.15s infinite linear}
+@keyframes shimmer{from{background-position:180% 0}to{background-position:-20% 0}}
+/* Empty state — board khaali ho to guide */
+#emptyState{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;pointer-events:none;padding:16px}
+#emptyState.show{display:flex}
+#emptyState .emptyCard{pointer-events:auto;background:var(--panel);border:1px dashed var(--border);border-radius:18px;padding:26px 28px;text-align:center;max-width:440px;box-shadow:0 18px 44px rgba(0,0,0,.14);animation:popIn .25s cubic-bezier(.34,1.4,.64,1)}
+#emptyState h2{font-size:20px;margin-bottom:8px}
+#emptyState p{color:var(--muted);font-weight:620;line-height:1.5;margin-bottom:16px}
+#emptyState .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+#emptyState .btn{border:1px solid var(--border)}
+#emptyState .btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+body.present #emptyState{display:none!important}
+/* Structured error log panel */
+#logList{font-family:ui-monospace,Consolas,monospace;font-size:12px;line-height:1.55;background:var(--hover);border:1px solid var(--border);border-radius:12px;padding:12px;max-height:52dvh;overflow:auto;white-space:pre-wrap;word-break:break-word}
+#logList .err{color:#dc2626}#logList .warn{color:#d97706}
 </style></head><body>
+<div id="skeleton" aria-hidden="true"><div class="skelBar"></div><div class="skelBar short"></div><div class="skelBoard"></div></div>
 <div id="topBars"><div class="bar ui" id="toolbar"></div>
 <div class="bar ui" id="bar2"></div></div>
 <div id="recentBar" class="ui"></div>
-<div id="zoombar" class="ui"><button class="btn" id="zOut">−</button><b id="zLab" style="min-width:48px;text-align:center">100%</b><button class="btn" id="zIn">+</button><button class="btn" id="zReset">Reset</button></div>
+<div id="zoombar" class="ui"><button class="btn" id="zOut">−</button><b id="zLab" style="min-width:48px;text-align:center">100%</b><button class="btn" id="zIn">+</button><button class="btn" id="zReset">Reset</button><span id="saveStatus" title="Autosave haalat">Saved ✓</span></div>
 <div id="pagesBar" class="ui"></div>
 <div id="alignBar" class="ui"></div>
 <div id="fibPanel" class="ui"></div>
 <canvas id="canvas"></canvas>
+<div id="emptyState"><div class="emptyCard">
+<h2>📈 Board khaali hai</h2>
+<p>Shuru karne ke liye <b>Bull / Bear</b> dabao aur board par drag karo, ya ek click me tayyar template lagao.</p>
+<div class="row"><button class="btn primary" id="emptyTemplate">📐 Uptrend Template</button>
+<button class="btn" id="emptyGuide">❓ Guide Kholo</button></div>
+</div></div>
 <input id="textInput" placeholder="Label likho, Enter dabao">
 <input type="file" id="fileInput" accept="image/*,.json" style="display:none">
 <div id="hint"></div>
@@ -130,12 +165,15 @@ body.present #presentHint{display:block}
 <h2>Shuru kaise karein?</h2><ul>
 <li><b>Bull / Bear</b> dabao, phir board par drag karo — candle ban jayegi.</li>
 <li>Candle select karo: <b>hara/laal bare handle = wick</b>, neelay handle = body ki height aur width.</li>
-<li><b>Templates</b> se ek click me Uptrend, Range, Sweep waghera tayyar chart mil jayega.</li>
+<li><b>Templates</b> se ek click me Uptrend, Downtrend, Uptrend+MSS, Downtrend+MSS, Range, Sweep waghera tayyar chart mil jayega. Har template ke neeche <b>volume bars</b> bhi hain — upar <b>📊 Volume ON/OFF</b> button se band/chalu karo.</li>
 <li><b>Entry/SL/TP</b> tool se trade lagao, RR khud hisaab hoga. <b>📏 Measure</b> se pips/% napo.</li>
 <li><b>Shift + click</b> ya khaali jagah drag = kai cheezen ek saath select, phir Align panel ayega.</li>
 <li>Neeche right <b>pages tabs</b> = kai boards/slides. <b>▶ Present</b> = sirf board, full screen.</li>
 <li><b>Fib / Trend Fib:</b> Fib select karte hi right side <b>⚙ Fib Setting</b> panel ayega — har level checkbox se show/hide, number apna likho (maslan 1.618 ki jagah 1.620), rang badlo, naya level add ya delete karo. <b>Trend Fib</b> 3 click me banta hai: A (shuru), B (impulse ka end), C (retracement ka end) — extension levels C se aage lagenge.</li>
+<li><b>Level 2 confirm kab hota hai:</b> impulse ke baad retracement bane, phir price high (uptrend) / low (downtrend) <b>break karke close</b> kare — tab pullback ka low/high Level 2 confirm hota hai. Retracement ya break ke baghair koi level confirm nahi.</li>
+<li><b>MSS (real):</b> pehli candle confirm Level 2 ke paar close kare to sirf <b>watch</b> — MSS nahi. <b>Dusari candle bhi</b> Level 2 ke paar close kare tab <b>MSS confirm</b>. Uptrend+MSS / Downtrend+MSS aur Sweep Reversal templates me yehi dikhaya hai. Sirf Uptrend / Downtrend template me MSS nahi hota — jitna naam, sirf utna.</li>
 <li><b>Wave 1-5</b> lagao — 1→2→3→4→5 line khud connect hogi, number hilao ge to line saath hilegi. 5 ke baad nayi series khud shuru.</li>
+<li><b>Production polish:</b> board khud save hota hai do backup slots me (ek kharab ho to doosra kaam ayega), image compress hokar lagti hai, <b>🖼 WebP</b> export chhoti file deta hai, <b>🩺 Self Test</b> templates check chalata hai aur <b>📜 Log</b> me ghaltiyan dikhti hain. Pagination yahan nahi lagti — board ek hi canvas hai, pages/slides pehle se hain.</li>
 <li><b>Ctrl+K</b> = tool search. Right-click = menu. Toolbar screen ke andar wrap hota hai; <b>Compact</b> button se aur chhota kar sakte ho. Kaam khud save hota hai.</li></ul>
 <button class="btn big" id="guideClose">Samajh gaya — Shuru karo ▶</button>
 </div></div>
@@ -160,6 +198,16 @@ body.present #presentHint{display:block}
 <button class="btn big" id="helpClose">Band karo</button>
 </div></div>
 
+<div class="overlay" id="logOverlay"><div class="card">
+<h1>🩺 Error Log / Self Test</h1>
+<p style="color:var(--muted);font-weight:620;margin-bottom:10px">Har aham event aur ghalti yahan structured shakal me likhi jati hai. Self Test templates ki geometry check chalata hai, board kharab nahi hota.</p>
+<div id="logList"></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
+<button class="btn" id="logSelfTest" style="border:1px solid var(--border)">▶ Self Test Chalao</button>
+<button class="btn" id="logClear" style="border:1px solid var(--border)">🧹 Log Saaf</button>
+<button class="btn big" id="logClose" style="margin-top:0;width:auto;flex:1">Band karo</button></div>
+</div></div>
+
 <div class="overlay" id="searchOverlay"><div class="card" id="searchCard">
 <input id="searchInput" placeholder="🔍 Tool ya action likho… (maslan: fib, measure, present)">
 <div id="searchList"></div>
@@ -172,7 +220,7 @@ const canvas=$('canvas'),ctx=canvas.getContext('2d'),hint=$('hint'),textInput=$(
 const KEY='twb_pro_v5',OLDKEY='twb_pro_v4';
 let tool='select',color='#10b981',recentColors=[],recentTools=[];
 let pages=[],pageIdx=0,items=[],selectedIds=new Set(),undoStack=[],redoStack=[],clipboard=[],pasteCount=0;
-let panX=0,panY=0,scale=1,tPanX=0,tPanY=0,tScale=1,gridOn=true,dark=false,snapOn=true,spacePan=false,waveNext=1;
+let panX=0,panY=0,scale=1,tPanX=0,tPanY=0,tScale=1,gridOn=true,dark=false,snapOn=true,volumeOn=true,spacePan=false,waveNext=1;
 let thickness=1,opacityVal=1,pipUnits=1,refPrice=4500,compact=false,curWaveSeries=null;
 let fibTrendPts=[],fibPanelHidden=false,fibPanelKey='',fibEditSnap=null;
 function factoryFibLevels(kind){
@@ -204,6 +252,30 @@ const s2w=(x,y)=>({x:(x-panX)/scale,y:(y-panY)/scale});
 function rgba(hex,a){const n=parseInt(hex.slice(1),16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`}
 function schedule(){dirty=true}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+/* SECURE: user text hamesha escape karke HTML me dalo (XSS rokna).
+   Canvas par text waisay hi safe hai, HTML wali jagah ye lazmi hai. */
+const escHtml=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+/* FAST: debounce — tez typing / bar bar save par kaam ek dafa, aakhir me */
+function debounce(fn,ms){let t=null;return(...a)=>{clearTimeout(t);t=setTimeout(()=>fn(...a),ms)}}
+/* RELIABLE: structured error log (console + panel, aakhri 100 entries) */
+const LOG=[];let logSeq=0;
+function logEvent(level,event,detail){
+ const entry={seq:++logSeq,t:new Date().toISOString(),level,event,
+  detail:detail===undefined?'':(typeof detail==='string'?detail:(()=>{try{return JSON.stringify(detail)}catch(e){return String(detail)}})()).slice(0,500)};
+ LOG.push(entry);if(LOG.length>100)LOG.shift();
+ try{console[level==='error'?'error':level==='warn'?'warn':'info'](JSON.stringify(entry))}catch(e){}
+ renderLog();return entry}
+function renderLog(){const el=$('logList');if(!el)return;
+ el.innerHTML='';
+ if(!LOG.length){el.textContent='Abhi koi log nahi hai.';return}
+ LOG.slice().reverse().forEach(e=>{const d=document.createElement('div');
+  if(e.level==='error')d.className='err';else if(e.level==='warn')d.className='warn';
+  d.textContent='#'+e.seq+' '+e.t.slice(11,19)+' ['+e.level+'] '+e.event+(e.detail?' — '+e.detail:'');
+  el.appendChild(d)})}
+function showLogPanel(){renderLog();$('logOverlay').style.display='flex'}
+addEventListener('error',e=>logEvent('error','window_error',String(e.message||e.type||'unknown')));
+addEventListener('unhandledrejection',e=>logEvent('error','unhandled_rejection',String(e.reason&&e.reason.message||e.reason||'unknown')));
+function setSaveStatus(txt){const el=$('saveStatus');if(el)el.textContent=txt}
 
 /* ---------- Toolbar ---------- */
 const TOOLS=[
@@ -213,7 +285,7 @@ const TOOLS=[
  ['bos','BOS',''],['choch','ChoCH',''],['mss','MSS',''],['pool','💧 Pool',''],['wave','Wave 1-5',''],
  ['trade','🎯 Entry/SL/TP',''],['measure','📏 Measure','M'],['crop','✂ Crop','C'],['eraser','🧹 Eraser','E']];
 const TOOLNAME={};TOOLS.forEach(t=>{if(t[0]!=='|')TOOLNAME[t[0]]=t[1].replace(/<[^>]+>/g,'').trim()});
-const HINTS={select:'Select: drag karo. Shift+click ya khaali jagah drag-box = multi-select. Candle: hara/laal bare handle=wick, neela=body.',hand:'Hand: drag karke board hilao — chhoro ge to inertia se smooth rukega. Wheel/pinch zoom.',bull:'Bull candle: board par drag karo. 🧲 Snap level/grid par chipkayega.',bear:'Bear candle: board par drag karo.',zone:'Zone (OB/FVG/Supply/Demand): drag karke box banao.',line:'Trendline: drag karo, kinare bare handle se theek karo.',hline:'Horizontal Level: click karo, poori line banegi. Drag se upar/neeche.',fib:'Fibonacci: swing ke ek kinare se doosre tak drag karo. Right panel se level show/hide, number edit (1.620 jaisa), rang, add/delete karo.',fibtrend:'Trend Fib: 3 click — A (shuru), B (impulse end), C (retracement end). Extension C se aage lagegi. Setting right panel me hai.',arrow:'Arrow: drag karo, direction dikhao.',pen:'Pen: freehand likho/draw karo.',text:'Text: click karo aur label likho, Enter = pakka.',bos:'BOS label: jahan structure toota wahan click karo.',choch:'ChoCH label: click karke lagao.',mss:'MSS label: click karke lagao.',pool:'Liquidity Pool: click karo, stops wali jagah mark hogi.',wave:'Wave: click karo, 1 se 5 tak number khud lagega aur 1→2→3→4→5 line khud connect hogi. Nayi series ke liye Wave button dobara dabao.',trade:'Entry/SL/TP: drag karo. Entry beech me, TP upar, SL neeche. RR khud ayega.',measure:'📏 Measure: ek point se doosre tak drag karo — Δ units, pips aur % ayega. Units/Pip + Price upar bar me set karo.',crop:'✂ Crop: jis hisse ki screenshot chahiye wahan drag karo, PNG download ho jayegi.',eraser:'Eraser: jis cheez par drag karo wo mit jayegi (locked nahi mitegi).'};
+const HINTS={select:'Select: drag karo. Shift+click ya khaali jagah drag-box = multi-select. Candle: hara/laal bare handle=wick, neela=body.',hand:'Hand: drag karke board hilao — chhoro ge to inertia se smooth rukega. Wheel/pinch zoom.',bull:'Bull candle: board par drag karo. 🧲 Snap level/grid par chipkayega.',bear:'Bear candle: board par drag karo.',zone:'Zone (OB/FVG/Supply/Demand): drag karke box banao.',line:'Trendline: drag karo, kinare bare handle se theek karo.',hline:'Horizontal Level: click karo, poori line banegi. Drag se upar/neeche.',fib:'Fibonacci: swing ke ek kinare se doosre tak drag karo. Right panel se level show/hide, number edit (1.620 jaisa), rang, add/delete karo.',fibtrend:'Trend Fib: 3 click — A (shuru), B (impulse end), C (retracement end). Extension C se aage lagegi. Setting right panel me hai.',arrow:'Arrow: drag karo, direction dikhao.',pen:'Pen: freehand likho/draw karo.',text:'Text: click karo aur label likho, Enter = pakka.',bos:'BOS label: jahan structure toota wahan click karo.',choch:'ChoCH label: click karke lagao.',mss:'MSS label: sirf tab lagao jab dusari candle bhi confirm Level 2 ke paar close kar chuki ho. Level 2 tab confirm hota hai jab retracement ke baad high/low break close ho. Pehli close = sirf watch, MSS nahi.',pool:'Liquidity Pool: click karo, stops wali jagah mark hogi.',wave:'Wave: click karo, 1 se 5 tak number khud lagega aur 1→2→3→4→5 line khud connect hogi. Nayi series ke liye Wave button dobara dabao.',trade:'Entry/SL/TP: drag karo. Entry beech me, TP upar, SL neeche. RR khud ayega.',measure:'📏 Measure: ek point se doosre tak drag karo — Δ units, pips aur % ayega. Units/Pip + Price upar bar me set karo.',crop:'✂ Crop: jis hisse ki screenshot chahiye wahan drag karo, PNG download ho jayegi.',eraser:'Eraser: jis cheez par drag karo wo mit jayegi (locked nahi mitegi).'};
 TOOLS.forEach(t=>{
  if(t[0]==='|'){const d=document.createElement('div');d.className='div';$('toolbar').appendChild(d);return}
  const b=document.createElement('button');b.className='btn '+t[0];b.dataset.tool=t[0];b.innerHTML=t[1];
@@ -254,14 +326,16 @@ const opCtl=makeSlider('Opacity',10,100,1,100,v=>Math.round(v)+'%',(v,pre)=>{
 addDiv(bar2);
 const snapBtn=addBtn(bar2,'🧲 Snap ON',()=>setSnap(!snapOn),'Shift+G — grid/level par magnet');
 function setSnap(v){snapOn=v;snapBtn.textContent=v?'🧲 Snap ON':'🧲 Snap OFF';snapBtn.classList.toggle('active',v);save();schedule()}
-const tplSel=document.createElement('select');tplSel.innerHTML='<option value="">📐 Template chuno…</option>'+['Uptrend','Downtrend','Range','Sweep Reversal','Accumulation','Distribution'].map(t=>`<option>${t}</option>`).join('');
+const tplSel=document.createElement('select');tplSel.innerHTML='<option value="">📐 Template chuno…</option>'+['Uptrend','Downtrend','Uptrend+MSS','Downtrend+MSS','Range','Sweep Reversal','Accumulation','Distribution'].map(t=>`<option>${t}</option>`).join('');
 tplSel.onchange=()=>{if(tplSel.value)template(tplSel.value);tplSel.value=''};bar2.appendChild(tplSel);
 addBtn(bar2,'⧉ Duplicate',duplicate,'Ctrl+D');addBtn(bar2,'↶ Undo',undo,'Ctrl+Z');addBtn(bar2,'↷ Redo',redo,'Ctrl+Y');
 addBtn(bar2,'🗑 Delete',delSel,'Del');addBtn(bar2,'🧹 Clear',()=>{if(items.length&&confirm('Is page ka board saaf kar dein? (locked bhi jayengi)')){pushUndo();items=[];page().items=items;selectedIds.clear();save();schedule()}});
 addBtn(bar2,'🖼 Image',()=>{$('fileInput').accept='image/*';$('fileInput').click()});
-addBtn(bar2,'💾 PNG',exportPNG,'Ctrl+S');addBtn(bar2,'⬇ JSON',exportJSON);addBtn(bar2,'⬆ Load',()=>{$('fileInput').accept='.json';$('fileInput').click()});
+addBtn(bar2,'💾 PNG',exportPNG,'Ctrl+S');addBtn(bar2,'🖼 WebP',exportWebP,'Chhoti file — WebP export');addBtn(bar2,'⬇ JSON',exportJSON);addBtn(bar2,'⬆ Load',()=>{$('fileInput').accept='.json';$('fileInput').click()});
 const gridBtn=addBtn(bar2,'▦ Grid ON',()=>setGrid(!gridOn),'G');
 function setGrid(v){gridOn=v;gridBtn.textContent=v?'▦ Grid ON':'▦ Grid OFF';save();schedule()}
+const volumeBtn=addBtn(bar2,'📊 Volume ON',()=>setVolume(!volumeOn),'Template volume bars ON/OFF');
+function setVolume(v){volumeOn=v;volumeBtn.textContent=v?'📊 Volume ON':'📊 Volume OFF';volumeBtn.classList.toggle('active',v);save();schedule()}
 const darkBtn=addBtn(bar2,'🌙 Dark',()=>setDark(!dark));
 addBtn(bar2,'▶ Present',togglePresent,'F — presentation mode');
 addBtn(bar2,'🔍 Search',openSearch,'Ctrl+K — tool search');
@@ -280,6 +354,8 @@ const compactBtn=addBtn(bar2,'▦ Compact',()=>setCompact(!compact),'Toolbar chh
 function setCompact(v){compact=v;document.body.classList.toggle('compact',v);
  compactBtn.textContent=v?'▦ Normal':'▦ Compact';compactBtn.classList.toggle('active',v);save();schedule()}
 
+addBtn(bar2,'🩺 Self Test',runSelfTest,'Templates geometry + system check — board kharab nahi hoga');
+addBtn(bar2,'📜 Log',showLogPanel,'Structured error log panel');
 addBtn(bar2,'⚙ Fib Setting',openFibPanel,'Fib levels show/hide, number edit, add/delete — trend fib bhi');
 function openFibPanel(){fibPanelHidden=false;const s=sel();
  if(!(s&&s.type==='fib'&&selectedIds.size===1)&&tool!=='fib'&&tool!=='fibtrend')setTool('fib');
@@ -473,7 +549,7 @@ function switchPage(i){if(i<0||i>=pages.length||i===pageIdx)return;syncPage();pa
 function renderPages(){const bar=$('pagesBar');bar.innerHTML='';
  pages.forEach((p,i)=>{const b=document.createElement('button');
   b.className='pageTab'+(i===pageIdx?' active':'');b.title='Click = page kholo • Double-click = naam badlo';
-  b.innerHTML=p.name.replace(/</g,'&lt;')+(pages.length>1&&i===pageIdx?'<span class="x" title="Page delete">✕</span>':'');
+  b.innerHTML=escHtml(p.name)+(pages.length>1&&i===pageIdx?'<span class="x" title="Page delete">✕</span>':'');
   b.onclick=e=>{if(e.target.classList.contains('x')){deletePage(i)}else switchPage(i)};
   b.ondblclick=e=>{e.preventDefault();const n=prompt('Page ka naam:',p.name);
    if(n&&n.trim()){p.name=n.trim().slice(0,28);renderPages();save()}};
@@ -499,11 +575,13 @@ document.addEventListener('fullscreenchange',()=>{
 /* ---------- Search palette (Ctrl+K) ---------- */
 const ACTIONS=[
  ['📐 Template: Uptrend',()=>template('Uptrend')],['📐 Template: Downtrend',()=>template('Downtrend')],
+ ['📐 Template: Uptrend+MSS',()=>template('Uptrend+MSS')],['📐 Template: Downtrend+MSS',()=>template('Downtrend+MSS')],
  ['📐 Template: Range',()=>template('Range')],['📐 Template: Sweep Reversal',()=>template('Sweep Reversal')],
  ['📐 Template: Accumulation',()=>template('Accumulation')],['📐 Template: Distribution',()=>template('Distribution')],
- ['▶ Presentation mode',togglePresent],['💾 PNG save',exportPNG],['✂ Crop screenshot',()=>setTool('crop')],
+ ['▶ Presentation mode',togglePresent],['💾 PNG save',exportPNG],['🖼 WebP save',exportWebP],
+ ['🩺 Self Test',runSelfTest],['📜 Error Log',showLogPanel],['✂ Crop screenshot',()=>setTool('crop')],
  ['⬇ JSON save',exportJSON],['🖼 Image lagao',()=>{$('fileInput').accept='image/*';$('fileInput').click()}],
- ['🧲 Snap ON/OFF',()=>setSnap(!snapOn)],['▦ Grid ON/OFF',()=>setGrid(!gridOn)],
+ ['🧲 Snap ON/OFF',()=>setSnap(!snapOn)],['▦ Grid ON/OFF',()=>setGrid(!gridOn)],['📊 Volume ON/OFF',()=>setVolume(!volumeOn)],
  ['🌙 Dark / Light',()=>setDark(!dark)],['⧉ Duplicate',duplicate],['⎘ Paste',pasteSel],
  ['🔒 Lock / Unlock',toggleLock],['⬆ Layer upar',()=>layerSel(1)],['⬇ Layer neeche',()=>layerSel(-1)],
  ['↶ Undo',undo],['↷ Redo',redo],['⚙ Fib Setting',openFibPanel],['╱ Trend Fib (A-B-C)',()=>setTool('fibtrend')],['❓ Shortcuts / Madad',()=>$('help').style.display='flex']];
@@ -519,9 +597,10 @@ function renderSearch(q){q=q.trim().toLowerCase();
  const list=$('searchList');list.innerHTML='';
  if(!searchResults.length){list.innerHTML='<div class="none">Kuch nahi mila — doosra lafz likho.</div>';return}
  searchResults.forEach(([name,fn,key],i)=>{const b=document.createElement('button');
-  b.className=i===searchSelIdx?'sel':'';b.innerHTML='<span>'+name+'</span>'+(key?'<kbd>'+key+'</kbd>':'');
+  b.className=i===searchSelIdx?'sel':'';b.innerHTML='<span>'+escHtml(name)+'</span>'+(key?'<kbd>'+escHtml(key)+'</kbd>':'');
   b.onclick=()=>{closeSearch();fn()};list.appendChild(b)});}
-$('searchInput').addEventListener('input',e=>{searchSelIdx=0;renderSearch(e.target.value)});
+const debouncedSearch=debounce(v=>renderSearch(v),120);
+$('searchInput').addEventListener('input',e=>{searchSelIdx=0;debouncedSearch(e.target.value)});
 $('searchInput').addEventListener('keydown',e=>{
  if(e.key==='ArrowDown'){e.preventDefault();searchSelIdx=clamp(searchSelIdx+1,0,searchResults.length-1);renderSearch($('searchInput').value)}
  else if(e.key==='ArrowUp'){e.preventDefault();searchSelIdx=clamp(searchSelIdx-1,0,searchResults.length-1);renderSearch($('searchInput').value)}
@@ -530,20 +609,46 @@ $('searchInput').addEventListener('keydown',e=>{
 
 /* ---------- Save / load (pages ke saath, v4 se migrate) ---------- */
 const ser=it=>it.type==='image'?{...it,_src:it.img?it.img.src:it._src,img:undefined}:{...it};
-function restoreItems(arr){return (arr||[]).map(r=>{
- if(r.type==='image'&&r._src){const img=new Image();img.onload=schedule;img.src=r._src;return{...r,img}}return{...r}})}
-let saveT=null;
-function save(){clearTimeout(saveT);saveT=setTimeout(()=>{syncPage();try{
- localStorage.setItem(KEY,JSON.stringify({
-  pages:pages.map(p=>({id:p.id,name:p.name,items:(p.items||[]).map(ser),panX:p.panX||0,panY:p.panY||0,scale:p.scale||1})),
-  pageIdx,gridOn,dark,snapOn,recentTools,recentColors,thickness,opacityVal,pipUnits,refPrice,compact,fibDefaults,fibDefaultOpts}))}catch(e){}},250)}
+const SAFE_IMG=/^data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+/=\s]+$/i;
+const SAFE_COLOR=/^#[0-9a-f]{6}$/i;
+function restoreItems(arr){return (arr||[]).filter(r=>r&&typeof r.type==='string').map(r=>{
+ const it={...r};
+ if(it.color&&!SAFE_COLOR.test(it.color))it.color='#2563eb';
+ if(Array.isArray(it.levels))it.levels=it.levels.filter(l=>l&&isFinite(+l.v))
+  .map(l=>({v:clamp(+l.v,-2,10),show:l.show!==false,color:SAFE_COLOR.test(l.color||'')?l.color:'#2563eb'}));
+ if(it.type==='image'){
+  if(it._src&&SAFE_IMG.test(it._src)){const img=new Image();img.onload=schedule;img.src=it._src;it.img=img}
+  else{logEvent('warn','image_blocked','ghair mehfooz image source roka gaya');delete it._src;delete it.img}}
+ return it})}
+/* RELIABLE autosave: do backup slots (slot1/slot2) bari bari likhe jate hain.
+   Ek slot kharab ho jaye to doosra purana wala kaam ayega. Debounce 250ms.
+   Optimistic UI: board foran badalta hai, status pehle 'Saving…' phir 'Saved ✓'. */
+let saveSlot=0;
+function buildPayload(){syncPage();return{savedAt:Date.now(),
+ pages:pages.map(p=>({id:p.id,name:p.name,items:(p.items||[]).map(ser),panX:p.panX||0,panY:p.panY||0,scale:p.scale||1})),
+ pageIdx,gridOn,dark,snapOn,volumeOn,recentTools,recentColors,thickness,opacityVal,pipUnits,refPrice,compact,fibDefaults,fibDefaultOpts}}
+const debouncedSave=debounce(()=>{
+ const payload=JSON.stringify(buildPayload());
+ saveSlot=saveSlot?0:1;const slotKey=KEY+'_slot'+(saveSlot+1);
+ try{localStorage.setItem(slotKey,payload);setSaveStatus('Saved ✓')}
+ catch(e){logEvent('warn','autosave_quota','slot '+(saveSlot+1)+' full, purana slot saaf karke dobara koshish');
+  try{localStorage.removeItem(KEY+'_slot'+(saveSlot?1:2));localStorage.setItem(slotKey,payload);setSaveStatus('Saved ✓')}
+  catch(e2){setSaveStatus('Save fail ⚠');logEvent('error','autosave_fail',String(e2&&e2.message||e2))}}
+},250);
+function save(){setSaveStatus('Saving…');debouncedSave()}
 function load(){try{
- const r=JSON.parse(localStorage.getItem(KEY)||'null');
+ /* Do backup slots me se sab se naya sahi wala chuno; phir purana KEY (legacy) */
+ let r=null,bestAt=-1;
+ [KEY+'_slot1',KEY+'_slot2',KEY].forEach((k,idx)=>{try{
+   const cand=JSON.parse(localStorage.getItem(k)||'null');
+   if(cand&&cand.pages&&cand.pages.length&&(cand.savedAt||0)>=bestAt){
+    r=cand;bestAt=cand.savedAt||0;if(idx<2)saveSlot=idx}
+  }catch(e){logEvent('warn','backup_slot_kharab',k+' parha nahi gaya, doosra slot dekha')}});
  if(r&&r.pages&&r.pages.length){
   pages=r.pages.map(p=>({id:p.id||uid(),name:p.name||'Page',items:restoreItems(p.items),
    panX:p.panX||0,panY:p.panY||0,scale:p.scale||1,undo:[],redo:[]}));
   pageIdx=clamp(r.pageIdx||0,0,pages.length-1);
-  gridOn=r.gridOn!==false;dark=!!r.dark;snapOn=r.snapOn!==false;
+  gridOn=r.gridOn!==false;dark=!!r.dark;snapOn=r.snapOn!==false;volumeOn=r.volumeOn!==false;
   recentTools=r.recentTools||[];recentColors=r.recentColors||[];
   thickness=r.thickness||1;opacityVal=r.opacityVal||1;pipUnits=r.pipUnits||1;refPrice=r.refPrice||4500;compact=!!r.compact;
   if(r.fibDefaults){fibDefaults={retr:sanitizeLevels(r.fibDefaults.retr,'retr'),trend:sanitizeLevels(r.fibDefaults.trend,'trend')}}
@@ -553,7 +658,7 @@ function load(){try{
   pages=[{id:uid(),name:'Page 1',items:restoreItems(old?.items),
    panX:old?.panX||0,panY:old?.panY||0,scale:old?.scale||1,undo:[],redo:[]}];
   pageIdx=0;gridOn=old?old.gridOn!==false:true;dark=!!old?.dark;
- }}catch(e){pages=[{id:uid(),name:'Page 1',items:[],panX:0,panY:0,scale:1,undo:[],redo:[]}];pageIdx=0}}
+ }}catch(e){logEvent('error','load_fail',String(e&&e.message||e));pages=[{id:uid(),name:'Page 1',items:[],panX:0,panY:0,scale:1,undo:[],redo:[]}];pageIdx=0}}
 function pushUndo(){undoStack.push(JSON.stringify(items.map(ser)));if(undoStack.length>80)undoStack.shift();redoStack=[]}
 function undo(){if(!undoStack.length)return;redoStack.push(JSON.stringify(items.map(ser)));
  items=restoreItems(JSON.parse(undoStack.pop()));page().items=items;normalizeWaves();fibPanelKey='';selectedIds.clear();lastSelSig='';save();schedule()}
@@ -603,10 +708,20 @@ function waveGroups(){
  map.forEach(g=>g.sort((a,b)=>(a.waveNum||parseInt(a.text,10)||0)-(b.waveNum||parseInt(b.text,10)||0)));
  return[...map.values()].filter(g=>g.length>1);
 }
+let viewRect=null;
+function isVisible(it){
+ if(exporting||!viewRect)return true;
+ if(selectedIds.has(it.id))return true;
+ if(it.type==='hline'||it.type==='pool')return true; /* poori width wali lines */
+ if(it.type==='fib'&&it.extendLines)return true;
+ try{const b=bounds(it);
+  return b.x+b.w>=viewRect.x1&&b.x<=viewRect.x2&&b.y+b.h>=viewRect.y1&&b.y<=viewRect.y2}
+ catch(e){return true}}
 function drawWaveLines(){
  /* Har series ki line 1→2→3→4→5, number ke center se center tak.
     Line items se banti hai, is liye number hilane par khud saath hilti hai. */
  waveGroups().forEach(g=>{
+  if(viewRect&&!exporting&&!g.some(it=>it.x>=viewRect.x1&&it.x<=viewRect.x2&&it.y>=viewRect.y1&&it.y<=viewRect.y2))return;
   ctx.save();
   ctx.globalAlpha=Math.min(...g.map(it=>typeof it.opacity==='number'?it.opacity:1));
   ctx.lineJoin='round';ctx.lineCap='round';
@@ -623,6 +738,7 @@ function candleM(it){const bt=Math.min(it.bodyTop,it.bodyBottom),bb=Math.max(it.
  highY:typeof it.highY==='number'?Math.min(bt,it.highY):bt-dw,lowY:typeof it.lowY==='number'?Math.max(bb,it.lowY):bb+dw}}
 function bounds(it){
  if(it.type==='candle'){const m=candleM(it);return{x:m.x-m.width/2,y:m.highY,w:m.width,h:Math.max(8,m.lowY-m.highY)}}
+ if(it.type==='volbar')return{x:it.x-it.width/2,y:it.y-it.h,w:it.width,h:it.h};
  if(it.type==='fib'){ensureFib(it);const xs=[it.x1,it.x2,it.x3];
   const ys=[it.y1,it.y2,it.y3,...it.levels.filter(l=>l.show!==false).map(l=>fibLevelY(it,l.v))];
   return{x:Math.min(...xs),y:Math.min(...ys),w:Math.max(60,Math.max(...xs)-Math.min(...xs)+64),h:Math.max(20,Math.max(...ys)-Math.min(...ys))}}
@@ -652,6 +768,7 @@ function handles(it){
 function hitHandle(it,wx,wy){const r=Math.max(16/scale,13);let best=null,bd=1e9;
  for(const h of handles(it)){const d=Math.hypot(wx-h.x,wy-h.y);if(d<=r&&d<bd){bd=d;best=h.n}}return best}
 function hit(it,wx,wy){
+ if(it.vol&&!volumeOn)return false;
  if(['line','arrow','measure'].includes(it.type)){const dx=it.x2-it.x1,dy=it.y2-it.y1,l=dx*dx+dy*dy||1;
   const t=clamp(((wx-it.x1)*dx+(wy-it.y1)*dy)/l,0,1);
   return Math.hypot(wx-(it.x1+t*dx),wy-(it.y1+t*dy))<=12/scale}
@@ -700,16 +817,20 @@ function measureText(it){const dy=Math.abs(it.y2-it.y1),dx=Math.abs(it.x2-it.x1)
  const pips=dy/Math.max(.01,pipUnits),priceMove=pips*0.1,pct=refPrice>0?priceMove/refPrice*100:0;
  return{dy,dx,pips,pct,dir:it.y2<it.y1?'▲ upar':'▼ neeche'}}
 function drawItem(it,now){
+ if(it.vol&&!volumeOn)return;
  ctx.save();const c=it.color||'#2563eb',lw=typeof it.lw==='number'?it.lw:1;
  ctx.globalAlpha=typeof it.opacity==='number'?it.opacity:1;
  if(it.type==='image'&&it.img)ctx.drawImage(it.img,it.x,it.y,it.w,it.h);
  else if(it.type==='candle'){const m=candleM(it);ctx.strokeStyle=c;ctx.fillStyle=c;ctx.lineWidth=2.4*lw;
   ctx.beginPath();ctx.moveTo(m.x,m.highY);ctx.lineTo(m.x,m.bodyTop);ctx.moveTo(m.x,m.bodyBottom);ctx.lineTo(m.x,m.lowY);ctx.stroke();
   ctx.beginPath();ctx.roundRect(m.x-m.width/2,m.bodyTop,m.width,Math.max(6,m.bodyBottom-m.bodyTop),3);ctx.fill();ctx.stroke();}
+ else if(it.type==='volbar'){ctx.fillStyle=rgba(c,.55);ctx.strokeStyle=c;ctx.lineWidth=1.6*lw;
+  ctx.beginPath();ctx.roundRect(it.x-it.width/2,it.y-it.h,it.width,it.h,2);ctx.fill();ctx.stroke();}
  else if(it.type==='zone'){const b=bounds(it);ctx.fillStyle=rgba(c,.20);ctx.strokeStyle=c;ctx.lineWidth=2*lw;
-  ctx.beginPath();ctx.roundRect(b.x,b.y,b.w,b.h,4);ctx.fill();ctx.stroke();label(it.label||'Zone',b.x+5,b.y+17,c);}
+  ctx.beginPath();ctx.roundRect(b.x,b.y,b.w,b.h,4);ctx.fill();ctx.stroke();if(it.label)label(it.label,b.x+5,b.y+17,c);}
  else if(it.type==='line'||it.type==='arrow'){ctx.strokeStyle=c;ctx.fillStyle=c;ctx.lineWidth=2.6*lw;ctx.lineCap='round';
-  ctx.beginPath();ctx.moveTo(it.x1,it.y1);ctx.lineTo(it.x2,it.y2);ctx.stroke();
+  ctx.setLineDash(Array.isArray(it.dash)?it.dash:[]);
+  ctx.beginPath();ctx.moveTo(it.x1,it.y1);ctx.lineTo(it.x2,it.y2);ctx.stroke();ctx.setLineDash([]);
   if(it.type==='arrow'){const a=Math.atan2(it.y2-it.y1,it.x2-it.x1),hs=15*Math.max(.7,lw);ctx.beginPath();
    ctx.moveTo(it.x2,it.y2);ctx.lineTo(it.x2-hs*Math.cos(a-.42),it.y2-hs*Math.sin(a-.42));
    ctx.lineTo(it.x2-hs*Math.cos(a+.42),it.y2-hs*Math.sin(a+.42));ctx.closePath();ctx.fill();}}
@@ -792,7 +913,15 @@ function draw(now){
   for(let x=ox;x<innerWidth;x+=step)for(let y=oy;y<innerHeight;y+=step){ctx.moveTo(x+1.3,y);ctx.arc(x,y,1.3,0,Math.PI*2)}
   ctx.fill()}
  ctx.save();ctx.translate(panX,panY);ctx.scale(scale,scale);
- drawWaveLines();items.forEach(it=>drawItem(it,now));if(draft)drawItem(draft,now);ctx.restore();
+ const margin=90/scale;
+ viewRect={x1:-panX/scale-margin,y1:-panY/scale-margin,
+  x2:(innerWidth-panX)/scale+margin,y2:(innerHeight-panY)/scale+margin};
+ drawWaveLines();
+ items.forEach(it=>{if(isVisible(it))drawItem(it,now)}); /* lazy render: screen se bahar wale skip */
+ if(draft)drawItem(draft,now);ctx.restore();
+ /* Empty state guide — board khaali ho tabhi */
+ const emptyEl=$('emptyState');
+ if(emptyEl)emptyEl.classList.toggle('show',!exporting&&items.length===0&&!draft);
  if(!exporting){
   /* Snap guide lines */
   ctx.save();ctx.strokeStyle='rgba(245,158,11,.9)';ctx.lineWidth=1.4;ctx.setLineDash([7,5]);
@@ -934,7 +1063,7 @@ canvas.addEventListener('pointermove',e=>{
   const a=s2w(Math.min(marquee.x1,marquee.x2),Math.min(marquee.y1,marquee.y2));
   const b=s2w(Math.max(marquee.x1,marquee.x2),Math.max(marquee.y1,marquee.y2));
   selectedIds=new Set(marquee.base);
-  items.forEach(it=>{const bb=bounds(it);
+  items.forEach(it=>{if(it.vol&&!volumeOn)return;const bb=bounds(it);
    if(bb.x< b.x&&bb.x+bb.w>a.x&&bb.y<b.y&&bb.y+bb.h>a.y)selectedIds.add(it.id)});
   lastSelSig='';schedule();return}
  if(fibTrendPts.length&&draft&&draft.type==='fib'&&!pointers.size){
@@ -1027,7 +1156,7 @@ function showCtx(x,y){const s=selItems(),multi=s.length>1,any=s.length>0;
  ctxMenu.innerHTML='';
  rows.forEach(r=>{if(r[0]==='sep'){const d=document.createElement('div');d.className='sep';ctxMenu.appendChild(d);return}
   const b=document.createElement('button');b.disabled=r[3];
-  b.innerHTML='<span>'+r[0]+'</span>'+(r[1]?'<kbd>'+r[1]+'</kbd>':'');
+  b.innerHTML='<span>'+escHtml(r[0])+'</span>'+(r[1]?'<kbd>'+escHtml(r[1])+'</kbd>':'');
   b.onclick=()=>{hideCtx();r[2]()};ctxMenu.appendChild(b)});
  ctxMenu.style.display='block';ctxMenu.classList.remove('pop');void ctxMenu.offsetWidth;ctxMenu.classList.add('pop');
  ctxMenu.style.left=clamp(x,6,innerWidth-228)+'px';
@@ -1068,39 +1197,315 @@ canvas.addEventListener('dblclick',e=>{const w=s2w(e.clientX,e.clientY);
  const t=[...items].reverse().find(i=>['text','tag','wave'].includes(i.type)&&hit(i,w.x,w.y));
  if(t&&!t.locked){selectedIds=new Set([t.id]);lastSelSig='';openText(e.clientX,e.clientY,t.x,t.y-6,t)}});
 
-/* ---------- Templates ---------- */
-function mkCandle(x,top,bot,bull,wick=16){return{id:uid(),type:'candle',side:bull?'bull':'bear',x,bodyTop:Math.min(top,bot),bodyBottom:Math.max(top,bot),
- highY:Math.min(top,bot)-wick,lowY:Math.max(top,bot)+wick,width:30,color:bull?'#10b981':'#ef4444',lw:thickness,opacity:opacityVal}}
-function template(name){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),x0=c.x-260,y0=c.y;const add=[];
- const seq=(arr,dx=62)=>arr.forEach((v,i)=>add.push(mkCandle(x0+i*dx,y0+v[0],y0+v[1],v[1]<v[0],v[2]||16)));
- const tag=(t,x,y,col)=>add.push({id:uid(),type:'tag',x:x0+x,y:y0+y,text:t,color:col||'#2563eb',lw:thickness,opacity:opacityVal});
- if(name==='Uptrend'){seq([[60,20],[25,55],[50,5],[10,45],[40,-25],[0,25],[20,-55],[-30,5],[0,-80]]);
-  add.push({id:uid(),type:'line',x1:x0-30,y1:y0+85,x2:x0+520,y2:y0-55,color:'#2563eb',lw:thickness,opacity:opacityVal});tag('BOS',300,-40);tag('HH / HL',430,-95,'#059669');}
- else if(name==='Downtrend'){seq([[-60,-20],[-25,-55],[-50,-5],[-10,-45],[-40,25],[0,-25],[-20,55],[30,-5],[0,80]]);
-  add.push({id:uid(),type:'line',x1:x0-30,y1:y0-85,x2:x0+520,y2:y0+55,color:'#dc2626',lw:thickness,opacity:opacityVal});tag('BOS',300,60,'#dc2626');tag('LH / LL',430,115,'#dc2626');}
- else if(name==='Range'){seq([[40,-30],[-35,35],[30,-40],[-45,25],[35,-25],[-30,40],[25,-35],[-40,30]]);
-  add.push({id:uid(),type:'zone',x1:x0-40,y1:y0-75,x2:x0+500,y2:y0-48,color:'#ef4444',label:'Supply',lw:thickness,opacity:opacityVal});
-  add.push({id:uid(),type:'zone',x1:x0-40,y1:y0+52,x2:x0+500,y2:y0+80,color:'#10b981',label:'Demand',lw:thickness,opacity:opacityVal});
-  add.push({id:uid(),type:'pool',x:x0+230,y:y0-88,color:'#06b6d4',lw:thickness,opacity:opacityVal});tag('RANGE — kinare se trade, beech me nahi',90,125,'#f59e0b');}
- else if(name==='Sweep Reversal'){seq([[30,-10],[-15,25],[20,-35],[-40,5],[0,-55],[-60,-20,55],[-25,45],[40,95],[90,55]]);
-  add.push({id:uid(),type:'pool',x:x0+310,y:y0-78,color:'#06b6d4',lw:thickness,opacity:opacityVal});tag('SWEEP — liquidity li, close wapas',250,-105,'#06b6d4');tag('MSS',390,30,'#8b5cf6');}
- else if(name==='Accumulation'){seq([[55,10],[5,45],[40,0],[-5,38],[32,-8],[-14,30,42],[24,-28],[-32,-75],[-80,-45]]);
-  add.push({id:uid(),type:'zone',x1:x0-40,y1:y0-25,x2:x0+330,y2:y0+72,color:'#06b6d4',label:'Accumulation',lw:thickness,opacity:opacityVal});
-  tag('SC',-10,95,'#059669');tag('Spring / Shakeout',250,80,'#059669');tag('SOS',430,-95,'#059669');}
- else if(name==='Distribution'){seq([[-55,-10],[-5,-45],[-40,0],[5,-38],[-32,8],[14,-30,42],[-24,28],[32,75],[80,45]]);
-  add.push({id:uid(),type:'zone',x1:x0-40,y1:y0-72,x2:x0+330,y2:y0+25,color:'#f59e0b',label:'Distribution',lw:thickness,opacity:opacityVal});
-  tag('BC',-10,-85,'#dc2626');tag('Upthrust / UTAD',230,-60,'#dc2626');tag('SOW',430,105,'#dc2626');}
+/* ---------- Templates (real chart jaisi structure) ----------
+   Candle data = [open, close, high, low, width?]  (y neeche ki taraf barhta hai,
+   is liye bullish candle me close < open). Impulse candles bari, pullback chhoti,
+   wicks har candle ki apni — barabar size wali nakli candles nahi. */
+function template(name){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),y0=c.y,x0=c.x-365;let dx=52;const add=[];
+ const X=i=>x0+i*dx;
+ const base=()=>({id:uid(),lw:thickness,opacity:opacityVal});
+ const candle=(i,o,cl,h,l,w=33)=>add.push({...base(),type:'candle',side:cl<o?'bull':'bear',x:X(i),
+  bodyTop:y0+Math.min(o,cl),bodyBottom:y0+Math.max(o,cl),highY:y0+h,lowY:y0+l,width:w,
+  color:cl<o?'#10b981':'#ef4444'});
+ const candles=arr=>arr.forEach((v,i)=>candle(i,...v));
+ const mirror=(arr,dir)=>arr.map(([o,cl,h,l,w])=>dir>0?[o,cl,h,l,w]:[-o,-cl,-l,-h,w]);
+ const line=(x1,y1,x2,y2,col,dash)=>add.push({...base(),type:'line',x1,y1:y0+y1,x2,y2:y0+y2,color:col,...(dash?{dash}:{})});
+ const arrow=(x1,y1,x2,y2,col)=>add.push({...base(),type:'arrow',x1,y1:y0+y1,x2,y2:y0+y2,color:col});
+ const zone=(x1,y1,x2,y2,label,col)=>add.push({...base(),type:'zone',x1,y1:y0+Math.min(y1,y2),x2,y2:y0+Math.max(y1,y2),label,color:col});
+ const tag=(t,x,y,col)=>add.push({...base(),type:'tag',x,y:y0+y,text:t,color:col||'#2563eb'});
+ /* side='above' matlab label point ke upar, 'below' matlab point ke neeche (box ki height समेत) */
+ const tagSide=(t,x,pointY,side,col)=>tag(t,x,side==='above'?pointY-14:pointY+34,col);
+ const flip=(side,dir)=>dir>0?side:(side==='above'?'below':'above');
+ /* Volume panel: har candle ke neeche ek bar, sab ek baseline par.
+    heights = har candle ki volume height; rang candle ki direction se.
+    vol:true wali cheezen 📊 Volume OFF par chhup jati hain. */
+ const volBars=(data,heights,baseY,xShift=0)=>{
+  data.forEach((v,i)=>{const bull=v[1]<v[0];
+   add.push({...base(),type:'volbar',vol:true,x:X(i)+xShift,y:y0+baseY,h:heights[i],
+    width:Math.max(18,(v[4]||32)-9),color:bull?'#10b981':'#ef4444'})});
+  const ax1=X(0)+xShift-34,ax2=X(data.length-1)+xShift+34;
+  add.push({...base(),type:'line',vol:true,x1:ax1,y1:y0+baseY,x2:ax2,y2:y0+baseY,color:'#94a3b8'});
+  add.push({...base(),type:'tag',vol:true,x:ax1,y:y0+baseY+30,text:'Volume',color:'#64748b'});};
+
+ if(['Uptrend','Downtrend','Uptrend+MSS','Downtrend+MSS'].includes(name)){dx=58;
+  const mss=name.includes('+MSS');
+  const dir=name.startsWith('Uptrend')?1:-1,up=dir>0,col=up?'#2563eb':'#dc2626',good=up?'#059669':'#dc2626';
+  /* Real market jaisa (Rayyan pic 2): bari impulse candles, pullback me do chhoti
+     bearish candles HL banati hain, phir impulse BOS karke naya HH. Teen mukammal
+     legs, har swing par label — HH, HL, HH, HL, HH. Downtrend is ka exact mirror
+     hai: LL, LH, LL, LH, LL. Wicks chhoti, spacing saaf (dx 58, width 40-46).
+     Sirf Uptrend/Downtrend = bas trend (HH/HL, BOS, trendline), MSS bilkul nahi.
+     Uptrend+MSS/Downtrend+MSS me aakhir me REAL MSS reversal example bhi hai
+     (Rayyan ka rule): level 2 = aakhri
+     CONFIRM HL (i8 low 88 — retracement ke baad i9/i10 ne HH -8 break close
+     kiya, tab ye HL confirm hua). Pehli bari candle (i11) level 2 ke NEECHE
+     close kare to sirf WATCH — MSS nahi hua. Dusari candle (i12) bhi level 2
+     ke neeche close kare
+     tab MSS confirm. Downtrend mirror: do close level 2 (aakhri LH) ke UPAR. */
+  const full=[[205,135,126,214,45],[135,82,72,143,45],[82,38,28,90,45],
+   [38,74,32,82,40],[74,104,68,112,40],
+   [104,52,44,112,46],[52,2,-8,60,46],
+   [2,44,-4,52,40],[44,80,38,88,40],
+   [80,22,14,88,46],[22,-44,-54,30,46],
+   [-44,98,-52,106,46],
+   [98,148,90,156,42]];
+  const data=mss?full:full.slice(0,11);
+  /* Volume: impulse zyada, pullback kam; MSS wali do close par zyada */
+  const vols=[42,48,54,22,18,50,58,24,20,56,64,60,52].slice(0,data.length);
+  /* BOS dashed levels = pehla HH (28) aur doosra HH (-8); break candles paar close */
+  line(X(2),dir*28,X(6)+26,dir*28,col,[7,5]);
+  line(X(6),dir*-8,X(10)+26,dir*-8,col,[7,5]);
+  /* Level 2 dashed = aakhri HL low 88 (mirror: aakhri LH) — sirf +MSS template
+     me. MSS isi ke paar do close se confirm hota hai. */
+  if(mss)line(X(8),dir*88,X(12)+34,dir*88,'#7c3aed',[7,5]);
+  /* Trendline dono HL swing lows (i4 low 112, i8 low 88) ko touch karti hai,
+     projection HH tak — slope -6 units/candle, impulse bodies ke neeche rehti hai */
+  line(X(2)-10,dir*125,X(10)+40,dir*72,col);
+  candles(mirror(data,dir));
+  volBars(mirror(data,dir),vols,up?(mss?292:282):(mss?350:340));
+  tag(mss?(up?'UPTREND + MSS':'DOWNTREND + MSS'):(up?'UPTREND — HH + HL':'DOWNTREND — LH + LL'),
+   x0-34,up?-104:252,good);
+  /* Har swing label: HH teeno impulse highs par, HL dono pullback lows par */
+  [[2,28],[6,-8],[10,-54]].forEach(([i,y])=>tagSide(up?'HH':'LL',X(i)-15,dir*y,flip('above',dir),good));
+  [[4,112],[8,88]].forEach(([i,y])=>tagSide(up?'HL':'LH',X(i)-15,dir*y,flip('below',dir),good));
+  tagSide('BOS',X(5)-30,dir*28,flip('above',dir),col);
+  tagSide('BOS',X(9)-30,dir*-8,flip('above',dir),col);
+  /* --- Real MSS hissa: sirf Uptrend+MSS / Downtrend+MSS me --- */
+  if(mss){
+   tag('Level 2 \u2713',X(12)+40,dir*88-12,'#7c3aed'); /* confirm HL/LH, tafseel guide me */
+   tag(up?'1st close 2 ke neeche — sirf watch, MSS nahi':'1st close 2 ke upar — sirf watch, MSS nahi',
+    X(9)-60,dir*182,'#d97706');
+   arrow(X(11)-20,dir*158,X(11),dir*110,'#d97706');
+   tag('MSS confirm',X(12)-20,dir*54,'#7c3aed');
+   tag(up?'2nd close bhi 2 ke neeche = MSS':'2nd close bhi 2 ke upar = MSS',
+    X(11)-66,dir*220,'#7c3aed');
+   arrow(X(12)-10,dir*204,X(12)-2,dir*164,'#7c3aed');
+  }
+ }
+ else if(name==='Range'){
+  /* Supply se rejection, demand se bounce, equal highs/lows par liquidity dono taraf */
+  const data=[[62,18,8,70,34],[18,-38,-48,24,36],[-38,-72,-94,-30,34],[-72,-28,-94,-20,36],
+   [-28,24,-34,32,32],[24,68,16,94,34],[68,22,14,94,36],[22,-30,-38,28,32],
+   [-30,-70,-94,-22,34],[-70,-24,-88,-16,36],[-24,30,-30,38,32],[30,66,22,94,34],
+   [66,18,10,94,36],[18,-34,-44,26,34]];
+  zone(x0-68,-118,X(13)+44,-88,'Supply','#ef4444');
+  zone(x0-68,88,X(13)+44,118,'Demand','#10b981');
+  line(x0-68,0,X(13)+44,0,'#94a3b8',[4,6]);                 /* midline */
+  line(X(2)-30,-94,X(8)+30,-94,'#06b6d4',[8,6]);            /* equal highs pool */
+  line(X(5)-30,94,X(12)+30,94,'#06b6d4',[8,6]);             /* equal lows pool */
+  candles(data);
+  volBars(data,[38,44,52,36,24,50,42,26,52,38,24,50,44,34],252);
+  tag('Equal highs 💧',x0-68,-108,'#0891b2');
+  tag('Equal lows 💧',x0-68,140,'#0891b2');
+  tagSide('Reject',X(3)-24,-94,'above','#dc2626');
+  tagSide('Bounce',X(6)-34,94,'below','#059669');
+  tag('Mid',X(13)+50,6,'#64748b');
+  tag('RANGE — kinare se trade, beech me nahi',x0+90,182,'#d97706');
+ }
+ else if(name==='Sweep Reversal'){dx=42;
+  /* SAHI tartib (Rayyan ki correction): pehle 1-2-3 CONFIRM banta hai —
+     impulse, retracement (HL 80), phir high 32 break close (i4) tab HL confirm.
+     Phir doosri leg: HH -34, retracement HL 18 (i7), high -34 break close (i8)
+     tab Level 2 = 18 CONFIRM hota hai. Us ke BAAD equal highs pool -78 banta
+     hai, sweep wick upar close wapas neeche — sweep se Level 2 nahi badalta,
+     aur sweep ke qareeb wala pullback (i10/i12) Level 2 NAHI hai kyunke us ke
+     baad koi high break close nahi hua. Phir price confirm Level 2 (18) ke
+     neeche pehli close (i15) = sirf watch, dusari close (i16) = MSS confirm.
+     Entry MSS ke baad retest (i17, high 20 Level 2 ke qareeb, close 28 wapas
+     neeche) par hai. */
+  const data=[[110,76,68,118,32],[76,40,32,84,32],[40,62,34,70,30],[62,72,56,80,30],
+   [72,18,10,78,34],[18,-26,-34,24,34],[-26,-2,-32,6,30],[-2,10,-8,18,30],
+   [10,-38,-46,16,34],[-38,-70,-78,-30,34],[-70,-46,-76,-38,30],[-46,-72,-78,-40,32],
+   [-72,-50,-76,-42,28],[-50,-64,-112,-42,34],[-64,-6,-70,2,34],[-6,34,-12,42,34],
+   [34,72,26,80,34],[72,28,20,78,32],[28,88,22,96,34]];
+  zone(X(17)-12,14,X(18)+24,44,'','#8b5cf6');               /* MSS ke baad retest area */
+  line(X(1),32,X(4)+24,32,'#2563eb',[7,5]);                 /* pehla high, i4 break close */
+  line(X(5),-34,X(8)+24,-34,'#2563eb',[7,5]);               /* doosra high, i8 break close = Level 2 confirm */
+  line(X(9)-24,-78,X(13)+24,-78,'#06b6d4',[8,6]);           /* equal highs liquidity pool */
+  line(X(7),18,X(18)+30,18,'#7c3aed',[7,5]);                /* confirm Level 2 (HL 18) */
+  candles(data);
+  volBars(data,[36,42,20,18,48,54,22,20,50,56,24,48,22,64,46,48,54,24,50],262);
+  add.push({...base(),type:'trade',x1:X(17)-16,x2:X(18)+70,entry:y0+30,sl:y0+0,tp:y0+112,color:'#2563eb'});
+  tagSide('HL',X(3)-15,80,'below','#059669');
+  tagSide('BOS',X(3)+8,32,'above','#2563eb');
+  tag('Level 2 confirm HL',X(7)-70,52,'#7c3aed');
+  tag('retracement + high break = confirm',X(7)-70,84,'#7c3aed');
+  tagSide('BOS',X(8)-64,-34,'above','#2563eb');
+  tag('Equal highs — liquidity pool',x0-40,-96,'#0891b2');
+  tag('SWEEP — wick upar, close wapas neeche',X(9)-20,-128,'#0891b2');
+  tag('1st close Level 2 neeche — watch',X(13)-20,150,'#d97706');
+  arrow(X(14)+20,132,X(15)-4,48,'#d97706');
+  tag('MSS confirm — 2nd close bhi neeche',X(13)-20,186,'#7c3aed');
+  arrow(X(16)+90,164,X(16)+8,86,'#7c3aed');
+  tag('Retest — entry',X(17)-30,-24,'#7c3aed');
+  tag('SWEEP REVERSAL',x0-36,152,'#0891b2');
+ }
+ else if(name==='Accumulation'||name==='Distribution'){dx=44;
+  const dir=name==='Accumulation'?1:-1,acc=dir>0,col=acc?'#059669':'#dc2626';
+  /* Wyckoff sahi tartib (Accumulation, y neeche barhta hai):
+     Downtrend (i0-i2) -> PS (i3, girawat sust, lambi neeche wick = pehli buying)
+     -> SC (i4, sab se bari bear climax candle, low = support 80, close andar)
+     -> AR (i5, bari bull bounce, high = resistance -40)
+     -> Phase B range (i6-i13 chhoti candles R/S ke andar; ST i8 support ke
+        qareeb retest, chhoti body = kam volume, support tootta nahi)
+     -> Spring (i14, wick support ke neeche 104, close wapas andar 30)
+     -> Test (i15, higher low 68, chhoti body = kam volume par supply khatam)
+     -> SOS (i16, bari bull, close resistance ke paar -62)
+     -> LPS (i17, pullback ka low -42 resistance ke qareeb upar hold, close -48)
+     -> Markup (i18-i19 uptrend).
+     Distribution exact mirror hai: Uptrend -> PSY -> BC (high = resistance)
+     -> AR (low = support) -> Phase B (ST resistance ke qareeb) -> UTAD
+     (wick resistance ke upar, close andar) -> Test (lower high) -> SOW
+     (close support ke neeche) -> LPSY (high support ke qareeb neeche reject)
+     -> Markdown. Range box SC/BC se Test tak hai; SOS/SOW box ke bahar
+     nikalta hai. R hamesha upar wali line, S hamesha neeche wali — mirror
+     me bhi (purani galti: distribution me R/S ultay thay). */
+  const bx=x0-52,BX=i=>bx+i*dx;
+  const data=[[-176,-132,-184,-124,30],[-132,-94,-140,-86,30],[-94,-108,-116,-88,26],
+   [-108,-72,-114,-40,30],[-72,42,-80,80,34],[42,-26,-40,50,32],[-26,8,-32,16,28],
+   [8,40,2,58,28],[40,56,34,74,26],[56,28,20,64,28],[28,-2,-30,36,28],
+   [-2,30,-10,40,28],[30,10,2,38,26],[10,42,4,54,28],[42,30,24,104,30],
+   [30,44,24,68,26],[44,-62,-72,52,34],[-62,-48,-68,-42,26],[-48,-96,-104,-40,32],
+   [-96,-130,-138,-88,30]];
+  const topY=acc?-40:-80,botY=acc?80:40;    /* R = topY, S = botY, dono templates me */
+  const zx1=BX(4)-28,zx2=BX(15)+24;
+  zone(zx1,topY,zx2,botY,'',acc?'#06b6d4':'#f59e0b');
+  /* Breakout wali line LPS/LPSY retest tak lambi, doosri sirf box tak.
+     Lines R/S labels ke right kinare se shuru hoti hain. */
+  line(zx1-40,topY,acc?BX(17)+26:zx2,topY,'#94a3b8',[7,5]);
+  line(zx1-40,botY,acc?zx2:BX(17)+26,botY,'#94a3b8',[7,5]);
+  mirror(data,dir).forEach((v,i)=>candle(i,...v));
+  /* candle() X(i) use karta hai, is liye candles ko bx par shift karo */
+  add.forEach(it=>{if(it.type==='candle')it.x+=bx-x0});
+  /* Volume: SC/BC climax sab se zyada, Phase B kam, Spring/UTAD + Test kam,
+     SOS/SOW barhta hua, LPS/LPSY kam, Markup/Markdown zyada */
+  volBars(mirror(data,dir),[40,44,28,34,66,52,24,20,24,22,26,20,18,22,28,14,56,22,48,54],acc?222:252,bx-x0);
+  tag('R',zx1-72,topY+2,'#64748b');
+  tag('S',zx1-72,botY+2,'#64748b');
+  /* Labels accumulation-space point par likhe hain; dir/flip mirror sambhalta
+     hai. Har label candle body se bahar hai (geometry test se verify). */
+  const lab=(t,x,pointY,side,c)=>tagSide(t,x,dir*pointY,flip(side,dir),c||col);
+  lab(acc?'Downtrend':'Uptrend',bx-6,-184,'above');
+  lab(acc?'PS':'PSY',BX(3)-14,-40,'below');
+  lab(acc?'SC':'BC',BX(4)-14,80,'below');
+  lab('AR',BX(5)-2,-40,'above');
+  lab('ST',BX(8)-14,74,'below');
+  lab((acc?'Accumulation':'Distribution')+' (Phase B)',BX(10)-105,-40,'above');
+  arrow(BX(9)+22,dir*-46,BX(9)+22,dir*-34,col);   /* Phase B title se range box tak */
+  lab(acc?'Spring':'UTAD',BX(14)-31,104,'below');
+  lab('Test',BX(15)-21,68,'below');
+  lab(acc?'SOS':'SOW',BX(16)-19,-72,'above');
+  lab(acc?'LPS':'LPSY',BX(17)-19,-42,'below');
+  lab(acc?'Markup':'Markdown',BX(19)-31,-138,'above');
+ }
  items.push(...add);selectedIds.clear();lastSelSig='';setTool('select');save();schedule();
  hint.textContent=name+' template lag gaya. Ab apne hisaab se drag karke badlo.';}
 
+
+/* ---------- 🩺 Self Test — templates geometry + system check ----------
+   Board ka maujooda haal save karke har template chalata hai, phir wapas
+   waisa hi kar deta hai. Koi cheez kharab nahi hoti. */
+function runSelfTest(){
+ const checks=[];const ok=(name,cond,detail)=>checks.push({name,pass:!!cond,detail:detail||''});
+ const savedItems=items,savedUndo=undoStack.slice(),savedRedo=redoStack.slice(),
+  savedSel=new Set(selectedIds),savedTool=tool,savedWaveNext=waveNext,savedSeries=curWaveSeries;
+ try{
+  const names=['Uptrend','Downtrend','Uptrend+MSS','Downtrend+MSS','Range','Sweep Reversal','Accumulation','Distribution'];
+  names.forEach(name=>{
+   items=[];page().items=items;template(name);
+   const candles=items.filter(i=>i.type==='candle'),vols=items.filter(i=>i.type==='volbar'),
+    texts=items.filter(i=>i.type==='tag'||i.type==='text').map(i=>i.text||'');
+   ok(name+': candles',candles.length>=10,candles.length+' candles');
+   ok(name+': volume har candle ke neeche',vols.length===candles.length,vols.length+' volbars');
+   if(name==='Uptrend'||name==='Downtrend')
+    ok(name+': MSS nahi (jitna naam sirf utna)',!texts.some(t=>t.includes('MSS')));
+   if(name.includes('+MSS')||name==='Sweep Reversal')
+    ok(name+': MSS confirm label',texts.some(t=>t.includes('MSS confirm')));
+   if(name==='Uptrend')ok('Uptrend: 3 HH + 2 HL',
+    texts.filter(t=>t==='HH').length===3&&texts.filter(t=>t==='HL').length===2);
+   if(name==='Downtrend')ok('Downtrend: 3 LL + 2 LH',
+    texts.filter(t=>t==='LL').length===3&&texts.filter(t=>t==='LH').length===2);
+   if(name==='Range')ok('Range: Supply + Demand zones',
+    items.some(i=>i.type==='zone'&&i.label==='Supply')&&items.some(i=>i.type==='zone'&&i.label==='Demand'));
+   if(name==='Accumulation')ok('Accumulation: SC + Spring + SOS',
+    ['SC','Spring','SOS'].every(t=>texts.includes(t)));
+   if(name==='Distribution')ok('Distribution: BC + UTAD + SOW',
+    ['BC','UTAD','SOW'].every(t=>texts.includes(t)));
+   /* Geometry: har candle ki high body se upar, low body se neeche */
+   ok(name+': candle geometry sahi',candles.every(cn=>{const m=candleM(cn);
+    return m.highY<=m.bodyTop&&m.lowY>=m.bodyBottom&&m.bodyBottom>m.bodyTop}));
+  });
+  /* Fib hisaab: trend A=300 B=100 C=180, level 1 = -20, 1.618 = -143.6 */
+  const fibIt={type:'fib',kind:'trend',x1:0,y1:300,x2:10,y2:100,x3:20,y3:180};
+  ok('Trend Fib hisaab',Math.abs(fibLevelY(fibIt,1)-(-20))<.001&&
+   Math.abs(fibLevelY(fibIt,1.618)-(-143.6))<.01);
+  ok('XSS escape',escHtml('<img src=x onerror=1>')==='&lt;img src=x onerror=1&gt;');
+  ok('Debounce maujood',typeof debounce==='function'&&typeof debouncedSave==='function');
+  /* Lazy render: screen se bohat door wali cheez visible nahi */
+  viewRect={x1:-panX/scale,y1:-panY/scale,x2:(innerWidth-panX)/scale,y2:(innerHeight-panY)/scale};
+  const far={id:'selftest_far',type:'candle',x:viewRect.x2+100000,bodyTop:0,bodyBottom:10,highY:-5,lowY:15,width:30};
+  ok('Lazy render (door wali skip)',isVisible(far)===false);
+  /* Backup slots parhe ja sakte hain (jo maujood hon) */
+  let slotsOk=true,slotsFound=0;
+  [KEY+'_slot1',KEY+'_slot2'].forEach(k=>{const raw=localStorage.getItem(k);
+   if(raw){slotsFound++;try{JSON.parse(raw)}catch(e){slotsOk=false}}});
+  ok('Backup slots sahi',slotsOk,slotsFound+' slot maujood');
+  ok('CSP meta maujood',!!document.querySelector('meta[http-equiv="Content-Security-Policy"]'));
+ }catch(e){
+  ok('Self test chala',false,String(e&&e.message||e));
+  logEvent('error','self_test_crash',String(e&&e.message||e));
+ }finally{
+  items=savedItems;page().items=items;undoStack=savedUndo;redoStack=savedRedo;
+  selectedIds=savedSel;lastSelSig='';setTool(savedTool);
+  waveNext=savedWaveNext;curWaveSeries=savedSeries;save();schedule();
+ }
+ const passed=checks.filter(c=>c.pass).length,failed=checks.filter(c=>!c.pass);
+ logEvent(failed.length?'warn':'info','self_test',passed+'/'+checks.length+' PASS'+
+  (failed.length?' — FAIL: '+failed.map(c=>c.name).join('; '):''));
+ hint.textContent='🩺 Self Test: '+passed+'/'+checks.length+' PASS'+
+  (failed.length?' — '+failed.length+' FAIL, Log panel dekho':' ✔ sab sahi hai');
+ showLogPanel();
+ return{passed,total:checks.length,failed:failed.map(c=>c.name)}}
+
 /* ---------- Export / import ---------- */
 function download(name,href){const a=document.createElement('a');a.download=name;a.href=href;a.click()}
+function downloadBlob(name,blob){const url=URL.createObjectURL(blob);
+ const a=document.createElement('a');a.download=name;a.href=url;a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),4000)}
+/* RELIABLE: export timeout — 8 second me na ho to saaf error, latka nahi rehta */
+function canvasToBlobTimeout(cv,type,quality,ms=8000){
+ return new Promise((resolve,reject)=>{
+  const timer=setTimeout(()=>reject(new Error('export timeout '+ms+'ms')),ms);
+  try{cv.toBlob(b=>{clearTimeout(timer);
+    if(b)resolve(b);else reject(new Error('export khaali aya'))},type,quality)}
+  catch(e){clearTimeout(timer);reject(e)}})}
 function renderClean(){exporting=true;draw(performance.now());exporting=false}
-function exportPNG(){renderClean();
+async function exportImage(format){
+ renderClean();
  const t=document.createElement('canvas');t.width=canvas.width;t.height=canvas.height;
  const tc=t.getContext('2d');tc.fillStyle=dark?'#0f172a':'#fff';tc.fillRect(0,0,t.width,t.height);tc.drawImage(canvas,0,0);
- download('trading-whiteboard-'+page().name.replace(/[^\w-]+/g,'_')+'.png',t.toDataURL('image/png'));schedule()}
-function exportCrop(r){const x=Math.min(r.x1,r.x2),y=Math.min(r.y1,r.y2);
+ const base='trading-whiteboard-'+page().name.replace(/[^\w-]+/g,'_');
+ try{
+  if(format==='webp'){
+   const blob=await canvasToBlobTimeout(t,'image/webp',0.9);
+   if(blob.type!=='image/webp')throw new Error('browser WebP export support nahi karta');
+   downloadBlob(base+'.webp',blob);
+   hint.textContent='🖼 WebP download ho gayi ✔ ('+Math.max(1,Math.round(blob.size/1024))+' KB)';
+   logEvent('info','export_webp',blob.size+' bytes');
+  }else{
+   const blob=await canvasToBlobTimeout(t,'image/png');
+   downloadBlob(base+'.png',blob);
+   logEvent('info','export_png',blob.size+' bytes');
+  }
+ }catch(e){
+  logEvent('error','export_fail',String(e&&e.message||e));
+  hint.textContent='⚠ Export nahi hua: '+String(e&&e.message||e)+' — PNG try karo.';
+  if(format==='webp')exportImage('png');
+ }
+ schedule()}
+function exportPNG(){exportImage('png')}
+function exportWebP(){exportImage('webp')}
+async function exportCrop(r){const x=Math.min(r.x1,r.x2),y=Math.min(r.y1,r.y2);
  const w=Math.abs(r.x2-r.x1),h=Math.abs(r.y2-r.y1);
  if(w<12||h<12){hint.textContent='✂ Crop bohat chhota tha — dobara drag karo.';schedule();return}
  renderClean();
@@ -1108,12 +1513,33 @@ function exportCrop(r){const x=Math.min(r.x1,r.x2),y=Math.min(r.y1,r.y2);
  const t=document.createElement('canvas');t.width=Math.round(w*dpr);t.height=Math.round(h*dpr);
  const tc=t.getContext('2d');tc.fillStyle=dark?'#0f172a':'#fff';tc.fillRect(0,0,t.width,t.height);
  tc.drawImage(canvas,x*dpr,y*dpr,w*dpr,h*dpr,0,0,t.width,t.height);
- download('whiteboard-crop.png',t.toDataURL('image/png'));
- hint.textContent='✂ Crop screenshot download ho gayi ✔';setTool('select');schedule()}
-function exportJSON(){syncPage();download('trading-whiteboard.json','data:application/json;charset=utf-8,'+
- encodeURIComponent(JSON.stringify({app:'TradingWhiteboardPro',version:5,
+ try{const blob=await canvasToBlobTimeout(t,'image/png');
+  downloadBlob('whiteboard-crop.png',blob);
+  hint.textContent='✂ Crop screenshot download ho gayi ✔';logEvent('info','export_crop',blob.size+' bytes')}
+ catch(e){logEvent('error','crop_fail',String(e&&e.message||e));
+  hint.textContent='⚠ Crop export nahi hua: '+String(e&&e.message||e)}
+ setTool('select');schedule()}
+function exportJSON(){syncPage();
+ const blob=new Blob([JSON.stringify({app:'TradingWhiteboardPro',version:5,
   pages:pages.map(p=>({name:p.name,items:(p.items||[]).map(ser),panX:p.panX||0,panY:p.panY||0,scale:p.scale||1})),
-  pageIdx,fibDefaults,fibDefaultOpts},null,2)))}
+  pageIdx,fibDefaults,fibDefaultOpts},null,2)],{type:'application/json'});
+ downloadBlob('trading-whiteboard.json',blob);logEvent('info','export_json',blob.size+' bytes')}
+/* FAST: image import par compress — max 1600px, WebP (na mile to JPEG).
+   Bari photo board aur autosave dono ko sust karti hai, is liye chhoti karke rakho. */
+async function compressImageFile(f){
+ const url=URL.createObjectURL(f);
+ try{
+  const img=new Image();
+  await new Promise((res,rej)=>{img.onload=res;img.onerror=()=>rej(new Error('image parhi nahi gayi'));img.src=url});
+  const maxSide=1600,scaleDown=Math.min(1,maxSide/Math.max(img.width,img.height));
+  const w=Math.max(1,Math.round(img.width*scaleDown)),h=Math.max(1,Math.round(img.height*scaleDown));
+  const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+  cv.getContext('2d').drawImage(img,0,0,w,h);
+  let src=cv.toDataURL('image/webp',0.82);
+  if(!src.startsWith('data:image/webp'))src=cv.toDataURL('image/jpeg',0.85);
+  logEvent('info','image_compress',img.width+'x'+img.height+' -> '+w+'x'+h+', file '+Math.round(f.size/1024)+'KB -> data '+Math.round(src.length*3/4/1024)+'KB');
+  return{src,imgW:img.width,imgH:img.height};
+ }finally{URL.revokeObjectURL(url)}}
 $('fileInput').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
  if(f.name.endsWith('.json')){f.text().then(txt=>{try{const r=JSON.parse(txt);syncPage();
    if(r.pages&&r.pages.length){
@@ -1127,10 +1553,15 @@ $('fileInput').addEventListener('change',e=>{const f=e.target.files[0];e.target.
    if(r.fibDefaultOpts)fibDefaultOpts={retr:{...fibDefaultOpts.retr,...r.fibDefaultOpts.retr},trend:{...fibDefaultOpts.trend,...r.fibDefaultOpts.trend}};
    loadPage();fibPanelKey='';save();hint.textContent='Board load ho gaya ✔ ('+pages.length+' page)'}
   catch(err){alert('JSON file theek nahi hai')}});return}
- const rd=new FileReader();rd.onload=ev=>{const img=new Image();img.onload=()=>{pushUndo();
-  const c=s2w(innerWidth/2,innerHeight/2),w=Math.min(380,img.width),h=w/img.width*img.height;
-  const el={id:uid(),type:'image',img,_src:ev.target.result,x:c.x-w/2,y:c.y-h/2,w,h,opacity:opacityVal};
-  items.push(el);selectedIds=new Set([el.id]);lastSelSig='';setTool('select');save();schedule()};img.src=ev.target.result};rd.readAsDataURL(f)});
+ compressImageFile(f).then(({src,imgW,imgH})=>{
+  const img=new Image();img.onload=()=>{pushUndo();
+   const c=s2w(innerWidth/2,innerHeight/2),w=Math.min(380,imgW),h=w/imgW*imgH;
+   const el={id:uid(),type:'image',img,_src:src,x:c.x-w/2,y:c.y-h/2,w,h,opacity:opacityVal};
+   items.push(el);selectedIds=new Set([el.id]);lastSelSig='';setTool('select');save();schedule();
+   hint.textContent='🖼 Image lag gayi (compress karke rakhi hai taake board sust na ho) ✔'};
+  img.src=src;
+ }).catch(err=>{logEvent('error','image_import_fail',String(err&&err.message||err));
+  hint.textContent='⚠ Image nahi lagi: '+String(err&&err.message||err)});});
 
 /* ---------- Keyboard ---------- */
 addEventListener('keydown',e=>{
@@ -1153,7 +1584,7 @@ addEventListener('keydown',e=>{
  if(mod&&k==='s'){e.preventDefault();exportPNG();return}
  if(mod&&k==='c'){e.preventDefault();copySel();return}
  if(mod&&k==='v'){e.preventDefault();pasteSel();return}
- if(mod&&k==='a'){e.preventDefault();selectedIds=new Set(items.map(i=>i.id));lastSelSig='';schedule();return}
+ if(mod&&k==='a'){e.preventDefault();selectedIds=new Set(items.filter(i=>!(i.vol&&!volumeOn)).map(i=>i.id));lastSelSig='';schedule();return}
  if(mod&&k==='l'){e.preventDefault();toggleLock();return}
  if(e.code==='BracketRight'){e.shiftKey?layerSel(1,true):layerSel(1);return}
  if(e.code==='BracketLeft'){e.shiftKey?layerSel(-1,true):layerSel(-1);return}
@@ -1178,12 +1609,21 @@ document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('click',e=>{
 load();
 document.body.classList.toggle('dark',dark);darkBtn.textContent=dark?'☀️ Light':'🌙 Dark';
 gridBtn.textContent=gridOn?'▦ Grid ON':'▦ Grid OFF';
+volumeBtn.textContent=volumeOn?'📊 Volume ON':'📊 Volume OFF';volumeBtn.classList.toggle('active',volumeOn);
 snapBtn.textContent=snapOn?'🧲 Snap ON':'🧲 Snap OFF';snapBtn.classList.toggle('active',snapOn);
 thickCtl.inp.value=thickness;thickCtl.out.textContent=thickCtl.fmt(thickness);
 opCtl.inp.value=opacityVal*100;opCtl.out.textContent=opCtl.fmt(opacityVal*100);
 pipInp.value=pipUnits;priceInp.value=refPrice;
 document.body.classList.toggle('compact',compact);compactBtn.textContent=compact?'▦ Normal':'▦ Compact';compactBtn.classList.toggle('active',compact);
 renderColors();buildAlignBar();loadPage();renderRecent();
+$('emptyTemplate').onclick=()=>template('Uptrend');
+$('emptyGuide').onclick=()=>$('guide').style.display='flex';
+$('logClose').onclick=()=>$('logOverlay').style.display='none';
+$('logClear').onclick=()=>{LOG.length=0;renderLog()};
+$('logSelfTest').onclick=()=>runSelfTest();
+logEvent('info','board_start',pages.length+' page, '+items.length+' cheezen current page par');
 setTool('select');resize();
+requestAnimationFrame(()=>setTimeout(()=>{const sk=$('skeleton');
+ if(sk){sk.classList.add('done');setTimeout(()=>sk.remove(),420)}},260));
 try{if(!localStorage.getItem(KEY+'_seen')&&!localStorage.getItem(OLDKEY+'_seen'))$('guide').style.display='flex'}catch(e){}
 </script></body></html>
