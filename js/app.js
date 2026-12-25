@@ -91,8 +91,59 @@ const opCtl=makeSlider('Opacity',10,100,1,100,v=>Math.round(v)+'%',(v,pre)=>{
 addDiv(bar2);
 const snapBtn=addBtn(bar2,'🧲 Snap ON',()=>setSnap(!snapOn),'Shift+G — grid/level par magnet');
 
-const tplSel=document.createElement('select');tplSel.innerHTML='<option value="">📐 Template chuno…</option>'+TEMPLATE_NAMES.map(t=>`<option>${t}</option>`).join('');
-tplSel.onchange=()=>{if(tplSel.value)template(tplSel.value);tplSel.value=''};bar2.appendChild(tplSel);
+/* Template menu: button dabane par list khulti hai, har template par
+   hover (desktop) ya click/tap (mobile) karne se SIDE me submenu khulta
+   hai — Ex 1, Ex 2, ... (minimum 2, max 5). Ex par click = template lag gaya. */
+const tplBtn=document.createElement('button');tplBtn.className='btn';tplBtn.id='tplBtn';
+tplBtn.textContent='📐 Template chuno… ▾';
+tplBtn.title='Template chuno — hover/click par side me Ex 1, Ex 2 examples khulenge';
+bar2.appendChild(tplBtn);
+const tplMenu=document.createElement('div');tplMenu.id='tplMenu';tplMenu.className='ui';
+tplMenu.setAttribute('role','menu');
+TEMPLATE_NAMES.forEach(name=>{
+ const row=document.createElement('div');row.className='tplRow';row.dataset.name=name;
+ const main=document.createElement('button');main.className='tplMain';main.type='button';
+ main.innerHTML='<span>'+escHtml(name)+'</span><span class="tplArrow">▸</span>';
+ const sub=document.createElement('div');sub.className='tplSub';
+ TEMPLATE_EXAMPLES[name].forEach((lab,i)=>{
+  const b=document.createElement('button');b.className='tplEx';b.type='button';
+  b.innerHTML='<b>Ex '+(i+1)+'</b><span>'+escHtml(lab)+'</span>';
+  b.onclick=e=>{e.stopPropagation();closeTplMenu();template(name,i+1)};
+  sub.appendChild(b)});
+ row.append(main,sub);
+ /* Desktop hover: side submenu khud khule. Mobile click/tap: wahi row
+    click karne par side submenu khule (doosra click band). */
+ row.addEventListener('mouseenter',()=>openTplSub(row));
+ main.onclick=e=>{e.stopPropagation();
+  if(row.classList.contains('open'))row.classList.remove('open');
+  else openTplSub(row)};
+ tplMenu.appendChild(row)});
+document.body.appendChild(tplMenu);
+function openTplSub(row){tplMenu.querySelectorAll('.tplRow.open')
+  .forEach(r=>{if(r!==row)r.classList.remove('open')});
+ row.classList.add('open');
+ /* Submenu fixed hai (menu scroll ke andar side wala kat na jaye):
+    row ke side me khulta hai, jagah na ho to left taraf. */
+ const r=row.getBoundingClientRect(),sub=row.querySelector('.tplSub'),
+  w=Math.min(205,innerWidth*.56);
+ sub.style.left=(r.right+6+w<=innerWidth?r.right+6:Math.max(6,r.left-w-6))+'px';
+ sub.style.top=Math.max(6,Math.min(r.top-6,innerHeight-sub.offsetHeight-8))+'px'}
+function closeTplMenu(){tplMenu.classList.remove('show');
+ tplMenu.querySelectorAll('.tplRow.open').forEach(r=>r.classList.remove('open'))}
+function openTplMenu(){const r=tplBtn.getBoundingClientRect();
+ tplMenu.style.left=Math.max(6,Math.min(r.left,innerWidth-286))+'px';
+ tplMenu.style.top=(r.bottom+6)+'px';
+ tplMenu.style.maxHeight=Math.max(220,innerHeight-r.bottom-18)+'px';
+ tplMenu.classList.add('show')}
+tplBtn.onclick=e=>{e.stopPropagation();
+ tplMenu.classList.contains('show')?closeTplMenu():openTplMenu()};
+document.addEventListener('pointerdown',e=>{
+ if(tplMenu.classList.contains('show')&&!tplMenu.contains(e.target)&&e.target!==tplBtn)
+  closeTplMenu()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeTplMenu()});
+addEventListener('resize',()=>{if(tplMenu.classList.contains('show'))openTplMenu()});
+tplMenu.addEventListener('scroll',()=>{const open=tplMenu.querySelector('.tplRow.open');
+ if(open)openTplSub(open)});
 addBtn(bar2,'⧉ Duplicate',duplicate,'Ctrl+D');addBtn(bar2,'↶ Undo',undo,'Ctrl+Z');addBtn(bar2,'↷ Redo',redo,'Ctrl+Y');
 addBtn(bar2,'🗑 Delete',delSel,'Del');addBtn(bar2,'🧹 Clear',()=>{if(items.length&&confirm('Is page ka board saaf kar dein? (locked bhi jayengi)')){pushUndo();items=[];page().items=items;selectedIds.clear();save();schedule()}});
 addBtn(bar2,'🖼 Image',()=>{$('fileInput').accept='image/*';$('fileInput').click()});
@@ -158,7 +209,8 @@ document.addEventListener('fullscreenchange',()=>{
 
 /* ---------- Search palette (Ctrl+K) ---------- */
 const ACTIONS=[
- ...TEMPLATE_NAMES.map(n=>['📐 Template: '+n,()=>template(n)]),
+ ...TEMPLATE_NAMES.flatMap(n=>TEMPLATE_EXAMPLES[n].map((lab,i)=>
+  ['📐 Template: '+n+' Ex '+(i+1)+' '+lab,()=>template(n,i+1)])),
  ['▶ Presentation mode',togglePresent],['💾 PNG save',exportPNG],['🖼 WebP save',exportWebP],
  ['🩺 Self Test',runSelfTest],['📜 Error Log',showLogPanel],['✂ Crop screenshot',()=>setTool('crop')],
  ['⬇ JSON save',exportJSON],['🖼 Image lagao',()=>{$('fileInput').accept='image/*';$('fileInput').click()}],
@@ -845,9 +897,9 @@ renderColors();buildAlignBar();loadPage();renderRecent();
    items khaali hon tabhi show hoti hai. */
 $('emptyOpen').onclick=()=>{$('fileInput').accept='.json';$('fileInput').click()};
 $('emptyHelp').onclick=()=>$('help').style.display='flex';
-$('emptyTemplate').onclick=()=>{tplSel.scrollIntoView({block:'nearest'});
- tplSel.classList.remove('tplPulse');void tplSel.offsetWidth;tplSel.classList.add('tplPulse');
- tplSel.focus();try{if(tplSel.showPicker)tplSel.showPicker()}catch(e){}};
+$('emptyTemplate').onclick=()=>{tplBtn.scrollIntoView({block:'nearest'});
+ tplBtn.classList.remove('tplPulse');void tplBtn.offsetWidth;tplBtn.classList.add('tplPulse');
+ tplBtn.focus();openTplMenu()};
 $('emptyGuide').onclick=()=>$('guide').style.display='flex';
 $('logClose').onclick=()=>$('logOverlay').style.display='none';
 $('logClear').onclick=()=>{LOG.length=0;renderLog()};
