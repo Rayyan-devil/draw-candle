@@ -157,3 +157,21 @@ body.present #emptyState{display:none!important}
 /* Structured error log panel */
 #logList{font-family:ui-monospace,Consolas,monospace;font-size:12px;line-height:1.55;background:var(--hover);border:1px solid var(--border);border-radius:12px;padding:12px;max-height:52dvh;overflow:auto;white-space:pre-wrap;word-break:break-word}
 #logList .err{color:#dc2626}#logList .warn{color:#d97706}
+/* Template menu + side examples submenu (Ex 1, Ex 2, ... max 5).
+   Desktop hover par side khulta hai, mobile click/tap par bhi side.
+   Jagah kam ho to .flip se submenu left taraf khulta hai. */
+#tplMenu{position:fixed;z-index:420;display:none;width:280px;max-width:72vw;overflow-y:auto;overflow-x:visible;background:var(--panel);border:1px solid var(--border);border-radius:13px;box-shadow:0 18px 44px rgba(0,0,0,.28);padding:6px;scrollbar-width:thin;touch-action:pan-y}
+#tplMenu.show{display:block;animation:popIn .16s cubic-bezier(.34,1.4,.64,1)}
+.tplRow{position:relative}
+.tplMain{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;border:0;border-radius:8px;padding:9px 11px;font-size:13.5px;font-weight:650;color:var(--text);cursor:pointer}
+.tplRow:hover .tplMain,.tplRow.open .tplMain{background:var(--hover)}
+.tplArrow{color:var(--muted);font-weight:900}
+.tplSub{position:fixed;left:0;top:0;display:none;flex-direction:column;gap:2px;width:205px;max-width:56vw;background:var(--panel);border:1px solid var(--border);border-radius:12px;box-shadow:0 16px 40px rgba(0,0,0,.28);padding:6px;z-index:421}
+.tplRow.open .tplSub{display:flex}
+@media(hover:hover){.tplRow:hover .tplSub{display:flex}}
+.tplEx{display:flex;align-items:center;gap:9px;width:100%;text-align:left;background:transparent;border:0;border-radius:8px;padding:8px 10px;font-size:12.5px;font-weight:620;color:var(--text);cursor:pointer}
+.tplEx b{color:var(--accent);white-space:nowrap}
+.tplEx:hover{background:var(--hover)}
+button.tplPulse{animation:tplPulse 1s ease 2;border-color:var(--accent)}
+body.present #tplMenu{display:none!important}
+@media(max-width:760px){#tplMenu{width:210px}.tplSub{width:168px}.tplMain{font-size:12.5px;padding:8px 9px}.tplEx{font-size:11.5px;padding:7px 8px}}
