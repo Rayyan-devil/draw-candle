@@ -73,15 +73,19 @@ function template(name){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),y0=c.
      bearish candles HL banati hain, phir impulse BOS karke naya HH. Teen mukammal
      legs, har swing par label — HH, HL, HH, HL, HH. Downtrend is ka exact mirror
      hai: LL, LH, LL, LH, LL. Wicks chhoti, spacing saaf (dx 58, width 40-46).
-     Sirf Uptrend/Downtrend = bas trend (HH/HL, BOS, trendline), MSS bilkul nahi.
+     Sirf Uptrend/Downtrend = bas trend (HH/HL, BOS), MSS bilkul nahi.
+     Uptrend+MSS/Downtrend+MSS = sirf MSS hissa: HH/HL (LL/LH), BOS,
+     Level 2, Watch, MSS confirm — trendline ya koi extra cheez NAHI,
+     arrows ki bheed bhi nahi, saari lines horizontal dashed hain.
      Uptrend+MSS/Downtrend+MSS me aakhir me REAL MSS reversal example bhi hai
      (Rayyan ka rule): level 2 = aakhri CONFIRM HL (i8 low 88 — retracement ke
      baad i9/i10 ne HH -8 break close kiya, tab ye HL confirm hua). Pehli bari
      candle (i11) level 2 ke NEECHE close kare to sirf WATCH — MSS nahi hua.
      Dusari candle (i12) bhi level 2 ke neeche close kare tab MSS confirm.
      Downtrend mirror: do close level 2 (aakhri LH) ke UPAR.
-     DETAIL: upar title + HH/HL ki wajah, neeche volume ke baad BOS aur
-     trendline ki wajah, arrow asal candle tak. Labels volume se door hain. */
+     DETAIL: upar title + HH/HL ki wajah, neeche volume ke baad BOS,
+     Level 2, Watch aur MSS confirm ki wajah — bina arrows ke.
+     Labels volume se door hain. */
   const full=[[212,150,142,220,42],[148,104,96,156,38],[106,40,28,114,44],
    [42,66,34,74,34],[64,98,58,112,36],
    [96,58,50,104,40],[56,0,-8,64,46],
@@ -98,8 +102,7 @@ function template(name){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),y0=c.
   /* Level 2 dashed = aakhri HL low 88 (mirror: aakhri LH) — sirf +MSS template
      me, origin HL candle (i8) se shuru. MSS isi ke paar do close se confirm. */
   if(mss)line(X(8),dir*88,X(13)+34,dir*88,'#7c3aed',[7,5]);
-  /* Trendline dono HL swing lows (i4 low 112, i8 low 88) ko touch karti hai,
-     projection HH tak — slope -6 units/candle, impulse bodies ke neeche rehti hai */
+  /* Koi trendline/diagonal line nahi — sirf BOS + Level 2 horizontal dashed. */
   candles(mirror(data,dir));
   const volBase=up?330:170;
   volBars(mirror(data,dir),vols,volBase);
@@ -174,7 +177,8 @@ function template(name){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),y0=c.
      impulse, retracement (HL 80), phir high 32 break close (i4) tab HL confirm.
      Phir doosri leg: HH -34, retracement HL 18 (i7), high -34 break close (i8)
      tab Level 2 = 18 CONFIRM hota hai. Us ke BAAD equal highs pool -78 banta
-     hai, sweep wick upar close wapas neeche — sweep se Level 2 nahi badalta,
+     hai, sweep candle BARI bullish hai: wick pool ke upar, close wapas
+     pool ke neeche, volume sab se zyada — sweep se Level 2 nahi badalta,
      aur sweep ke qareeb wala pullback (i10/i12) Level 2 NAHI hai kyunke us ke
      baad koi high break close nahi hua. Phir price confirm Level 2 (18) ke
      neeche pehli close (i15) = sirf watch, dusari close (i16) = MSS confirm.
@@ -185,14 +189,14 @@ function template(name){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),y0=c.
   const data=[[110,76,68,118,32],[76,40,32,84,32],[40,62,34,70,30],[62,72,56,80,30],
    [72,18,10,78,34],[18,-26,-34,24,34],[-26,-2,-32,6,30],[-2,10,-8,18,30],
    [10,-38,-46,16,34],[-38,-70,-78,-30,34],[-70,-46,-76,-38,30],[-46,-72,-78,-40,32],
-   [-72,-50,-76,-42,28],[-50,-64,-112,-42,34],[-64,-6,-70,2,34],[-6,34,-12,42,34],
+   [-72,-52,-76,-44,28],[-52,-68,-104,-44,36],[-68,-8,-74,0,36],[-8,34,-14,42,34],
    [34,72,26,80,34],[72,28,20,78,32],[28,88,22,96,34]];
     line(X(1),32,X(4)+24,32,'#2563eb',[7,5]);                 /* pehla high, i4 break close */
   line(X(5),-34,X(8)+24,-34,'#2563eb',[7,5]);               /* doosra high, i8 break close = Level 2 confirm */
   line(X(9)-24,-78,X(13)+24,-78,'#06b6d4',[8,6]);           /* equal highs liquidity pool */
   line(X(7),18,X(18)+30,18,'#7c3aed',[7,5]);                /* confirm Level 2 (HL 18), origin i7 se */
   candles(data);
-  volBars(data,[36,42,20,18,48,54,22,20,50,56,24,34,22,64,46,48,54,24,50],292);
+  volBars(data,[36,42,20,18,48,54,22,20,50,56,24,34,22,72,52,48,54,24,50],292);
   add.push({...base(),type:'trade',x1:X(17)+20,x2:X(18)+70,entry:y0+28,sl:y0+8,tp:y0+88,color:'#2563eb'}); /* SL Level 2 (18) ke 2.5$ upar, TP RR cap 1:3 par (first low 96 se pehle) */
   tag('SWEEP REVERSAL',x0-40,-172,'#0891b2');
   detail('SWEEP: wick pool ke upar, close wapas neeche',X(9)-40,-172,'#0891b2',X(13),-112);
@@ -202,16 +206,16 @@ function template(name){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),y0=c.
   tagSide('HL',X(7)-15,18,'below','#059669');
   tagSide('HH',X(8)-15,-46,'above','#059669');
   tag('Equal highs 💧',X(9)-10,-92,'#0891b2');
-  tag('Watch',X(12)-10,-26,'#d97706');
+  tagSide('Watch',X(15)-72,42,'below','#d97706');   /* 1st close Level 2 neeche = watch */
   tagSide('MSS \u2713',X(16)-28,80,'below','#7c3aed');
-  tag('Retest — entry',X(15)+30,-44,'#7c3aed');
+  tag('Retest — entry',X(17)-70,-44,'#7c3aed');
   const dY=292+72;
   detail('Level 2 confirm: retracement + high break CLOSE',x0-40,dY,'#7c3aed',X(7),18);
   detail('Qareebi pullback Level 2 nahi hota',x0+380,dY,'#0891b2',X(12),-50);
   detail('1st close Level 2 ke neeche — sirf watch',x0-40,dY+36,'#d97706',X(15),34);
   detail('MSS confirm — 2nd close bhi Level 2 ke neeche',x0+380,dY+36,'#7c3aed',X(16),72);
   detail('Entry retest, SL Level2 +2.5$, RR cap 1:3',x0-40,dY+72,'#7c3aed',X(17),28);
-  detail('Volume: sweep candle par sab se zyada, retest par kam',x0+380,dY+72,'#64748b',X(13),292-64);
+  detail('Volume: sweep candle par sab se zyada, retest par kam',x0+380,dY+72,'#64748b',X(13),292-72);
  }
  else if(name==='Accumulation'||name==='Distribution'){dx=44;
   const dir=name==='Accumulation'?1:-1,acc=dir>0,col=acc?'#059669':'#dc2626';
@@ -675,9 +679,54 @@ function runSelfTest(){
    ok(name+': candles',candles.length>=10,candles.length+' candles');
    ok(name+': volume har candle ke neeche',vols.length===candles.length,vols.length+' volbars');
    if(name==='Uptrend'||name==='Downtrend')
-    ok(name+': MSS nahi (jitna naam sirf utna)',!texts.some(t=>t.includes('MSS')));
-   if(name.includes('+MSS')||name==='Sweep Reversal')
+    ok(name+': MSS/Level 2/Watch nahi (jitna naam sirf utna)',
+     !texts.some(t=>t.includes('MSS')||t.includes('Level 2')||t==='Watch')&&
+     !texts.some(t=>/trendline/i.test(t))&&
+     items.filter(i=>i.type==='line'&&!i.vol).every(i=>i.y1===i.y2));
+   if(name.includes('+MSS')||name==='Sweep Reversal'){
     ok(name+': MSS confirm label',texts.some(t=>t.includes('MSS confirm')));
+    ok(name+': Watch + MSS label chart par',
+     texts.includes('Watch')&&texts.some(t=>t.includes('MSS \u2713')));
+    /* Sirf MSS: trendline/diagonal extra nahi, saari lines horizontal */
+    ok(name+': trendline/diagonal extra nahi (sirf MSS)',
+     !texts.some(t=>/trendline/i.test(t))&&
+     items.filter(i=>i.type==='line'&&!i.vol).every(i=>i.y1===i.y2),
+     items.filter(i=>i.type==='line'&&!i.vol&&i.y1!==i.y2).length+' diagonal');}
+   if(name.includes('+MSS')){const cs=candles.slice().sort((a,b)=>a.x-b.x),
+     up=name.startsWith('Uptrend'),
+     lvl=items.find(i=>i.type==='line'&&i.color==='#7c3aed'&&i.y1===i.y2),
+     beyond=c=>up?c.bodyBottom>lvl.y1:c.bodyTop<lvl.y1;
+    ok(name+': HH/HL BOS Level 2 labels',
+     (up?['HH','HL']:['LL','LH']).every(t=>texts.includes(t))&&
+     texts.includes('BOS')&&texts.some(t=>t.includes('Level 2')));
+    ok(name+': Level 2 line confirm swing se origin',
+     !!lvl&&Math.abs(lvl.x1-cs[8].x)<.01&&
+     Math.abs(lvl.y1-(up?cs[8].lowY:cs[8].highY))<.01);
+    /* i11 close Level 2 paar nahi, i12 pehli close = Watch, i13 dusari = MSS */
+    ok(name+': 1st close Watch, 2nd close MSS confirm',
+     !!lvl&&!beyond(cs[11])&&beyond(cs[12])&&beyond(cs[13]));}
+   if(name==='Sweep Reversal'){const cs=candles.slice().sort((a,b)=>a.x-b.x),
+     pool=items.find(i=>i.type==='line'&&i.color==='#06b6d4'&&i.y1===i.y2),
+     lvl=items.find(i=>i.type==='line'&&i.color==='#7c3aed'&&i.y1===i.y2),
+     tr=items.find(i=>i.type==='trade'),sw=cs[13],
+     volMax=Math.max(...vols.map(v=>v.h));
+    ok('Sweep: equal highs pool, sweep wick upar close wapas neeche',
+     !!pool&&cs[9].highY===pool.y1&&cs[11].highY===pool.y1&&
+     sw.side==='bull'&&sw.highY<pool.y1&&sw.bodyTop>pool.y1);
+    ok('Sweep: sweep candle bari bullish, volume sab se zyada',
+     sw.bodyBottom-sw.bodyTop>=14&&vols[13].h===volMax,
+     'body '+(sw.bodyBottom-sw.bodyTop)+' vol '+vols[13].h+'/'+volMax);
+    ok('Sweep: 1st close Level 2 neeche Watch, 2nd MSS confirm',
+     !!lvl&&cs[14].bodyBottom<lvl.y1&&cs[15].bodyBottom>lvl.y1&&
+     cs[16].bodyBottom>lvl.y1);
+    ok('Sweep: retest entry, SL Level2+2.5$, TP RR cap 1:3, box chhota',
+     !!tr&&Math.abs(tr.entry-cs[17].bodyTop)<.01&&
+     cs[17].highY<=lvl.y1+4&&cs[17].bodyBottom>lvl.y1&&
+     Math.abs((lvl.y1-tr.sl)-10)<.01&&
+     Math.abs(Math.abs(tr.tp-tr.entry)/Math.abs(tr.sl-tr.entry)-3)<.01&&
+     (tr.x2-tr.x1)<=110,
+     tr?('box '+(tr.x2-tr.x1)+' RR 1:'+
+      (Math.abs(tr.tp-tr.entry)/Math.abs(tr.sl-tr.entry)).toFixed(2)):'trade nahi');}
    if(name==='Uptrend')ok('Uptrend: 3 HH + 2 HL',
     texts.filter(t=>t==='HH').length===3&&texts.filter(t=>t==='HL').length===2);
    if(name==='Downtrend')ok('Downtrend: 3 LL + 2 LH',
