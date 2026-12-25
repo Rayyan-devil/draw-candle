@@ -370,6 +370,30 @@ function runSelfTest(){
    if(raw){slotsFound++;try{JSON.parse(raw)}catch(e){slotsOk=false}}});
   ok('Backup slots sahi',slotsOk,slotsFound+' slot maujood');
   ok('CSP meta maujood',!!document.querySelector('meta[http-equiv="Content-Security-Policy"]'));
+  /* Wave 0-5: 0 origin se 5 tak tartib, line ke 5 hisse (0-1,1-2,2-3,3-4,4-5) */
+  items=[0,1,2,3,4,5].map(n=>({id:'wv'+n,type:'wave',x:n*100,y:(n%2?-1:1)*50,
+   text:String(n),waveNum:n,waveSeries:'wv_series',color:'#10b981'}));
+  page().items=items;normalizeWaves();
+  const wg=waveGroups();
+  ok('Wave 0-5 tartib 0,1,2,3,4,5',wg.length===1&&
+   wg[0].map(i=>i.text).join(',')==='0,1,2,3,4,5',wg.length+' series');
+  ok('Wave 0-5 line hisse 5',wg.length===1&&wg[0].length-1===5);
+  ok('Wave mukammal 0-5 ke baad agla 0 (nayi series)',waveNext===0&&curWaveSeries===null);
+  /* Adhoori nayi series 0,1,2 ke baad agla 3, wahi series */
+  items=[0,1,2].map(n=>({id:'wv'+n,type:'wave',x:n*100,y:0,text:String(n),
+   waveNum:n,waveSeries:'wv_series',color:'#10b981'}));
+  page().items=items;normalizeWaves();
+  ok('Wave adhoori 0,1,2 ke baad agla 3',waveNext===3&&curWaveSeries==='wv_series');
+  /* Migration: purani 1-5 wali adhoori series 1,2 ke baad agla 3 (board na toote) */
+  items=[1,2].map(n=>({id:'wv'+n,type:'wave',x:n*100,y:0,text:String(n),
+   waveNum:n,waveSeries:'wv_old',color:'#10b981'}));
+  page().items=items;normalizeWaves();
+  ok('Wave purani 1,2 series ke baad agla 3 (migration)',waveNext===3&&curWaveSeries==='wv_old');
+  /* Migration: purani mukammal 1-5 ke baad nayi series 0 origin se */
+  items=[1,2,3,4,5].map(n=>({id:'wv'+n,type:'wave',x:n*100,y:0,text:String(n),
+   waveNum:n,waveSeries:'wv_old',color:'#10b981'}));
+  page().items=items;normalizeWaves();
+  ok('Wave purani mukammal 1-5 ke baad agla 0',waveNext===0&&curWaveSeries===null);
  }catch(e){
   ok('Self test chala',false,String(e&&e.message||e));
   logEvent('error','self_test_crash',String(e&&e.message||e));
