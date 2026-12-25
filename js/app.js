@@ -13,7 +13,7 @@ const canvas=$('canvas'),ctx=canvas.getContext('2d'),hint=$('hint'),textInput=$(
 const KEY='twb_pro_v5',OLDKEY='twb_pro_v4';
 let tool='select',color='#10b981',recentColors=[],recentTools=[];
 let pages=[],pageIdx=0,items=[],selectedIds=new Set(),undoStack=[],redoStack=[],clipboard=[],pasteCount=0;
-let panX=0,panY=0,scale=1,tPanX=0,tPanY=0,tScale=1,gridOn=true,dark=false,snapOn=true,volumeOn=true,spacePan=false,waveNext=0;
+let panX=0,panY=0,scale=1,tPanX=0,tPanY=0,tScale=1,gridOn=true,themeMode='system',dark=resolveThemeDark(themeMode,systemPrefersDark()),snapOn=true,volumeOn=true,spacePan=false,waveNext=0;
 let thickness=1,opacityVal=1,pipUnits=1,refPrice=4500,compact=false,curWaveSeries=null;
 let fibTrendPts=[],fibPanelHidden=false,fibPanelKey='',fibEditSnap=null;
 
@@ -152,7 +152,73 @@ const gridBtn=addBtn(bar2,'▦ Grid ON',()=>setGrid(!gridOn),'G');
 
 const volumeBtn=addBtn(bar2,'📊 Volume ON',()=>setVolume(!volumeOn),'Template volume bars ON/OFF');
 
-const darkBtn=addBtn(bar2,'🌙 Dark',()=>setDark(!dark));
+const darkBtn=addBtn(bar2,'🖥️ System ▾',()=>toggleThemeMenu(),
+ 'Theme chuno: Light, Dark ya System (default System)');
+darkBtn.id='themeBtn';darkBtn.setAttribute('aria-haspopup','menu');
+darkBtn.setAttribute('aria-expanded','false');
+/* Theme dropdown: button click par Light / Dark / System khulta hai.
+   Default System hai. Choice save hoti hai; System mode me device
+   ki theme live suni jati hai (neeche matchMedia listener). */
+const themeMenu=document.createElement('div');
+themeMenu.id='themeMenu';themeMenu.setAttribute('role','menu');
+themeMenu.setAttribute('aria-label','Theme chuno');
+[['light','☀️','Light','Hamesha light'],
+ ['dark','🌙','Dark','Hamesha dark'],
+ ['system','🖥️','System','Device ki theme auto (default)']]
+ .forEach(([mode,icon,name,detail])=>{
+  const b=document.createElement('button');
+  b.type='button';b.className='themeOption';b.dataset.themeMode=mode;
+  b.setAttribute('role','menuitemradio');b.setAttribute('aria-checked','false');
+  b.innerHTML='<span class="themeCheck" aria-hidden="true"></span>'+
+   '<span class="themeIcon" aria-hidden="true">'+icon+'</span>'+
+   '<span class="themeText"><b>'+name+'</b><small>'+detail+'</small></span>';
+  b.onclick=()=>{setThemeMode(mode);closeThemeMenu();darkBtn.focus()};
+  themeMenu.appendChild(b)});
+document.body.appendChild(themeMenu);
+function positionThemeMenu(){
+ const r=darkBtn.getBoundingClientRect(),pad=8;
+ themeMenu.style.visibility='hidden';themeMenu.classList.add('show');
+ const w=themeMenu.offsetWidth,h=themeMenu.offsetHeight;
+ const left=clamp(r.left,pad,Math.max(pad,innerWidth-w-pad));
+ let top=r.bottom+6;
+ if(top+h>innerHeight-pad)top=Math.max(pad,r.top-h-6);
+ themeMenu.style.left=left+'px';themeMenu.style.top=top+'px';
+ themeMenu.style.visibility=''}
+function openThemeMenu(){syncThemeUI();positionThemeMenu();
+ darkBtn.setAttribute('aria-expanded','true');
+ const selected=themeMenu.querySelector('.themeOption.selected')||
+  themeMenu.querySelector('.themeOption');
+ if(selected)selected.focus()}
+function closeThemeMenu(){themeMenu.classList.remove('show');
+ darkBtn.setAttribute('aria-expanded','false')}
+function toggleThemeMenu(){
+ themeMenu.classList.contains('show')?closeThemeMenu():openThemeMenu()}
+document.addEventListener('pointerdown',e=>{
+ if(themeMenu.classList.contains('show')&&
+    !themeMenu.contains(e.target)&&!darkBtn.contains(e.target))
+  closeThemeMenu()});
+themeMenu.addEventListener('keydown',e=>{
+ const options=[...themeMenu.querySelectorAll('.themeOption')];
+ const idx=options.indexOf(document.activeElement);
+ if(e.key==='Escape'){e.preventDefault();closeThemeMenu();darkBtn.focus()}
+ else if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+  e.preventDefault();
+  const next=e.key==='ArrowDown'?(idx+1)%options.length:
+   (idx-1+options.length)%options.length;
+  options[next].focus()}});
+addEventListener('resize',()=>{
+ if(themeMenu.classList.contains('show'))positionThemeMenu()});
+/* System theme live suno: sirf System mode me board khud badlega.
+   Light/Dark manual choice par system change asar nahi karega. */
+const systemThemeQuery=window.matchMedia?
+ window.matchMedia('(prefers-color-scheme: dark)'):null;
+function onSystemThemeChange(){
+ if(themeMode==='system')applyTheme(false)}
+if(systemThemeQuery){
+ if(systemThemeQuery.addEventListener)
+  systemThemeQuery.addEventListener('change',onSystemThemeChange);
+ else if(systemThemeQuery.addListener)
+  systemThemeQuery.addListener(onSystemThemeChange)}
 addBtn(bar2,'▶ Present',togglePresent,'F — presentation mode');
 addBtn(bar2,'🔍 Search',openSearch,'Ctrl+K — tool search');
 addBtn(bar2,'❓ Madad',()=>$('help').style.display='flex');
@@ -215,7 +281,7 @@ const ACTIONS=[
  ['🩺 Self Test',runSelfTest],['📜 Error Log',showLogPanel],['✂ Crop screenshot',()=>setTool('crop')],
  ['⬇ JSON save',exportJSON],['🖼 Image lagao',()=>{$('fileInput').accept='image/*';$('fileInput').click()}],
  ['🧲 Snap ON/OFF',()=>setSnap(!snapOn)],['▦ Grid ON/OFF',()=>setGrid(!gridOn)],['📊 Volume ON/OFF',()=>setVolume(!volumeOn)],
- ['🌙 Dark / Light',()=>setDark(!dark)],['⧉ Duplicate',duplicate],['⎘ Paste',pasteSel],
+ ['☀️ Theme: Light',()=>setThemeMode('light')],['🌙 Theme: Dark',()=>setThemeMode('dark')],['🖥️ Theme: System',()=>setThemeMode('system')],['⧉ Duplicate',duplicate],['⎘ Paste',pasteSel],
  ['🔒 Lock / Unlock',toggleLock],['⬆ Layer upar',()=>layerSel(1)],['⬇ Layer neeche',()=>layerSel(-1)],
  ['↶ Undo',undo],['↷ Redo',redo],['⚙ Fib Setting',openFibPanel],['╱ Trend Fib (A-B-C)',()=>setTool('fibtrend')],['❓ Shortcuts / Madad',()=>$('help').style.display='flex']];
 let searchSelIdx=0,searchResults=[];
@@ -883,7 +949,7 @@ document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('click',e=>{
 
 /* ---------- Start ---------- */
 load();
-document.body.classList.toggle('dark',dark);darkBtn.textContent=dark?'☀️ Light':'🌙 Dark';
+applyTheme(false);
 gridBtn.textContent=gridOn?'▦ Grid ON':'▦ Grid OFF';
 volumeBtn.textContent=volumeOn?'📊 Volume ON':'📊 Volume OFF';volumeBtn.classList.toggle('active',volumeOn);
 snapBtn.textContent=snapOn?'🧲 Snap ON':'🧲 Snap OFF';snapBtn.classList.toggle('active',snapOn);
