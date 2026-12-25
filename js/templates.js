@@ -1139,6 +1139,37 @@ function runSelfTest(){
    !!wEl&&wEl.textContent.includes('Pick a tool')&&!!wEl.querySelector('.welcomeArrow'));
   ok('Cache no-store meta maujood',
    !!document.querySelector('meta[http-equiv="Cache-Control"]'));
+  /* Theme dropdown: Light / Dark / System, default System.
+     Purana dark=true migration me Dark rahega, purana default
+     dark=false System par jayega. Manual choice system ko override
+     karti hai, System mode device theme follow karta hai. */
+  ok('Theme default System hai',
+   normalizeThemeMode(undefined,false)==='system'&&
+   normalizeThemeMode('galat',false)==='system');
+  ok('Theme purani Dark choice migration me Dark rahi',
+   normalizeThemeMode(undefined,true)==='dark');
+  ok('Theme saved Light/Dark/System choice preserve',
+   ['light','dark','system'].every(m=>normalizeThemeMode(m,true)===m));
+  ok('Theme System device theme follow karta hai',
+   resolveThemeDark('system',true)===true&&
+   resolveThemeDark('system',false)===false);
+  ok('Theme manual Light/Dark system ko override karta hai',
+   resolveThemeDark('light',true)===false&&
+   resolveThemeDark('dark',false)===true);
+  const themeOptions=[...document.querySelectorAll('.themeOption')];
+  ok('Theme dropdown me Light, Dark, System hain',
+   themeOptions.map(b=>b.dataset.themeMode).join(',')==='light,dark,system');
+  ok('Theme dropdown selected choice par check hai',
+   themeOptions.every(b=>(b.getAttribute('aria-checked')==='true')===
+    (b.dataset.themeMode===themeMode)));
+  ok('Theme button dropdown kholta hai (aria)',
+   !!$('themeBtn')&&$('themeBtn').getAttribute('aria-haspopup')==='menu'&&
+   $('themeBtn').hasAttribute('aria-expanded'));
+  ok('Theme choice save payload me jati hai',
+   buildPayload().themeMode===themeMode);
+  ok('System theme live listener maujood hai',
+   typeof onSystemThemeChange==='function'&&
+   (!systemThemeQuery||typeof systemThemeQuery.matches==='boolean'));
   /* Wave 0-5: 0 origin se 5 tak tartib, line ke 5 hisse (0-1,1-2,2-3,3-4,4-5) */
   items=[0,1,2,3,4,5].map(n=>({id:'wv'+n,type:'wave',x:n*100,y:(n%2?-1:1)*50,
    text:String(n),waveNum:n,waveSeries:'wv_series',color:'#10b981'}));
