@@ -13,7 +13,7 @@ const canvas=$('canvas'),ctx=canvas.getContext('2d'),hint=$('hint'),textInput=$(
 const KEY='twb_pro_v5',OLDKEY='twb_pro_v4';
 let tool='select',color='#10b981',recentColors=[],recentTools=[];
 let pages=[],pageIdx=0,items=[],selectedIds=new Set(),undoStack=[],redoStack=[],clipboard=[],pasteCount=0;
-let panX=0,panY=0,scale=1,tPanX=0,tPanY=0,tScale=1,gridOn=true,dark=false,snapOn=true,volumeOn=true,spacePan=false,waveNext=1;
+let panX=0,panY=0,scale=1,tPanX=0,tPanY=0,tScale=1,gridOn=true,dark=false,snapOn=true,volumeOn=true,spacePan=false,waveNext=0;
 let thickness=1,opacityVal=1,pipUnits=1,refPrice=4500,compact=false,curWaveSeries=null;
 let fibTrendPts=[],fibPanelHidden=false,fibPanelKey='',fibEditSnap=null;
 
@@ -170,7 +170,7 @@ function isVisible(it){
   return b.x+b.w>=viewRect.x1&&b.x<=viewRect.x2&&b.y+b.h>=viewRect.y1&&b.y<=viewRect.y2}
  catch(e){return true}}
 function drawWaveLines(){
- /* Har series ki line 1→2→3→4→5, number ke center se center tak.
+ /* Har series ki line 0→1→2→3→4→5, number ke center se center tak.
     Line items se banti hai, is liye number hilane par khud saath hilti hai. */
  waveGroups().forEach(g=>{
   if(viewRect&&!exporting&&!g.some(it=>it.x>=viewRect.x1&&it.x<=viewRect.x2&&it.y>=viewRect.y1&&it.y<=viewRect.y2))return;
@@ -442,9 +442,9 @@ canvas.addEventListener('pointerdown',e=>{
   let it;const base={id:uid(),lw:thickness,opacity:opacityVal};
   if(t==='pool')it={...base,type:'pool',x:w.x,y:w.y,color:'#06b6d4'};
   else if(t==='hline')it={...base,type:'hline',x:w.x,y:w.y,color,label:'Level'};
-  else if(t==='wave'){if(waveNext===1||!curWaveSeries)curWaveSeries=uid();
+  else if(t==='wave'){if(waveNext===0||!curWaveSeries)curWaveSeries=uid();
    it={...base,type:'wave',x:raw.x,y:raw.y,text:String(waveNext),waveNum:waveNext,waveSeries:curWaveSeries,color};
-   waveNext=waveNext%5+1;if(waveNext===1)curWaveSeries=null}
+   waveNext=waveNext>=5?0:waveNext+1;if(waveNext===0)curWaveSeries=null}
   else it={...base,type:'tag',x:raw.x,y:raw.y,text:t.toUpperCase(),color:t==='bos'?'#2563eb':t==='choch'?'#f59e0b':'#8b5cf6'};
   items.push(it);selectedIds=new Set([it.id]);lastSelSig='';save();schedule();return}
  if(t==='fibtrend'){
@@ -636,7 +636,7 @@ function commitText(){if(textInput.style.display!=='block')return;
  if(textInput.dataset.cancel){textInput.style.display='none';editingId=null;return}
  const v=textInput.value.trim();
  if(editingId){const t=items.find(i=>i.id===editingId);
-  if(t&&!t.locked){pushUndo();if(v){t.text=v;if(t.type==='wave'){const n=parseInt(v,10);if(n>=1&&n<=5)t.waveNum=n}}else{items=items.filter(i=>i.id!==editingId);page().items=items}}}
+  if(t&&!t.locked){pushUndo();if(v){t.text=v;if(t.type==='wave'){const n=parseInt(v,10);if(n>=0&&n<=5)t.waveNum=n}}else{items=items.filter(i=>i.id!==editingId);page().items=items}}}
  else if(v){pushUndo();const el={id:uid(),type:'text',x:+textInput.dataset.wx,y:+textInput.dataset.wy,
   text:v,color,lw:thickness,opacity:opacityVal};items.push(el);selectedIds=new Set([el.id]);lastSelSig=''}
  textInput.style.display='none';editingId=null;save();schedule()}
