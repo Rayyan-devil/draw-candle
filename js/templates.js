@@ -719,6 +719,14 @@ function runSelfTest(){
    vInfo.assets.length?vInfo.assets.join(', '):'single file — external asset nahi');
   ok('Version badge screen par',!!$('appVersion')&&
    $('appVersion').textContent==='v'+APP_VERSION);
+  /* Empty welcome: naam, save note, Open/Help/Template buttons, arrow */
+  const wEl=$('emptyState');
+  ok('Welcome: Trading Whiteboard naam',!!wEl&&wEl.textContent.includes('Trading Whiteboard'));
+  ok('Welcome: browser save + JSON note',!!wEl&&wEl.textContent.includes('browser me khud save')&&wEl.textContent.includes('JSON file'));
+  ok('Welcome: Open/Help/Template/Guide buttons',
+   ['emptyOpen','emptyHelp','emptyTemplate','emptyGuide'].every(id=>!!$(id)));
+  ok('Welcome: Pick a tool + toolbar arrow',
+   !!wEl&&wEl.textContent.includes('Pick a tool')&&!!wEl.querySelector('.welcomeArrow'));
   ok('Cache no-store meta maujood',
    !!document.querySelector('meta[http-equiv="Cache-Control"]'));
   /* Wave 0-5: 0 origin se 5 tak tartib, line ke 5 hisse (0-1,1-2,2-3,3-4,4-5) */
