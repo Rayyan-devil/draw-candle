@@ -71,7 +71,7 @@ par right-click → "Open with Live Server" chal jayega.
   grid, 🧲 snap magnet, Compact toolbar, mobile touch + pinch zoom
 - Export: PNG, 🖼 WebP, JSON save/load, image import (compress hokar lagti hai)
 - **Autosave do backup slots me** — ek kharab ho to doosra load ho jata hai
-- **🩺 Self Test** button templates ki geometry + label overlap check chalata hai (64 checks),
+- **🩺 Self Test** button templates ki geometry + label overlap check chalata hai (66 checks),
   **📜 Log** me structured error log dikhta hai
 
 ## Security (CSP)
