@@ -18,7 +18,23 @@ const $=id=>document.getElementById(id);
    Hadd: agar browser ne purana index.html hi cache kar rakha hai to
    ye naya code pehli dafa khud nahi aa sakta — ek dafa naya index
    mil jaye to us ke baad ke saare updates fresh ayenge. */
-const APP_VERSION='20261225.13';
+const APP_VERSION='20261225.14';
+/* Theme choice: Light / Dark / System. Default System hai, yani
+   device/browser ki active theme auto lagegi aur system theme
+   badle to board bhi live badal jayega (listener app.js me hai).
+   Migration: purane save me sirf dark boolean tha. dark=true ka
+   matlab user ne khud Dark chuna tha (purana default light tha),
+   is liye wo Dark hi rahega. dark=false purana default bhi ho
+   sakta hai, is liye use naye default System par le jate hain. */
+const THEME_MODES=['light','dark','system'];
+function normalizeThemeMode(mode,legacyDark){
+ return THEME_MODES.includes(mode)?mode:(legacyDark?'dark':'system')}
+function resolveThemeDark(mode,systemDark){
+ return mode==='dark'||(mode==='system'&&!!systemDark)}
+function systemPrefersDark(){try{
+ return !!(window.matchMedia&&
+  window.matchMedia('(prefers-color-scheme: dark)').matches)
+}catch(e){return false}}
 function appVersionInfo(){try{
  const meta=document.querySelector('meta[name="app-version"]');
  const metaV=meta?meta.getAttribute('content'):'';
@@ -107,7 +123,7 @@ function restoreItems(arr){return (arr||[]).filter(r=>r&&typeof r.type==='string
 let saveSlot=0;
 function buildPayload(){syncPage();return{savedAt:Date.now(),
  pages:pages.map(p=>({id:p.id,name:p.name,items:(p.items||[]).map(ser),panX:p.panX||0,panY:p.panY||0,scale:p.scale||1})),
- pageIdx,gridOn,dark,snapOn,volumeOn,recentTools,recentColors,thickness,opacityVal,pipUnits,refPrice,compact,fibDefaults,fibDefaultOpts}}
+ pageIdx,gridOn,dark,themeMode,snapOn,volumeOn,recentTools,recentColors,thickness,opacityVal,pipUnits,refPrice,compact,fibDefaults,fibDefaultOpts}}
 const debouncedSave=debounce(()=>{
  const payload=JSON.stringify(buildPayload());
  saveSlot=saveSlot?0:1;const slotKey=KEY+'_slot'+(saveSlot+1);
@@ -129,7 +145,8 @@ function load(){try{
   pages=r.pages.map(p=>({id:p.id||uid(),name:p.name||'Page',items:restoreItems(p.items),
    panX:p.panX||0,panY:p.panY||0,scale:p.scale||1,undo:[],redo:[]}));
   pageIdx=clamp(r.pageIdx||0,0,pages.length-1);
-  gridOn=r.gridOn!==false;dark=!!r.dark;snapOn=r.snapOn!==false;volumeOn=r.volumeOn!==false;
+  gridOn=r.gridOn!==false;themeMode=normalizeThemeMode(r.themeMode,r.dark);
+  dark=resolveThemeDark(themeMode,systemPrefersDark());snapOn=r.snapOn!==false;volumeOn=r.volumeOn!==false;
   recentTools=r.recentTools||[];recentColors=r.recentColors||[];
   thickness=r.thickness||1;opacityVal=r.opacityVal||1;pipUnits=r.pipUnits||1;refPrice=r.refPrice||4500;compact=!!r.compact;
   if(r.fibDefaults){fibDefaults={retr:sanitizeLevels(r.fibDefaults.retr,'retr'),trend:sanitizeLevels(r.fibDefaults.trend,'trend')}}
@@ -138,7 +155,9 @@ function load(){try{
   const old=JSON.parse(localStorage.getItem(OLDKEY)||'null');
   pages=[{id:uid(),name:'Page 1',items:restoreItems(old?.items),
    panX:old?.panX||0,panY:old?.panY||0,scale:old?.scale||1,undo:[],redo:[]}];
-  pageIdx=0;gridOn=old?old.gridOn!==false:true;dark=!!old?.dark;
+  pageIdx=0;gridOn=old?old.gridOn!==false:true;
+  themeMode=normalizeThemeMode(old?.themeMode,old?.dark);
+  dark=resolveThemeDark(themeMode,systemPrefersDark());
  }}catch(e){logEvent('error','load_fail',String(e&&e.message||e));pages=[{id:uid(),name:'Page 1',items:[],panX:0,panY:0,scale:1,undo:[],redo:[]}];pageIdx=0}}
 function pushUndo(){undoStack.push(JSON.stringify(items.map(ser)));if(undoStack.length>80)undoStack.shift();redoStack=[]}
 function undo(){if(!undoStack.length)return;redoStack.push(JSON.stringify(items.map(ser)));
