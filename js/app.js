@@ -309,7 +309,11 @@ function drawItem(it,now){
  else if(it.type==='volbar'){ctx.fillStyle=rgba(c,.55);ctx.strokeStyle=c;ctx.lineWidth=1.6*lw;
   ctx.beginPath();ctx.roundRect(it.x-it.width/2,it.y-it.h,it.width,it.h,2);ctx.fill();ctx.stroke();}
  else if(it.type==='zone'){const b=bounds(it);ctx.fillStyle=rgba(c,.20);ctx.strokeStyle=c;ctx.lineWidth=2*lw;
-  ctx.beginPath();ctx.roundRect(b.x,b.y,b.w,b.h,4);ctx.fill();ctx.stroke();if(it.label)label(it.label,b.x+5,b.y+17,c);}
+  ctx.beginPath();ctx.roundRect(b.x,b.y,b.w,b.h,4);ctx.fill();ctx.stroke();
+  /* Patla zone (FVG/OB jaisa) ho to label box ke BAHAR upar lagao,
+     warna label candle ke peeche chhup jata hai. Bara zone ho to
+     label andar hi saaf rehta hai. */
+  if(it.label)label(it.label,b.x+5,b.h<30?b.y-6:b.y+17,c);}
  else if(it.type==='line'||it.type==='arrow'){ctx.strokeStyle=c;ctx.fillStyle=c;ctx.lineWidth=2.6*lw;ctx.lineCap='round';
   ctx.setLineDash(Array.isArray(it.dash)?it.dash:[]);
   ctx.beginPath();ctx.moveTo(it.x1,it.y1);ctx.lineTo(it.x2,it.y2);ctx.stroke();ctx.setLineDash([]);
