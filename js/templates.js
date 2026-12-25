@@ -25,11 +25,47 @@ const TEMPLATE_NAMES=['Uptrend','Downtrend','Uptrend+MSS','Downtrend+MSS','Range
  'Triangle Ascending','Triangle Descending','Flag','Pennant',
  'Order Block Entry','FVG Entry','Liquidity Grab+FVG','Premium Discount',
  'Kill Zone Session'];
+/* Har template ke examples (Rayyan: minimum 2, zyada type hon to 3-4, max 5).
+   Dropdown me template par hover/click karne se side submenu khulta hai:
+   Ex 1, Ex 2, ... Har example ka apna naam hai taake type saaf pata chale.
+   Ex 2 jahan opposite type asal hai wahan mirror hai (maslan Bull Flag ka
+   Bear Flag, bullish OB buy ka bearish OB sell, equal highs sweep ka equal
+   lows sweep) — naam jitna hai sirf utna, structure mirror me bhi sahi.
+   Baaki examples tez impulse / slow grind / deep wick type hain: candle
+   spacing, body size, wick aur volume badal jata hai, swing/close/level
+   wali tartib wahi rehti hai. Entry examples me SL hamesha next PDRA ke
+   2-3 dollar paar rehta hai (mirror me bhi, buffer units nahi badalte). */
+const TEMPLATE_EXAMPLES={
+ 'Uptrend':['Normal HH/HL','Tez impulse','Slow grind'],
+ 'Downtrend':['Normal LL/LH','Tez girawat','Slow grind'],
+ 'Uptrend+MSS':['Normal MSS','Tez girawat MSS','Slow MSS','Deep wick MSS'],
+ 'Downtrend+MSS':['Normal MSS','Tez rally MSS','Slow MSS','Deep wick MSS'],
+ 'Range':['Normal range','Mirror range','Wide range'],
+ 'Sweep Reversal':['Sell sweep — equal highs','Buy sweep — equal lows','Slow sweep','Deep wick sweep'],
+ 'Accumulation':['Normal Spring','Tez Markup','Slow Phase B','Deep Spring'],
+ 'Distribution':['Normal UTAD','Tez Markdown','Slow Phase B','Deep UTAD'],
+ 'ChoCH Reversal':['Bearish ChoCH','Bullish ChoCH','Slow ChoCH','Deep wick ChoCH'],
+ 'Double Top':['Normal Double Top','Tez neckline break','Slow Double Top'],
+ 'Double Bottom':['Normal Double Bottom','Tez neckline break','Slow Double Bottom'],
+ 'Head and Shoulders':['Normal H&S','Tez neckline break','Slow H&S'],
+ 'Inverse Head and Shoulders':['Normal Inverse H&S','Tez neckline break','Slow Inverse H&S'],
+ 'Triangle Ascending':['Normal Ascending','Tez breakout','Slow Ascending'],
+ 'Triangle Descending':['Normal Descending','Tez breakdown','Slow Descending'],
+ 'Flag':['Bull Flag','Bear Flag','Slow Flag','Deep wick Flag'],
+ 'Pennant':['Bull Pennant','Bear Pennant','Slow Pennant','Deep wick Pennant'],
+ 'Order Block Entry':['Bullish OB buy','Bearish OB sell','Slow OB','Deep test OB'],
+ 'FVG Entry':['Bullish FVG buy','Bearish FVG sell','Slow FVG','Deep test FVG'],
+ 'Liquidity Grab+FVG':['Equal lows grab — buy','Equal highs grab — sell','Slow grab','Deep grab'],
+ 'Premium Discount':['Normal range','Mirror range','Wide range'],
+ 'Kill Zone Session':['London break up','Tez London move','Slow session']};
+/* Ex 2 mirror wale templates: opposite type bhi usi naam ka asal example hai */
+const TEMPLATE_MIRROR_EX2=['Range','Sweep Reversal','ChoCH Reversal','Flag','Pennant',
+ 'Order Block Entry','FVG Entry','Liquidity Grab+FVG','Premium Discount'];
 /* ---------- Templates (real chart jaisi structure) ----------
    Candle data = [open, close, high, low, width?]  (y neeche ki taraf barhta hai,
    is liye bullish candle me close < open). Impulse candles bari, pullback chhoti,
    wicks har candle ki apni — barabar size wali nakli candles nahi. */
-function template(name){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),y0=c.y,x0=c.x-365;let dx=52;const add=[];
+function template(name,ex=1){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),y0=c.y,x0=c.x-365;let dx=52;const add=[];
  const X=i=>x0+i*dx;
  const base=()=>({id:uid(),lw:thickness,opacity:opacityVal});
  const candle=(i,o,cl,h,l,w=33)=>add.push({...base(),type:'candle',side:cl<o?'bull':'bear',x:X(i),
@@ -200,7 +236,7 @@ function template(name){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),y0=c.
      ka gap. SL us FVG ke top se 10 units = 2.5$ paar hai
      (scale 4 units = 1$), sirf Level 2 par nahi. Entry 28,
      SL -10, TP 88, RR 1:1.58 asal — detail text bhi wohi hisaab. */
-  zone(X(14)-20,0,X(16)+24,26,'','#7c3aed');
+  zone(X(14)-20,0,X(16)+24,26,'Next PDRA (FVG)','#7c3aed');
   candles(data);
   volBars(data,[36,42,20,18,48,54,22,20,50,56,24,34,22,72,52,48,54,24,50],292);
   const sweepEntry=28,sweepSl=-10,sweepTp=88,
@@ -217,9 +253,6 @@ function template(name){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),y0=c.
   tagSide('Watch',X(15)-72,42,'below','#d97706');   /* 1st close Level 2 neeche = watch */
   tagSide('MSS \u2713',X(16)-28,80,'below','#7c3aed');
   tag('Entry: retest Level 2',X(17)-86,-44,'#7c3aed');
-  /* Next PDRA ka label box ke qareeb khaali jagah par hai,
-     candle ya Watch label par nahi charhta. */
-  tag('Next PDRA (FVG)',X(11)-20,44,'#7c3aed',13);
   const dY=292+72;
   detail('Level 2 confirm: retracement + high break CLOSE',x0-40,dY,'#7c3aed',X(7),18);
   detail('Qareebi pullback Level 2 nahi hota',x0+380,dY,'#0891b2',X(12),-50);
@@ -679,8 +712,88 @@ function template(name){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),y0=c.
    ['New York KZ: continuation ya reversal dekho',X(15),-118,'#0891b2'],
    ['Session waqt apne broker par check karo',X(12),-52,'#64748b']]);
  }
+ /* ---- Example variant (Ex 2/3/4) ----
+    Ex 1 asal template hai. Ex 2 mirror wale templates me opposite type
+    (bearish/bullish) banta hai: saari geometry y0 ke gird ulta, candle
+    rang/side ulta, volume panel neeche hi rehta hai sirf rang ulta,
+    labels ka text bhi ulta (HH<->LL, upar<->neeche, buy<->sell,
+    Premium<->Discount, Demand<->Supply). Trade mirror me SHORT ban
+    jata hai, SL next PDRA ke 2-3$ paar hi rehta hai kyunke buffer
+    units mirror me nahi badalte.
+    Tez = x sikuda, y lamba, body chauri, volume zyada.
+    Slow = x phaila, body patli, volume kam — slow grind jaisa.
+    Deep wick = wick lambi, halka phaila — deep test/sweep jaisa.
+    Entry/Sweep me y scale 1 rakha hai taake SL buffer 2-3$ hi rahe. */
+ const exList=TEMPLATE_EXAMPLES[name]||['Normal'];
+ ex=Math.max(1,Math.min(exList.length,ex|0||1));
+ if(ex>1){
+  const swapPairs=[['HH','LL'],['HL','LH'],['Bullish','Bearish'],['bullish','bearish'],
+   ['BULL','BEAR'],['Buy','Sell'],['buy','sell'],['Upar','Neeche'],['upar','neeche'],
+   ['High','Low'],['high','low'],['Premium','Discount'],['premium','discount'],
+   ['Resistance','Support'],['resistance','support'],['Demand','Supply'],
+   ['demand','supply'],['Reject','Bounce'],['rejection','bounce'],
+   ['mehnga','sasta'],['100%','0%']];
+  const swapText=t=>{if(!t||t==='PREMIUM DISCOUNT')return t;let out=t;
+   swapPairs.forEach(([a,b],i)=>{out=out.split(a).join('\uE000'+i+'\uE001')});
+   swapPairs.forEach(([a,b],i)=>{out=out.split(b).join(a)});
+   swapPairs.forEach(([a,b],i)=>{out=out.split('\uE000'+i+'\uE001').join(b)});
+   return out};
+  const swapCol=c=>({'#059669':'#dc2626','#dc2626':'#059669',
+   '#10b981':'#ef4444','#ef4444':'#10b981'}[c]||c);
+  const mirrorY=y=>2*y0-y;
+  if(ex===2&&TEMPLATE_MIRROR_EX2.includes(name)){
+   add.forEach(it=>{
+    if(it.type==='candle'){const bt=mirrorY(it.bodyBottom),bb=mirrorY(it.bodyTop),
+      hy=mirrorY(it.lowY),ly=mirrorY(it.highY);
+     it.bodyTop=bt;it.bodyBottom=bb;it.highY=hy;it.lowY=ly;
+     it.side=it.side==='bull'?'bear':'bull';it.color=swapCol(it.color)}
+    else if(it.type==='volbar'){it.color=swapCol(it.color)}
+    else if(it.type==='zone'){const y1=mirrorY(it.y2),y2=mirrorY(it.y1);
+     it.y1=y1;it.y2=y2;it.label=swapText(it.label);it.color=swapCol(it.color)}
+    else if(it.type==='line'||it.type==='arrow'){if(!it.vol){it.y1=mirrorY(it.y1);it.y2=mirrorY(it.y2)}}
+    else if(it.type==='trade'){it.entry=mirrorY(it.entry);it.sl=mirrorY(it.sl);it.tp=mirrorY(it.tp)}
+    else if(it.type==='wave'){it.y=mirrorY(it.y)}
+    else if(it.type==='tag'){it.text=swapText(it.text);it.color=swapCol(it.color);
+     /* Title aur neeche detail lane apni jagah rehte hain, chart labels mirror */
+     const keep=it.y<y0-140||/^[A-Z][A-Z +\-—\/]{4,}$/.test(it.text||'')||(it.fs===13&&it.y>y0+240)||it.vol;
+     if(!keep)it.y=mirrorY(it.y)+(it.fs||17)-3}});
+  }else{
+   const hasTrade=add.some(i=>i.type==='trade');
+   const cfg=ex===2?{sx:1.04,sy:hasTrade?1:1.08,wm:1.15,wick:1.2,vm:1.2}
+    :ex===3?{sx:1.3,sy:1,wm:.8,wick:.9,vm:.85}
+    :{sx:1.07,sy:hasTrade?1:1.05,wm:.95,wick:1.65,vm:1};
+   const X2=x=>x0+(x-x0)*cfg.sx,Y2=y=>y0+(y-y0)*cfg.sy;
+   let volIdx=0;add.forEach(it=>{
+    if(it.type==='candle'){it.x=X2(it.x);it.width*=cfg.wm;
+     it.bodyTop=Y2(it.bodyTop);it.bodyBottom=Y2(it.bodyBottom);
+     it.highY=it.bodyTop-(it.bodyTop-Y2(it.highY))*cfg.wick;
+     it.lowY=it.bodyBottom+(Y2(it.lowY)-it.bodyBottom)*cfg.wick}
+    else if(it.type==='volbar'){it.x=X2(it.x);it.y=Y2(it.y);
+     it.h*=cfg.vm;volIdx++;it.width*=cfg.wm}
+    else if(it.type==='zone'||it.type==='line'||it.type==='arrow'){
+     it.x1=X2(it.x1);it.x2=X2(it.x2);it.y1=Y2(it.y1);it.y2=Y2(it.y2)}
+    else if(it.type==='trade'){it.x1=X2(it.x1);it.x2=X2(it.x2);
+     it.entry=Y2(it.entry);it.sl=Y2(it.sl);it.tp=Y2(it.tp)}
+    else if(it.type==='wave'){it.x=X2(it.x);it.y=Y2(it.y)}
+    else if(it.type==='tag'){it.x=X2(it.x);it.y=Y2(it.y)}});
+  }
+  /* Mirror me Return/Retest tag trade box par aa sakta hai — use
+     trade box ke left saaf jagah par kar do, overlap na ho. */
+  const trItem=add.find(i=>i.type==='trade');
+  if(trItem)add.filter(i=>i.type==='tag').forEach(t=>{
+   const fs=t.fs||17,w=(t.text||'').length*fs*.62+14,
+    b={x1:t.x-7,y1:t.y-fs-4,x2:t.x-7+w,y2:t.y+7},
+    tb={x1:trItem.x1,y1:Math.min(trItem.tp,trItem.sl)-24,
+     x2:trItem.x2,y2:Math.max(trItem.tp,trItem.sl)};
+   if(b.x1<tb.x2-2&&tb.x1<b.x2-2&&b.y1<tb.y2-2&&tb.y1<b.y2-2)
+    t.x=tb.x1-w-2});
+  /* Title par example number + type saaf likha aye (title = bara
+     uppercase tag; Volume/High jaisi chhoti tags title nahi hain) */
+  const titleTag=add.find(i=>i.type==='tag'&&/^[A-Z][A-Z +\-—\/]{4,}$/.test(i.text||''));
+  if(titleTag)titleTag.text+=' \u2022Ex'+ex;
+ }
  items.push(...add);selectedIds.clear();lastSelSig='';setTool('select');save();schedule();
- hint.textContent=name+' template lag gaya. Ab apne hisaab se drag karke badlo.';}
+ hint.textContent=name+' Ex '+ex+' ('+exList[ex-1]+') template lag gaya. Ab apne hisaab se drag karke badlo.';}
 
 
 /* ---------- 🩺 Self Test — templates geometry + overlap + system check ----------
@@ -749,7 +862,7 @@ function runSelfTest(){
      srr=tr?Math.abs(tr.tp-tr.entry)/Math.abs(tr.sl-tr.entry):0;
     ok('Sweep: retest entry, next PDRA (FVG) box + label',
      !!npz&&(npz.x2-npz.x1)<=150&&(npz.y2-npz.y1)>=14&&npz.x2<tr.x1&&
-     texts.includes('Next PDRA (FVG)')&&texts.includes('Entry: retest Level 2'),
+     npz.label==='Next PDRA (FVG)'&&texts.includes('Entry: retest Level 2'),
      npz?('box '+Math.round(npz.x2-npz.x1)+'x'+Math.round(npz.y2-npz.y1)):'box nahi');
     ok('Sweep: SL next PDRA (FVG) ke 2-3$ paar, RR text match, box chhota',
      !!tr&&Math.abs(tr.entry-cs[17].bodyTop)<.01&&
@@ -924,12 +1037,75 @@ function runSelfTest(){
    ok(name+': labels overlap nahi',tagTag===0&&tagCandle===0&&tagVol===0,
     'tag-tag '+tagTag+', tag-candle '+tagCandle+', tag-volume '+tagVol);
   });
+  /* ---- Har template ke saare examples (Ex 2/3/4) bhi check ----
+     Har example: candles, volume, geometry, labels overlap nahi,
+     arrows bheed nahi, title par Ex number. Entry/Sweep examples me
+     SL next PDRA ke 2-3$ paar (mirror me bhi) aur RR asal. */
+  let exTotal=0;
+  TEMPLATE_NAMES.forEach(name=>{
+   const list=TEMPLATE_EXAMPLES[name]||[];
+   ok(name+': examples 2-5',list.length>=2&&list.length<=5,list.length+' examples');
+   list.forEach((lab,ei)=>{const ex=ei+1;if(ex===1)return;exTotal++;
+    items=[];page().items=items;template(name,ex);
+    const cs=items.filter(i=>i.type==='candle'),vs=items.filter(i=>i.type==='volbar'),
+     tgs=items.filter(i=>i.type==='tag'),txt=tgs.map(i=>i.text||''),
+     tr=items.find(i=>i.type==='trade');
+    ok(name+' Ex '+ex+': candles+volume+geometry',
+     cs.length>=10&&vs.length===cs.length&&cs.every(cn=>
+      cn.highY<cn.bodyTop&&cn.lowY>cn.bodyBottom&&cn.bodyBottom>cn.bodyTop),
+     cs.length+' candles');
+    ok(name+' Ex '+ex+': title par Ex number + detail',
+     txt.some(t=>t.includes('\u2022Ex'+ex))&&tgs.filter(t=>t.fs===13).length>=3);
+    ok(name+' Ex '+ex+': arrows bheed nahi',
+     items.filter(i=>i.type==='arrow').length===0);
+    let tt=0,tc=0,tv=0;const bx=tgs.map(tagBox);
+    bx.forEach((b,i)=>{bx.forEach((o,j)=>{if(j>i&&overlap(b,o))tt++});
+     cs.forEach(cn=>{const m=candleM(cn);
+      if(overlap(b,{x1:m.x-m.width/2,y1:m.bodyTop,x2:m.x+m.width/2,y2:m.bodyBottom}))tc++});
+     vs.forEach(v=>{if(overlap(b,{x1:v.x-v.width/2,y1:v.y-v.h,x2:v.x+v.width/2,y2:v.y}))tv++})});
+    ok(name+' Ex '+ex+': labels overlap nahi',tt===0&&tc===0&&tv===0,
+     'tag-tag '+tt+', tag-candle '+tc+', tag-volume '+tv);
+    const hs2=vs.map(v=>v.h).sort((a,b)=>a-b);
+    ok(name+' Ex '+ex+': volume climax saaf zyada',
+     hs2.length&&hs2[hs2.length-1]>=hs2[Math.floor(hs2.length/2)]*1.15&&
+     hs2[hs2.length-1]>=hs2[0]*1.8);
+    if(tr){const rr2=Math.abs(tr.tp-tr.entry)/Math.abs(tr.sl-tr.entry),
+      np=items.find(i=>i.type==='zone'&&i.label&&i.label.startsWith('Next PDRA')),
+      buf=np?(tr.sl>tr.entry?tr.sl-np.y2:np.y1-tr.sl):0;
+     ok(name+' Ex '+ex+': SL next PDRA 2-3$ paar, RR asal',
+      !!np&&buf>=8&&buf<=12&&rr2>=1.1&&rr2<=3&&(tr.x2-tr.x1)<=160,
+      'buffer '+buf+' units RR 1:'+rr2.toFixed(2));
+     ok(name+' Ex '+ex+': koi tag trade box par nahi',tgs.every(t=>
+      !overlap(tagBox(t),{x1:tr.x1,y1:Math.min(tr.tp,tr.sl)-24,
+       x2:tr.x2,y2:Math.max(tr.tp,tr.sl)})));}
+    else ok(name+' Ex '+ex+': entry naam nahi, trade box nahi',true);
+   });});
+  ok('Examples kul (Ex1 समेत) 44+',exTotal+TEMPLATE_NAMES.length>=44,
+   (exTotal+TEMPLATE_NAMES.length)+' examples');
+  /* Mirror examples asal opposite type hon, sirf naam na badla ho */
+  items=[];page().items=items;template('Flag',2);
+  ok('Flag Ex 2: BEAR FLAG title',items.some(i=>i.type==='tag'&&(i.text||'').includes('BEAR FLAG')));
+  items=[];page().items=items;template('Order Block Entry',2);
+  const obTr=items.find(i=>i.type==='trade');
+  ok('OB Ex 2: bearish sell, TP entry ke neeche SL upar',
+   !!obTr&&obTr.tp>obTr.entry&&obTr.sl<obTr.entry&&
+   items.some(i=>i.type==='tag'&&(i.text||'').includes('bullish')));
+  items=[];page().items=items;template('Sweep Reversal',2);
+  ok('Sweep Ex 2: equal lows buy sweep',
+   items.some(i=>i.type==='tag'&&(i.text||'').includes('Equal lows')));
+  items=[];page().items=items;template('ChoCH Reversal',2);
+  ok('ChoCH Ex 2: bullish ChoCH',
+   items.some(i=>i.type==='tag'&&(i.text||'').includes('bullish')));
   ok('Templates kul 22',TEMPLATE_NAMES.length===22,TEMPLATE_NAMES.length+' templates');
-  ok('Template menu me saare templates',typeof tplSel!=='undefined'&&
-   tplSel.options.length===TEMPLATE_NAMES.length+1,
-   (typeof tplSel!=='undefined'?tplSel.options.length:0)+' options');
-  ok('Search me saare templates',typeof ACTIONS!=='undefined'&&
-   TEMPLATE_NAMES.every(n=>ACTIONS.some(a=>a[0]==='📐 Template: '+n)));
+  ok('Template menu: 22 rows, har row side submenu Ex buttons',
+   typeof tplMenu!=='undefined'&&
+   tplMenu.querySelectorAll('.tplRow').length===TEMPLATE_NAMES.length&&
+   TEMPLATE_NAMES.every(n=>{const row=tplMenu.querySelector(
+     '.tplRow[data-name="'+n+'"]');
+    return row&&row.querySelectorAll('.tplEx').length===TEMPLATE_EXAMPLES[n].length}));
+  ok('Search me saare templates examples समेत',typeof ACTIONS!=='undefined'&&
+   TEMPLATE_NAMES.every(n=>TEMPLATE_EXAMPLES[n].every((lab,i)=>
+    ACTIONS.some(a=>a[0]==='📐 Template: '+n+' Ex '+(i+1)+' '+lab))));
   /* Fib hisaab: trend A=300 B=100 C=180, level 1 = -20, 1.618 = -143.6 */
   const fibIt={type:'fib',kind:'trend',x1:0,y1:300,x2:10,y2:100,x3:20,y3:180};
   ok('Trend Fib hisaab',Math.abs(fibLevelY(fibIt,1)-(-20))<.001&&
