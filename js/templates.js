@@ -313,31 +313,51 @@ function template(name){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),y0=c.
    detail('SOW: Support ke neeche close, LPSY retest reject = Markdown',bx+450,dY+72,col,BX(16),62);
   }
  }
- else if(name==='ChoCH Reversal'){dx=46;
-  /* Uptrend ke HH/HL ke baad pehli bearish CLOSE aakhri confirm HL (56)
-     ke neeche = ChoCH. Phir lower-high retest aur lower low. Ye sirf
-     ChoCH Reversal hai — entry trade is template me nahi. */
-  const data=[[150,105,96,158,36],[105,62,52,112,36],[62,28,18,70,36],
-   [28,58,22,66,32],[58,78,52,86,32],[78,34,26,84,36],[34,-12,-22,42,38],
-   [-12,22,-18,30,32],[22,48,16,56,32],[48,2,-6,54,36],[2,-38,-48,10,38],
-   [-38,4,-44,12,32],[4,38,-2,46,32],[38,78,32,86,38],[78,52,44,84,32],
-   [52,96,46,104,38]];
-  line(X(8),56,X(15)+30,56,'#7c3aed',[7,5]);
+ else if(name==='ChoCH Reversal'){dx=48;
+  /* REAL ChoCH (Rayyan pic 2/3 jaisa bara move, chhoti sajawati candles
+     nahi): pehle tez uptrend impulse HH (i5 high -86), pullback HL
+     (i8 low -18), phir rally HH break CLOSE karke naya HH (i11 high -148)
+     — tab HL confirm hota hai. Top se bari bearish candles girti hain aur
+     i14 confirm HL (-18) ke NEECHE bearish CLOSE (28) karti hai = ChoCH.
+     Sirf wick HL ke neeche jana ChoCH nahi, close lazmi hai. ChoCH line
+     HL swing low se nikalti hai (origin i8). Phir retest par lower high
+     (i15 high -10, line ke neeche hi rehta hai), phir LL (i17).
+     Wave points 0-5 line ke saath: (0) origin low, (1) HH, (2) HL,
+     (3) naya HH top, (4) retest LH, (5) LL. Arrows ki bheed nahi —
+     detail notes neeche saaf, bina lambe arrows ke. Entry trade is
+     template me nahi (jitna naam, sirf utna). */
+  const data=[[190,148,140,198,38],[148,104,96,156,38],[104,58,50,112,38],
+   [58,12,4,66,38],[12,-36,-44,20,38],[-36,-78,-86,-28,38],
+   [-78,-52,-86,-44,34],[-52,-30,-60,-22,32],[-30,-24,-38,-18,32],
+   [-24,-62,-70,-16,36],[-62,-104,-112,-54,36],[-104,-140,-148,-96,38],
+   [-140,-96,-148,-88,36],[-96,-42,-104,-34,38],[-42,28,-50,36,40],
+   [28,-2,-10,36,34],[-2,58,-10,66,38],[58,112,50,120,38]];
+  line(X(8),-18,X(17)+34,-18,'#7c3aed',[7,5]);   /* ChoCH line HL swing low se */
   candles(data);
-  volBars(data,[42,48,54,22,20,50,58,24,20,54,62,26,34,66,24,58],310);
-  tag('CHOCH REVERSAL',x0-40,-190,'#7c3aed');
-  tagSide('HH',X(2)-15,18,'above','#059669');
-  tagSide('HL',X(4)-15,86,'below','#059669');
-  tagSide('HH',X(10)-15,-48,'above','#059669');
-  tagSide('HL',X(8)-15,56,'below','#059669');
-  tagSide('ChoCH',X(13)-28,86,'below','#7c3aed');
-  tagSide('LH',X(14)-15,44,'above','#dc2626');
-  tagSide('LL',X(15)-15,104,'below','#dc2626');
-  detailLane(310,[
-   ['ChoCH: HL ke neeche bearish CLOSE',X(13),78,'#7c3aed'],
-   ['Retest par lower high bana',X(14),44,'#dc2626'],
-   ['Sirf wick neeche jana ChoCH nahi',X(12),46,'#d97706'],
-   ['Volume shift candle par zyada, retest kam',X(13),310-66,'#64748b']]);
+  /* Volume: impulse/rally zyada, pullback kam, ChoCH shift candle sab se
+     zyada, retest kam, LL par dobara zyada. */
+  volBars(data,[44,50,56,60,64,68,30,26,22,54,62,66,58,64,72,28,60,64],300);
+  /* Wave 0-5 points (chhota circle + bracket number, neeli line) */
+  const wSeries=uid();
+  [[0,X(0)-28,198],[1,X(5)+28,-86],[2,X(8)+28,-18],[3,X(11)+28,-148],
+   [4,X(15)+28,-10],[5,X(17)+28,120]].forEach(([n,wx,wy])=>
+   add.push({...base(),type:'wave',x:wx,y:y0+wy,text:String(n),waveNum:n,
+    waveSeries:wSeries,color:'#3b82f6'}));
+  waveNext=0;curWaveSeries=null;
+  tag('CHOCH REVERSAL',x0-40,-214,'#7c3aed');
+  tagSide('HH',X(11)-64,-148,'above','#059669');
+  tagSide('HL',X(8)-52,-18,'below','#059669');
+  tagSide('ChoCH',X(14)-30,36,'below','#7c3aed');
+  tagSide('LH',X(15)-15,-10,'above','#dc2626');
+  tagSide('LL',X(17)-15,120,'below','#dc2626');
+  /* Detail notes: volume ke neeche, bina arrows ki bheed ke */
+  const notes=[['HL confirm: HH break CLOSE ke baad','#059669'],
+   ['ChoCH: HL ke neeche bearish CLOSE','#7c3aed'],
+   ['Sirf wick neeche jana ChoCH nahi','#d97706'],
+   ['Retest par lower high (LH) bana','#dc2626'],
+   ['Volume shift candle par zyada, retest kam','#64748b'],
+   ['Phir lower low (LL) — trend palat gaya','#dc2626']];
+  notes.forEach((n,i)=>tag(n[0],x0-40+(i%2)*400,372+Math.floor(i/2)*36,n[1],13));
  }
  else if(name==='Double Top'||name==='Double Bottom'){dx=46;
   const dir=name==='Double Top'?1:-1,top=dir>0,col=top?'#dc2626':'#059669';
@@ -644,8 +664,22 @@ function runSelfTest(){
     ['SC climax','Spring','SOS','LPS'].every(t=>texts.includes(t)));
    if(name==='Distribution')ok('Distribution: BC climax + UTAD + SOW + LPSY',
     ['BC climax','UTAD','SOW','LPSY'].every(t=>texts.includes(t)));
-   if(name==='ChoCH Reversal')ok('ChoCH: HH/HL ke baad ChoCH + LH + LL',
-    ['HH','HL','ChoCH','LH','LL'].every(t=>texts.includes(t)));
+   if(name==='ChoCH Reversal'){const cs=candles.slice().sort((a,b)=>a.x-b.x),
+     wv=items.filter(i=>i.type==='wave').sort((a,b)=>a.waveNum-b.waveNum),
+     lvl=items.find(i=>i.type==='line'&&i.color==='#7c3aed'&&i.y1===i.y2);
+    ok('ChoCH: HH/HL ke baad ChoCH + LH + LL',
+     ['HH','HL','ChoCH','LH','LL'].every(t=>texts.includes(t)));
+    ok('ChoCH: wave points 0,1,2,3,4,5 line ke saath',
+     wv.map(i=>i.text).join(',')==='0,1,2,3,4,5'&&
+     wv.every(i=>i.waveSeries===wv[0].waveSeries));
+    ok('ChoCH: HL confirm — rally ne HH break close kiya',
+     cs[10].bodyTop<cs[5].highY&&cs[11].highY<cs[5].highY);
+    ok('ChoCH: line HL swing low se, bearish CLOSE us ke neeche',
+     !!lvl&&Math.abs(lvl.y1-cs[8].lowY)<.01&&cs[14].side==='bear'&&
+     cs[14].bodyBottom>lvl.y1&&cs[13].bodyBottom<lvl.y1);
+    ok('ChoCH: retest LH line ke neeche, phir LL',
+     !!lvl&&cs[15].highY>lvl.y1&&cs[15].highY>cs[11].highY&&
+     cs[17].lowY>cs[8].lowY&&cs[17].bodyBottom>cs[14].bodyBottom);}
    if(name==='Double Top')ok('Double Top: Top 1/2 + Neckline + Retest',
     ['Top 1','Top 2','Neckline','Break close','Retest'].every(t=>texts.includes(t)));
    if(name==='Double Bottom')ok('Double Bottom: Bottom 1/2 + Neckline + Retest',
