@@ -199,8 +199,8 @@ function bounds(it){
  if(it.type==='trade')return{x:Math.min(it.x1,it.x2),y:Math.min(it.tp,it.sl,it.entry),w:Math.max(40,Math.abs(it.x2-it.x1)),h:Math.max(20,Math.abs(it.tp-it.sl))};
  if(it.type==='image')return{x:it.x,y:it.y,w:it.w,h:it.h};
  if(it.type==='pen'){const xs=it.points.map(p=>p.x),ys=it.points.map(p=>p.y);return{x:Math.min(...xs),y:Math.min(...ys),w:Math.max(8,Math.max(...xs)-Math.min(...xs)),h:Math.max(8,Math.max(...ys)-Math.min(...ys))}}
- ctx.font='bold 17px "Segoe UI",sans-serif';const w=Math.max(36,ctx.measureText(it.text||'').width);
- return{x:it.x-(it.type==='wave'?16:2),y:it.y-20,w:w+6,h:28};
+ const fs=it.fs||17;ctx.font='bold '+fs+'px "Segoe UI",sans-serif';const w=Math.max(36,ctx.measureText(it.text||'').width);
+ return{x:it.x-(it.type==='wave'?16:7),y:it.y-fs-4,w:w+14,h:fs+11};
 }
 function handles(it){
  if(it.type==='candle'){const m=candleM(it),my=(m.bodyTop+m.bodyBottom)/2;return[
@@ -336,9 +336,9 @@ function drawItem(it,now){
   ctx.beginPath();ctx.moveTo(it.points[0].x,it.points[0].y);it.points.forEach(p=>ctx.lineTo(p.x,p.y));ctx.stroke();}
  else if(it.type==='wave'){ctx.beginPath();ctx.arc(it.x,it.y-7,15,0,Math.PI*2);ctx.fillStyle=c;ctx.fill();
   ctx.fillStyle='#fff';ctx.font='bold 16px "Segoe UI",sans-serif';ctx.textAlign='center';ctx.fillText(it.text,it.x,it.y-1);ctx.textAlign='left';}
- else if(it.type==='text'||it.type==='tag'){ctx.font='bold 17px "Segoe UI",sans-serif';
+ else if(it.type==='text'||it.type==='tag'){const fs=it.fs||17;ctx.font='bold '+fs+'px "Segoe UI",sans-serif';
   if(it.type==='tag'){const w=ctx.measureText(it.text).width;ctx.fillStyle=rgba(c,.16);ctx.strokeStyle=c;ctx.lineWidth=1.8*lw;
-   ctx.beginPath();ctx.roundRect(it.x-7,it.y-21,w+14,28,7);ctx.fill();ctx.stroke();}
+   ctx.beginPath();ctx.roundRect(it.x-7,it.y-fs-4,w+14,fs+11,7);ctx.fill();ctx.stroke();}
   ctx.fillStyle=c;ctx.fillText(it.text,it.x,it.y);}
  /* Selection glow + bare handles (sirf single par handles) */
  if(!exporting&&selectedIds.has(it.id)&&effTool()!=='eraser'){const b=bounds(it);
