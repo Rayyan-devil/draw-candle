@@ -71,7 +71,7 @@ par right-click → "Open with Live Server" chal jayega.
   grid, 🧲 snap magnet, Compact toolbar, mobile touch + pinch zoom
 - Export: PNG, 🖼 WebP, JSON save/load, image import (compress hokar lagti hai)
 - **Autosave do backup slots me** — ek kharab ho to doosra load ho jata hai
-- **🩺 Self Test** button templates ki geometry + label overlap check chalata hai (70 checks),
+- **🩺 Self Test** button templates ki geometry + label overlap check chalata hai (74 checks),
   **📜 Log** me structured error log dikhta hai
 
 ## Security (CSP)
@@ -86,3 +86,45 @@ nahi, koi API key nahi. Internet ke baghair chalti hai.
 Purani ek-file version `TradingWhiteboardPro.html` is folder se bahar
 waisi hi rakhi hai — kisi ko ek hi file bhejni ho to wo bhej do,
 kaam karna ho to ye folder wala project behtar hai (code saaf, alag alag).
+
+## Cache / naya version (hard refresh nahi chahiye)
+
+**Maujooda version: v20261225.3** — ye number board par neeche left
+zoom bar me bhi dikhta hai.
+
+User ko hard refresh (Ctrl+F5) karne ki zaroorat nahi. Sirf refresh
+karo ya site band karke dobara kholo, naya code khud load hoga:
+
+- `index.html` me saare CSS/JS links par version query hai
+  (`css/style.css?v=20261225.3`, `js/app.js?v=20261225.3` waghera) —
+  version badalte hi browser purana cached CSS/JS nahi uthata.
+- `index.html` me `Cache-Control: no-cache, no-store` meta lines aur
+  `app-version` meta hai.
+- Purana service worker ho to code khud use unregister kar deta hai
+  aur apni (whiteboard wali) cache saaf kar deta hai. Back/forward
+  cache se purana code wapas aye to page khud fresh load ho jata hai.
+- Agar kabhi purana/naya code mix load ho jaye to page ek dafa
+  `?v=<version>` ke saath khud fresh load ho jata hai (loop nahi banta).
+
+**Saaf hadd:** agar browser ne purana `index.html` hi cache kar rakha
+hai to naya code pehli dafa khud nahi aa sakta — us ek dafa ke liye
+hard refresh ya naya link (`?v=...` wala) chahiye hoga. Ek dafa naya
+index mil jaye to us ke baad ke saare updates bina hard refresh ke
+fresh ayenge. GitHub Pages ke server headers hamare control me nahi,
+is liye asal bharosa version query par hai, meta lines sirf madad hain.
+
+### Har update par lazmi checklist (version badlo)
+
+Naya code push karne se pehle version number badlo, warna browser
+purana CSS/JS cache se utha sakta hai. Ek hi naya number in sab
+jagah rakho:
+
+1. `index.html` — `app-version` meta, neeche wala version badge,
+   aur saare CSS/JS `?v=` links
+2. `js/storage.js` — `APP_VERSION`
+3. Ek-file wali `TradingWhiteboardPro.html` — wahi meta, badge aur
+   `APP_VERSION`
+4. Is README me upar wala version number
+
+🩺 Self Test ye check bhi chalata hai ke meta, badge aur saare
+`?v=` links ek hi version par hain.
