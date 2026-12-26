@@ -189,3 +189,30 @@ body.present #tplMenu{display:none!important}
 .themeText b{font-size:13.5px}
 .themeText small{font-size:11.5px;color:var(--muted);font-weight:620}
 body.present #themeMenu{display:none!important}
+
+/* Naye features: split compare, template step play, mere templates.
+   Compare canvas right half par hai; editing left board par hoti hai,
+   right sirf dekhne/compare ke liye hai (pointer-events none). */
+#compareCanvas{position:fixed;right:0;top:0;width:50vw;height:100dvh;z-index:60;display:none;border-left:3px solid var(--accent);pointer-events:none;background:var(--bg)}
+body.splitOn #compareCanvas{display:block}
+#compareLabel{position:fixed;right:12px;top:118px;z-index:61;display:none;background:rgba(15,23,42,.88);color:#fff;padding:7px 12px;border-radius:999px;font-size:12.5px;font-weight:750;pointer-events:none;max-width:46vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.splitOn #compareLabel{display:block}
+#playBar{position:fixed;bottom:108px;left:50%;transform:translateX(-50%);z-index:99;display:none;align-items:center;gap:5px;background:var(--panel);border:1px solid var(--border);border-radius:999px;padding:6px 8px;box-shadow:0 14px 36px rgba(0,0,0,.24);max-width:98vw;overflow-x:auto;scrollbar-width:none}
+#playBar.show{display:flex}
+#playBar .btn{min-height:36px;border:1px solid var(--border)}
+#playProgress{font-size:12.5px;font-weight:850;color:var(--muted);white-space:nowrap;padding:0 5px}
+#myTplPanel{position:fixed;right:10px;top:118px;width:320px;max-width:94vw;max-height:76dvh;overflow-y:auto;background:var(--panel);border:1px solid var(--border);border-radius:15px;box-shadow:0 18px 44px rgba(0,0,0,.28);z-index:98;padding:13px 14px;display:none;scrollbar-width:thin;touch-action:pan-y}
+#myTplPanel.show{display:block}
+#myTplPanel h3{font-size:16px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+#myTplPanel .sub{font-size:12px;color:var(--muted);font-weight:650;margin:3px 0 10px;line-height:1.45}
+#myTplPanel .closeBtn{border:0;background:var(--hover);color:var(--text);width:32px;height:32px;border-radius:8px;cursor:pointer;font-weight:900;flex:none}
+.myTplRow{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center;padding:8px 0;border-top:1px solid var(--border)}
+.myTplRow b{font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.myTplRow small{display:block;color:var(--muted);font-weight:650}
+.myTplRow .btn{min-height:34px;padding:6px 9px;border:1px solid var(--border)}
+.myTplRow .del{color:#dc2626}
+.myTplSave{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.myTplSave .btn{border:1px solid var(--border);min-height:36px}
+.myTplSave .primary{background:var(--accent);color:#fff}
+body.present #compareCanvas,body.present #compareLabel,body.present #playBar,body.present #myTplPanel{display:none!important}
+@media(max-width:760px){#compareLabel{top:150px;font-size:11px}#myTplPanel{right:6px;top:150px;width:292px}#playBar{bottom:104px}}
