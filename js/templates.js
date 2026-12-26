@@ -1569,6 +1569,59 @@ function runSelfTest(){
   applyColor('#f59e0b');
   ok('User khud rang click kare to selected Fib rang badla',
    fibSel.color==='#f59e0b'&&fibSel.levels.every(l=>l.color==='#f59e0b'));
+  /* ⇄ Reverse (Buy <-> Sell): FVG + candles group ulta, dobara
+     Reverse par asal haalat wapas. Trade LONG->SHORT RR wahi,
+     zone Supply<->Demand, labels HH->LL, locked reverse nahi. */
+  const revGroup=[
+   {id:'rv_c1',type:'candle',side:'bull',x:100,bodyTop:180,bodyBottom:240,
+    highY:170,lowY:252,width:30,color:'#10b981'},
+   {id:'rv_c2',type:'candle',side:'bull',x:160,bodyTop:120,bodyBottom:175,
+    highY:112,lowY:186,width:30,color:'#10b981'},
+   {id:'rv_fvg',type:'zone',x1:80,y1:176,x2:340,y2:196,
+    label:'FVG',color:'#10b981'},
+   {id:'rv_tag',type:'tag',x:160,y:100,text:'HH',color:'#059669'}];
+  const revOrig=JSON.stringify(revGroup);
+  reverseItems(revGroup);
+  ok('Reverse: buy candles bear ho gayin, FVG sell (laal) ho gaya',
+   revGroup[0].side==='bear'&&revGroup[1].side==='bear'&&
+   revGroup[0].color==='#ef4444'&&revGroup[2].color==='#ef4444'&&
+   revGroup[2].label==='FVG'&&revGroup[3].text==='LL');
+  ok('Reverse: group rishta waisa (FVG ab bhi candles ke beech)',
+   revGroup[2].y1<revGroup[2].y2&&
+   revGroup[0].bodyTop<revGroup[1].bodyTop);
+  reverseItems(revGroup);
+  ok('Reverse dobara = asal haalat wapas',
+   JSON.stringify(revGroup.map(({dir,...rest})=>rest))===
+   JSON.stringify(JSON.parse(revOrig)));
+  const revTrade=[{id:'rv_tr',type:'trade',x1:0,x2:90,
+   entry:200,tp:140,sl:230,color:'#2563eb'}];
+  const rrBefore=Math.abs(140-200)/Math.abs(200-230);
+  reverseItems(revTrade);
+  ok('Reverse: LONG -> SHORT, entry wahi, RR wahi',
+   revTrade[0].entry===200&&revTrade[0].tp>revTrade[0].entry&&
+   revTrade[0].sl<revTrade[0].entry&&
+   Math.abs(Math.abs(revTrade[0].tp-200)/Math.abs(200-revTrade[0].sl)-rrBefore)<1e-9);
+  const revZone=[{id:'rv_z',type:'zone',x1:0,y1:100,x2:200,y2:140,
+   label:'Demand',color:'#10b981'}];
+  reverseItems(revZone);
+  ok('Reverse: Demand -> Supply, rang laal, box wahi jagah',
+   revZone[0].label==='Supply'&&revZone[0].color==='#ef4444'&&
+   revZone[0].y1===100&&revZone[0].y2===140);
+  const revFib=[{id:'rv_fib',type:'fib',kind:'retr',x1:0,y1:300,x2:200,y2:100,
+   x3:200,y3:100,color:'#2563eb',
+   levels:[{v:0,show:true,color:'#64748b'},{v:.618,show:true,color:'#f59e0b'}]}];
+  reverseItems(revFib);
+  ok('Reverse: Fib direction ulta (A neeche se upar)',
+   revFib[0].y1===100&&revFib[0].y2===300);
+  items=[{id:'rv_lock',type:'zone',x1:0,y1:0,x2:100,y2:40,
+   label:'FVG',color:'#10b981',locked:true}];
+  page().items=items;selectedIds=new Set(['rv_lock']);
+  reverseSel();
+  ok('Reverse: locked cheez reverse nahi hui',
+   items[0].color==='#10b981'&&hint.textContent.includes('Locked'));
+  ok('Reverse: right-click menu + search me option hai',
+   typeof reverseSel==='function'&&
+   ACTIONS.some(a=>a[0].includes('Reverse')));
  }catch(e){
   ok('Self test chala',false,String(e&&e.message||e));
   logEvent('error','self_test_crash',String(e&&e.message||e));
