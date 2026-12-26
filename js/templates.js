@@ -2025,6 +2025,74 @@ function runSelfTest(){
   ok('Position marking: select/drag par active handle waisa hi',
    activeTradeMarkingItems()[0]===tvLong&&drawTradeMarkings()===3);
   mode=null;activeHandle=null;tvMode=true;
+  /* 12 Position Setting (double-click): custom price + lot,
+     live profit/loss/RR, galat tartib par Save band */
+  ok('Position dark chase: bold rang hisse ke mutabiq (green hisse me green, red me red)',
+   chaseLong.region==='tp'&&chaseLong.fill.includes('5,150,105')&&
+   chaseLoss.region==='sl'&&chaseLoss.fill.includes('220,38,38')&&
+   chaseShort.region==='tp'&&chaseShort.fill.includes('5,150,105'));
+  const setLong=tradeSettingsCalc(true,4500,4550,4480,.02);
+  ok('Position Setting: LONG custom price + lot profit/loss/RR hisaab',
+   setLong.valid&&setLong.reward===50&&setLong.risk===20&&
+   Math.abs(setLong.rr-2.5)<1e-9&&
+   Math.abs(setLong.targetAmount-100)<1e-9&&
+   Math.abs(setLong.stopAmount+40)<1e-9);
+  const setShort=tradeSettingsCalc(false,4500,4450,4520,.02);
+  const setBad=tradeSettingsCalc(true,4500,4480,4520,.01);
+  ok('Position Setting: SHORT hisaab sahi, galat tartib roki gayi',
+   setShort.valid&&Math.abs(setShort.targetAmount-100)<1e-9&&
+   !setBad.valid&&setBad.error.includes('tartib galat'));
+  const setItem={...tvLong,id:'tv_setting'};
+  items=[setItem];page().items=items;selectedIds=new Set([setItem.id]);
+  undoStack=[];const undoBefore=undoStack.length;
+  const setBlocked=applyTradeSettings(setItem,true,4500,4480,4520,.05);
+  ok('Position Setting: galat tartib Save nahi hua, kuch nahi badla',
+   !setBlocked.valid&&setItem.entry===200&&setItem.tp===120&&
+   setItem.sl===240&&setItem.qty===.01&&undoStack.length===undoBefore);
+  const setApplied=applyTradeSettings(setItem,true,4510,4560,4490,.03);
+  const setInfo=tradeInfo(setItem);
+  ok('Position Setting: custom TP/Entry/SL + lot board par laga, Undo step bana',
+   setApplied.valid&&Math.abs(setInfo.entryPrice-4510)<1e-9&&
+   Math.abs(setInfo.tpPrice-4560)<1e-9&&
+   Math.abs(setInfo.slPrice-4490)<1e-9&&setInfo.qty===.03&&
+   Math.abs(setInfo.targetAmount-150)<1e-9&&
+   Math.abs(setInfo.stopAmount+60)<1e-9&&
+   undoStack.length===undoBefore+1);
+  items=[tvLong];page().items=items;selectedIds=new Set([tvLong.id]);
+  openTradeSettings(tvLong);
+  const findInPanel=id=>{let found=null;
+   const walk=el=>{el.children.forEach(c=>{
+    if(c.id===id)found=c;walk(c)})};
+   walk($('tradePanel'));return found};
+  const tpInpEl=findInPanel('tradeTpInp'),
+   warnEl=findInPanel('tradeCalcWarn'),
+   saveBtnEl=findInPanel('tradeSaveBtn'),
+   sumEl=findInPanel('tradeCalcSummary');
+  ok('Position Setting: double-click panel khula, price/lot + live hisaab',
+   $('tradePanel').classList.contains('show')&&
+   tpInpEl.value==='4520.00'&&findInPanel('tradeEntryInp').value==='4500.00'&&
+   findInPanel('tradeSlInp').value==='4490.00'&&
+   sumEl.textContent.includes('+$20.00')&&
+   sumEl.textContent.includes('-$10.00')&&
+   sumEl.textContent.includes('RR 1:2.00')&&!saveBtnEl.disabled);
+  tpInpEl.value='4480';tpInpEl.oninput();
+  const panelBlocked=saveBtnEl.disabled&&
+   warnEl.classList.contains('show')&&
+   warnEl.textContent.includes('tartib galat');
+  tpInpEl.value='4540';tpInpEl.oninput();
+  ok('Position Setting: panel me galat tartib warning + Save band, sahi par live RR',
+   panelBlocked&&!saveBtnEl.disabled&&
+   sumEl.textContent.includes('+$40.00')&&
+   sumEl.textContent.includes('RR 1:4.00'));
+  saveBtnEl.click();
+  ok('Position Setting: panel Save se TP badla, panel band',
+   Math.abs(tradeInfo(tvLong).tpPrice-4540)<1e-9&&
+   !$('tradePanel').classList.contains('show'));
+  tvLong.tp=120;tvLong.qty=.01;tradeQty=.01;closeTradeSettings();
+  ok('Position Setting: right-click/search/align bar me option hai',
+   typeof openTradeSettings==='function'&&
+   ACTIONS.some(a=>a[0].includes('Position Setting'))&&
+   !!$('tradeSetBtn'));
   setTvMode(false);
   ok('TV Chart OFF: crosshair saaf, purana board wapas',
    !tvMode&&crosshairPos===null);
