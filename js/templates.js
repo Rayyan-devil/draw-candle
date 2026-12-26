@@ -1053,7 +1053,7 @@ function template(name,ex=1){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),
     t.x=tb.x1-w-2});
  }
  items.push(...add);selectedIds.clear();lastSelSig='';setTool('select');save();schedule();
- hint.textContent=name+' Ex '+ex+' ('+exList[ex-1]+') template lag gaya. Ab apne hisaab se drag karke badlo.';}
+ hint.textContent=name+' Ex '+ex+' ('+exList[ex-1]+') template lag gaya. ▶ Step Play se candle ek ek karke dekho, ya drag karke badlo.';}
 
 
 /* ---------- 🩺 Self Test — templates geometry + overlap + system check ----------
@@ -1063,7 +1063,11 @@ function runSelfTest(){
  const checks=[];const ok=(name,cond,detail)=>checks.push({name,pass:!!cond,detail:detail||''});
  const savedItems=items,savedUndo=undoStack.slice(),savedRedo=redoStack.slice(),
   savedSel=new Set(selectedIds),savedTool=tool,savedWaveNext=waveNext,savedSeries=curWaveSeries,
-  savedZoneSel=zoneSel.value,savedColor=color;
+  savedZoneSel=zoneSel.value,savedColor=color,
+  savedAutoNext=candlePenAutoNext,savedNextPos=nextCandlePos,
+  savedPriceScaleOn=priceScaleOn,savedPriceBase=priceBase,
+  savedPriceAnchorY=priceAnchorY,savedDollarsPerUnit=dollarsPerUnit,
+  savedSplitOn=splitOn,savedMyTplRaw=localStorage.getItem(MY_TPL_KEY);
  /* Tag ka takreeban box (font 17 ya detail 13) overlap check ke liye */
  const tagBox=t=>{const fs=t.fs||17,w=(t.text||'').length*fs*.62+14;
   return{x1:t.x-7,y1:t.y-fs-4,x2:t.x-7+w,y2:t.y+7}};
@@ -1756,6 +1760,136 @@ function runSelfTest(){
   ok('Candle Pen: toolbar + hint + search me hai',
    TOOLS.some(t=>t[0]==='candlepen')&&!!HINTS.candlepen&&
    HINTS.candlepen.includes('BUY')&&HINTS.candlepen.includes('SELL'));
+
+  /* ---------- Naye features (26 Dec) ---------- */
+  const featureBtnText=[...document.querySelectorAll('#bar2 .btn')]
+   .map(b=>b.textContent).join(' | ');
+  ok('Naye features toolbar me hain',
+   ['Auto Next','Selected PNG','Step Play','Split Compare','Price Scale',
+    'Mere Templates','Share Link','Voice Note']
+    .every(t=>featureBtnText.includes(t)),featureBtnText.slice(0,180));
+  ok('Naye features Ctrl+K search me hain',
+   ['Auto Next','Selected PNG','Step Play','Split Compare','Price Scale',
+    'Mere Templates','Share Link','Voice Note']
+    .every(t=>ACTIONS.some(a=>a[0].includes(t))));
+  /* 1 Auto Next: aakhri candle ke baad marker agli jagah par */
+  items=[{id:'feat_c1',type:'candle',side:'bull',x:100,bodyTop:180,
+   bodyBottom:240,highY:170,lowY:252,width:30,color:'#10b981'}];
+  page().items=items;nextCandlePos=null;setAutoNext(true);
+  ok('Auto Next: marker agli candle ki jagah (x+52, close par)',
+   candlePenAutoNext&&nextCandlePos.x===152&&nextCandlePos.y===180);
+  setAutoNext(false);
+  ok('Auto Next OFF: marker saaf',!candlePenAutoNext&&nextCandlePos===null);
+  /* 2 Selected PNG: sirf selected items ka canvas, ctx wapas asal */
+  const selCanvas=renderItemsCanvas([
+   {id:'feat_s1',type:'candle',side:'bull',x:100,bodyTop:100,
+    bodyBottom:180,highY:90,lowY:192,width:30,color:'#10b981'},
+   {id:'feat_s2',type:'zone',x1:150,y1:120,x2:320,y2:150,
+    label:'FVG',color:'#10b981'}],20);
+  ok('Selected PNG: sirf selected hissa canvas bana, ctx restore',
+   !!selCanvas&&selCanvas.width>300&&selCanvas.height>150&&
+   ctx.canvas===canvas&&typeof exportSelectedPNG==='function',
+   selCanvas?selCanvas.width+'x'+selCanvas.height:'canvas nahi bana');
+  /* 3 Step Play: title pehle, candles left-to-right, detail aakhir */
+  items=[
+   {id:'feat_title',type:'tag',x:0,y:0,text:'UPTREND',color:'#059669'},
+   {id:'feat_pc1',type:'candle',side:'bull',x:100,bodyTop:180,
+    bodyBottom:240,highY:170,lowY:252,width:30,color:'#10b981'},
+   {id:'feat_pc2',type:'candle',side:'bull',x:170,bodyTop:120,
+    bodyBottom:180,highY:110,lowY:192,width:30,color:'#10b981'},
+   {id:'feat_detail',type:'tag',x:0,y:400,fs:13,
+    text:'Detail wajah wali lambi line yahan hai',color:'#64748b'}];
+  page().items=items;
+  const featSteps=buildPlaySteps(items);
+  ok('Step Play: tartib title, candle 1, candle 2, detail',
+   featSteps.length===4&&featSteps[0].ids[0]==='feat_title'&&
+   featSteps[1].ids[0]==='feat_pc1'&&featSteps[3].ids[0]==='feat_detail',
+   featSteps.map(x=>x.ids.join('+')).join(' > '));
+  startTemplatePlay(false);
+  ok('Step Play: shuru me kuch reveal nahi, controls maujood',
+   !!playState&&playState.idx===0&&playState.revealed.size===0&&
+   $('playBar').classList.contains('show'));
+  setPlayStep(2);
+  ok('Step Play: Next se step barha, Prev ka rasta hai',
+   playState.idx===2&&playState.revealed.has('feat_title')&&
+   playState.revealed.has('feat_pc1')&&!playState.revealed.has('feat_pc2'));
+  setPlayStep(1);
+  ok('Step Play: Prev se step peeche gaya',
+   playState.idx===1&&!playState.revealed.has('feat_pc1'));
+  stopTemplatePlay();
+  ok('Step Play: band karne par poora board wapas',
+   playState===null&&!$('playBar').classList.contains('show'));
+  /* 4 Split Compare: right board source + draw, ctx restore */
+  items=[{id:'feat_cmp',type:'candle',side:'bull',x:100,bodyTop:180,
+   bodyBottom:240,highY:170,lowY:252,width:30,color:'#10b981'}];
+  page().items=items;setSplit(true);
+  const cmpSrc=compareSource();drawCompare(performance.now());
+  ok('Split Compare: right source + label + ctx restore',
+   splitOn&&document.body.classList.contains('splitOn')&&
+   cmpSrc.list.length>=1&&cmpSrc.label.includes('Compare')&&
+   ctx.canvas===canvas,cmpSrc.label);
+  setSplit(false);
+  ok('Split Compare OFF: body class saaf',
+   !splitOn&&!document.body.classList.contains('splitOn'));
+  /* 5 Price Scale: anchor=base, upar price zyada, candle hisaab */
+  priceBase=4500;priceAnchorY=200;dollarsPerUnit=.25;priceScaleOn=true;
+  const featInfo=candlePriceInfo({type:'candle',side:'bull',x:100,
+   bodyTop:120,bodyBottom:200,highY:100,lowY:220,width:30});
+  ok('Price Scale: anchor par base, upar zyada neeche kam',
+   priceAtY(200)===4500&&priceAtY(100)===4525&&priceAtY(300)===4475);
+  ok('Price Scale: candle O/H/L/C dollar hisaab',
+   featInfo.open===4500&&featInfo.close===4520&&
+   featInfo.high===4525&&featInfo.low===4495&&
+   Math.abs(featInfo.bodyMove-20)<1e-9);
+  drawPriceScale();
+  ok('Price Scale: right axis draw ho gayi',priceScaleOn);
+  /* 6 Mere Templates: store, list, apply (delete confirm wala hai,
+     test me store se saaf karke wahi rasta check kiya) */
+  const featTpl={id:'feat_tpl',name:'SelfTest Template',createdAt:Date.now(),
+   items:[{id:'feat_tpl_c',type:'candle',side:'bull',x:0,bodyTop:-40,
+    bodyBottom:40,highY:-52,lowY:52,width:30,color:'#10b981'}]};
+  storeMyTemplates([featTpl,...loadMyTemplates()
+   .filter(t=>t.id!=='feat_tpl')]);
+  ok('Mere Templates: naam se save/list me aya',
+   loadMyTemplates().some(t=>t.id==='feat_tpl'&&t.name==='SelfTest Template'));
+  items=[];page().items=items;applyMyTemplate('feat_tpl');
+  ok('Mere Templates: apply se board par lag gaya, naya id',
+   items.length===1&&items[0].type==='candle'&&items[0].id!=='feat_tpl_c');
+  storeMyTemplates(loadMyTemplates().filter(t=>t.id!=='feat_tpl'));
+  ok('Mere Templates: delete rasta (store se hata)',
+   !loadMyTemplates().some(t=>t.id==='feat_tpl')&&
+   typeof deleteMyTemplate==='function');
+  /* 7 Share Link: encode/decode roundtrip, unicode समेत */
+  const featShare={app:'TradingWhiteboardPro',version:6,
+   pages:[{name:'Buy setup — ٹیسٹ',items:[{id:'feat_sh',type:'tag',
+    x:10,y:20,text:'HH ✔',color:'#059669'}],panX:0,panY:0,scale:1}],
+   pageIdx:0};
+  const featEncoded=encodeSharePayload(featShare);
+  const featDecoded=decodeSharePayload(featEncoded);
+  ok('Share Link: board encode/decode roundtrip sahi',
+   featEncoded.startsWith('p.')&&
+   featDecoded.pages[0].name===featShare.pages[0].name&&
+   featDecoded.pages[0].items[0].text==='HH ✔',
+   featEncoded.length+' chars');
+  ok('Share Link: payload me saare pages jate hain',
+   sharePayloadObject().pages.length===pages.length);
+  /* 8 Voice Note: duration, bounds, mehfooz audio hi restore ho */
+  ok('Voice Note: duration format 1:05',
+   fmtVoiceDuration(65)==='1:05'&&fmtVoiceDuration(9)==='0:09');
+  const featVoice=restoreItems([
+   {id:'feat_v1',type:'voice',x:10,y:20,w:190,h:54,text:'Voice note',
+    duration:65,audio:'data:audio/webm;base64,QUJD',color:'#8b5cf6'},
+   {id:'feat_v2',type:'voice',x:10,y:90,w:190,h:54,text:'Voice note',
+    duration:3,audio:'javascript:alert(1)',color:'#8b5cf6'}]);
+  ok('Voice Note: sahi audio restore, ghair mehfooz roka gaya',
+   featVoice[0].audio.startsWith('data:audio/')&&!featVoice[1].audio&&
+   bounds(featVoice[0]).w===190);
+  items=featVoice;page().items=items;drawItem(featVoice[0],performance.now());
+  ok('Voice Note: board pill draw + record/play functions maujood',
+   typeof toggleVoiceRecord==='function'&&
+   typeof toggleVoicePlay==='function'&&
+   document.querySelector('meta[http-equiv="Content-Security-Policy"]')
+    .getAttribute('content').includes('media-src'));
   ok('Reverse: right-click menu + search me option hai',
    typeof reverseSel==='function'&&
    ACTIONS.some(a=>a[0].includes('Reverse')));
@@ -1765,6 +1899,14 @@ function runSelfTest(){
  }finally{
   items=savedItems;page().items=items;undoStack=savedUndo;redoStack=savedRedo;
   selectedIds=savedSel;lastSelSig='';setTool(savedTool);
+  stopTemplatePlay();stopVoicePlayback();
+  candlePenAutoNext=savedAutoNext;nextCandlePos=savedNextPos;
+  priceScaleOn=savedPriceScaleOn;priceBase=savedPriceBase;
+  priceAnchorY=savedPriceAnchorY;dollarsPerUnit=savedDollarsPerUnit;
+  splitOn=savedSplitOn;compareCacheKey='';
+  if(savedMyTplRaw===null)localStorage.removeItem(MY_TPL_KEY);
+  else localStorage.setItem(MY_TPL_KEY,savedMyTplRaw);
+  syncFeatureUI();renderMyTplPanel();
   waveNext=savedWaveNext;curWaveSeries=savedSeries;zoneSel.value=savedZoneSel;syncColorUI(savedColor);save();schedule();
  }
  const passed=checks.filter(c=>c.pass).length,failed=checks.filter(c=>!c.pass);
