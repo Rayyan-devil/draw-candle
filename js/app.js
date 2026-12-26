@@ -653,8 +653,9 @@ function draw(now){
  drawTradeMarkings();
  if(!exporting&&splitOn)drawCompare(now)
  /* Empty state guide — board khaali ho tabhi */
- const emptyEl=$('emptyState');
- if(emptyEl)emptyEl.classList.toggle('show',!exporting&&items.length===0&&!draft);
+ const emptyEl=$('emptyState'),showEmpty=!exporting&&items.length===0&&!draft;
+ if(emptyEl&&emptyEl._shown!==showEmpty){emptyEl._shown=showEmpty;
+  emptyEl.classList.toggle('show',showEmpty)}
  if(!exporting){
   /* Snap guide lines */
   ctx.save();ctx.strokeStyle='rgba(245,158,11,.9)';ctx.lineWidth=1.4;ctx.setLineDash([7,5]);
@@ -676,7 +677,8 @@ function draw(now){
    ctx.fillStyle='#fff';ctx.font='bold 14px "Segoe UI",sans-serif';
    ctx.fillText('✂ '+Math.round(w)+' × '+Math.round(h)+' — chhoro to screenshot download',x+6,Math.max(18,y-8));}
  }
- $('zLab').textContent=Math.round(scale*100)+'%';
+ const zTxt=Math.round(scale*100)+'%';
+ if($('zLab').textContent!==zTxt)$('zLab').textContent=zTxt;
  refreshAlignBar();refreshFibPanel();syncZoneSel();
 }
 function resize(){const dpr=Math.min(2,devicePixelRatio||1);canvas.width=innerWidth*dpr;canvas.height=innerHeight*dpr;
@@ -696,7 +698,7 @@ function loop(now){requestAnimationFrame(loop);
   panX+=panVel.x*dt;tPanX=panX;panY+=panVel.y*dt;tPanY=panY;
   const decay=Math.pow(.0018,dt/1000);panVel.x*=decay;panVel.y*=decay;anim=true;
   if(Math.abs(panVel.x)<=.02&&Math.abs(panVel.y)<=.02){panVel={x:0,y:0};save()}}
- if(dirty||anim||selectedIds.size||marquee||cropRect||crosshairPos){dirty=false;draw(now)}}
+ if(!document.hidden&&(dirty||anim||selectedIds.size||marquee||cropRect||crosshairPos)){dirty=false;draw(now)}}
 requestAnimationFrame(loop);
 
 /* ---------- Pointer (mouse + touch + pinch, coalesced sub-pixel) ---------- */
