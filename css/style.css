@@ -216,3 +216,34 @@ body.splitOn #compareLabel{display:block}
 .myTplSave .primary{background:var(--accent);color:#fff}
 body.present #compareCanvas,body.present #compareLabel,body.present #playBar,body.present #myTplPanel{display:none!important}
 @media(max-width:760px){#compareLabel{top:150px;font-size:11px}#myTplPanel{right:6px;top:150px;width:292px}#playBar{bottom:104px}}
+
+/* Position setting panel: double-click position par khulta hai.
+   TP/Entry/SL custom price + lot size, live profit/loss/RR,
+   galat tartib par warning aur Save band. */
+#tradePanel{position:fixed;right:10px;top:50%;transform:translateY(-50%);width:320px;max-width:94vw;max-height:86dvh;overflow-y:auto;background:var(--panel);border:1px solid var(--border);border-radius:15px;box-shadow:0 18px 44px rgba(0,0,0,.28);z-index:99;padding:13px 14px;display:none;scrollbar-width:thin;touch-action:pan-y}
+#tradePanel.show{display:block;animation:popIn .16s cubic-bezier(.34,1.4,.64,1)}
+#tradePanel h3{font-size:16px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+#tradePanel .sub{font-size:12px;color:var(--muted);font-weight:650;margin:3px 0 9px;line-height:1.45}
+#tradePanel .closeBtn{border:0;background:var(--hover);color:var(--text);width:32px;height:32px;border-radius:8px;cursor:pointer;font-weight:900;flex:none}
+#tradePanel .dirRow{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+#tradePanel .dirBtn{min-height:40px;border:1px solid var(--border);background:transparent;color:var(--muted);border-radius:10px;cursor:pointer;font-weight:850;font-size:14px}
+#tradePanel .dirBtn.long.active{background:#d1fae5;color:#047857;border-color:#6ee7b7}
+#tradePanel .dirBtn.short.active{background:#fee2e2;color:#b91c1c;border-color:#fca5a5}
+body.dark #tradePanel .dirBtn.long.active{background:#064e3b;color:#6ee7b7}
+body.dark #tradePanel .dirBtn.short.active{background:#7f1d1d;color:#fca5a5}
+#tradePanel .fld{display:grid;grid-template-columns:118px 1fr;gap:8px;align-items:center;margin:7px 0}
+#tradePanel .fld label{font-size:13px;font-weight:800}
+#tradePanel .fld label.tp{color:#059669}#tradePanel .fld label.entry{color:#2563eb}
+#tradePanel .fld label.sl{color:#dc2626}#tradePanel .fld label.qty{color:var(--muted)}
+#tradePanel .fld input{width:100%;min-height:40px;font-size:15px;padding:6px 9px}
+#tradePanel .calc{margin:11px 0 4px;padding:10px 11px;border:1px solid var(--border);border-radius:11px;background:var(--hover);font-size:13.5px;font-weight:700;line-height:1.65}
+#tradePanel .calc .profit{color:#059669}#tradePanel .calc .loss{color:#dc2626}
+#tradePanel .warn{display:none;margin:9px 0 2px;padding:9px 11px;border-radius:10px;background:#fef3c7;color:#92400e;font-size:13px;font-weight:750;line-height:1.45}
+body.dark #tradePanel .warn{background:#451a03;color:#fcd34d}
+#tradePanel .warn.show{display:block}
+#tradePanel .btnRow{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:11px}
+#tradePanel .btnRow .btn{justify-content:center;min-height:42px;border:1px solid var(--border)}
+#tradePanel .btnRow .primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+#tradePanel .btnRow .primary:disabled{opacity:.38;pointer-events:none}
+body.present #tradePanel{display:none!important}
+@media(max-width:760px){#tradePanel{right:6px;width:296px;max-height:80dvh}}
