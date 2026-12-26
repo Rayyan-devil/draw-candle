@@ -239,6 +239,7 @@ function buildAlignBar(){alignBar.innerHTML='';
  addDiv(alignBar);
  addBtn(alignBar,'⬆ Layer',()=>layerSel(1),'] — ek layer upar');
  addBtn(alignBar,'⬇ Layer',()=>layerSel(-1),'[ — ek layer neeche');
+ addBtn(alignBar,'⇄ Reverse',reverseSel,'Buy ↔ Sell convert — select ki hui cheezen ulti ho jayengi');
  const lockB=addBtn(alignBar,'🔒 Lock',toggleLock,'Ctrl+L');lockB.id='lockBtn';
  addBtn(alignBar,'⧉ Copy',copySel,'Ctrl+C');addBtn(alignBar,'⎘ Paste',pasteSel,'Ctrl+V');
  addBtn(alignBar,'🗑',delSel,'Delete');}
@@ -298,6 +299,126 @@ function duplicate(){const s=selItems();if(!s.length)return;pushUndo();const new
   if(c.type==='image')c.img=it.img;
   items.push(c);newIds.push(c.id)});
  selectedIds=new Set(newIds);lastSelSig='';save();schedule()}
+
+/* ---------- ⇄ Reverse (Buy <-> Sell) ----------
+   Select ki hui cheezon ko ek horizontal axis par mirror karo:
+   buy setup sell ban jata hai, sell setup buy. Poora group ek hi
+   axis par ulta hota hai, is liye andar ke rishtay waisay rehte
+   hain (FVG candles ke saath, entry confirmation ke saath, SL
+   next PDRA ke paar, trade RR bilkul wahi — mirror me faaslay
+   nahi badalte). Ek akeli cheez apne center par ulti hoti hai
+   (akela FVG box wahi jagah, sirf rang/label ulta).
+   Volume bars neeche hi rehte hain, sirf rang ulta hota hai.
+   Title aur neeche wali detail notes apni jagah rehte hain,
+   un ke lafz ultay ho jate hain (HH->LL, Supply->Demand...).
+   Dobara Reverse karne se asal haalat wapas aa jati hai. */
+const REVERSE_PAIRS=[['HH','LL'],['HL','LH'],['LONG','SHORT'],['Long','Short'],
+ ['BUY','SELL'],['Buy','Sell'],['buy','sell'],['BULL','BEAR'],['Bull','Bear'],
+ ['bull','bear'],['Bullish','Bearish'],['bullish','bearish'],
+ ['UPTREND','DOWNTREND'],['Uptrend','Downtrend'],['uptrend','downtrend'],
+ ['ACCUMULATION','DISTRIBUTION'],['Accumulation','Distribution'],
+ ['accumulation','distribution'],['Supply','Demand'],['supply','demand'],
+ ['Resistance','Support'],['resistance','support'],
+ ['Premium','Discount'],['premium','discount'],
+ ['Markup','Markdown'],['markup','markdown'],['Spring','UTAD'],
+ ['spring','utad'],['SOS','SOW'],['LPSY','LPS'],['PSY','PS'],['SC','BC'],
+ ['Top','Bottom'],['top','bottom'],['Ascending','Descending'],
+ ['ascending','descending'],['Higher','Lower'],['higher','lower'],
+ ['Highs','Lows'],['highs','lows'],['High','Low'],['high','low'],
+ ['Upar','Neeche'],['upar','neeche'],['Reject','Bounce'],
+ ['rejection','bounce'],['mehnga','sasta'],[' 100%',' 0%']];
+function reverseText(t){
+ if(!t||t==='PREMIUM DISCOUNT')return t;
+ let out=String(t);
+ const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+ REVERSE_PAIRS.forEach(([a,b],i)=>{
+  out=out.replace(new RegExp('\\b'+esc(a)+'\\b','g'),'\uE000'+i+'\uE001')});
+ REVERSE_PAIRS.forEach(([a,b])=>{
+  out=out.replace(new RegExp('\\b'+esc(b)+'\\b','g'),a)});
+ REVERSE_PAIRS.forEach(([a,b],i)=>{
+  out=out.split('\uE000'+i+'\uE001').join(b)});
+ return out}
+const REVERSE_COLORS={'#10b981':'#ef4444','#ef4444':'#10b981',
+ '#059669':'#dc2626','#dc2626':'#059669','#047857':'#b91c1c',
+ '#b91c1c':'#047857','#22c55e':'#f87171','#f87171':'#22c55e'};
+const reverseColor=c=>REVERSE_COLORS[String(c||'').toLowerCase()]||c;
+function reverseKeepPlace(it,axis){
+ if(it.vol)return true;
+ if(it.type!=='tag'&&it.type!=='text')return false;
+ const t=it.text||'';
+ if(/^[A-Z][A-Z +\-—\/]{4,}$/.test(t))return true; /* title apni jagah */
+ return (it.fs===13&&Math.abs(it.y-axis)>240)||t.length>=34}
+function reverseItems(list){
+ if(!list||!list.length)return 0;
+ /* Axis: chart wali cheezon ke group ka vertical center.
+    Volume/detail/title axis me nahi gine jate, warna poora
+    template select karne par axis neeche khisak jayega. */
+ const chart=list.filter(i=>i.type!=='volbar'&&!i.vol&&
+  !(i.type==='tag'&&(/^[A-Z][A-Z +\-—\/]{4,}$/.test(i.text||'')||
+   (i.fs===13&&(i.text||'').length>=24))));
+ const src=chart.length?chart:list;
+ let axis;
+ if(src.length===1&&src[0].type==='trade')axis=src[0].entry;
+ else{let lo=Infinity,hi=-Infinity;
+  src.forEach(i=>{const b=bounds(i);lo=Math.min(lo,b.y);hi=Math.max(hi,b.y+b.h)});
+  axis=(lo+hi)/2}
+ const my=y=>2*axis-y;
+ list.forEach(it=>{
+  switch(it.type){
+   case 'candle':{const bt=my(it.bodyBottom),bb=my(it.bodyTop),
+     hy=my(typeof it.lowY==='number'?it.lowY:it.bodyBottom),
+     ly=my(typeof it.highY==='number'?it.highY:it.bodyTop);
+    it.bodyTop=bt;it.bodyBottom=bb;it.highY=hy;it.lowY=ly;
+    it.side=it.side==='bull'?'bear':'bull';
+    it.color=it.side==='bull'?'#10b981':'#ef4444';break}
+   case 'volbar':it.color=reverseColor(it.color);break;
+   case 'zone':{const y1=my(it.y2),y2=my(it.y1);it.y1=y1;it.y2=y2;
+    it.label=reverseText(it.label||'');
+    if(it.label==='Demand'){it.color='#10b981';it.dir='buy'}
+    else if(it.label==='Supply'){it.color='#ef4444';it.dir='sell'}
+    else if(REVERSE_COLORS[String(it.color||'').toLowerCase()]){
+     it.color=reverseColor(it.color);
+     it.dir=it.color==='#ef4444'||it.color==='#dc2626'?'sell':'buy'}
+    else{/* OB/FVG neutral rang (cyan/purple): buy samajh kar sell
+       karo, agli dafa wapas buy — rang se direction saaf dikhe */
+     it.dir=it.dir==='sell'?'buy':'sell';
+     it.color=it.dir==='sell'?'#ef4444':'#10b981'}
+    break}
+   case 'line':case 'arrow':case 'measure':
+    if(!it.vol){it.y1=my(it.y1);it.y2=my(it.y2)}
+    it.color=reverseColor(it.color);break;
+   case 'hline':case 'pool':
+    it.y=my(it.y);if(it.label)it.label=reverseText(it.label);
+    it.color=reverseColor(it.color);break;
+   case 'fib':ensureFib(it);
+    it.y1=my(it.y1);it.y2=my(it.y2);it.y3=my(it.y3);
+    it.color=reverseColor(it.color);break;
+   case 'trade':
+    it.entry=my(it.entry);it.tp=my(it.tp);it.sl=my(it.sl);break;
+   case 'wave':it.y=my(it.y);break;
+   case 'pen':it.points=it.points.map(p=>({x:p.x,y:my(p.y)}));
+    it.color=reverseColor(it.color);break;
+   case 'image':it.y=my(it.y+it.h);it.flipY=!it.flipY;break;
+   case 'text':case 'tag':
+    it.text=reverseText(it.text);it.color=reverseColor(it.color);
+    if(!reverseKeepPlace(it,axis))it.y=my(it.y)+((it.fs||17)-3);
+    break;
+   default:
+    if(typeof it.y==='number')it.y=my(it.y);
+    if(it.color)it.color=reverseColor(it.color);
+  }});
+ return list.length}
+function reverseSel(){
+ const s=selItems();
+ if(!s.length){hint.textContent='⇄ Reverse: pehle kuch select karo, phir right-click → Reverse.';return}
+ const locked=s.filter(i=>i.locked),free=s.filter(i=>!i.locked);
+ if(!free.length){
+  hint.textContent='🔒 Locked hai — Reverse nahi hoga. Pehle Ctrl+L ya right-click se unlock karo.';
+  return}
+ pushUndo();reverseItems(free);lastSelSig='';save();schedule();
+ hint.textContent='⇄ Reverse ho gaya — Buy ↔ Sell convert ('+free.length+
+  ' cheez'+(free.length>1?'en':'')+'). Dobara Reverse = wapas asal.'+
+  (locked.length?' 🔒 '+locked.length+' locked cheez nahi ulti — pehle unlock karo.':'')}
 
 /* ---------- Wave 0-5 series (line connect) ---------- */
 const WAVE_BLUE='#3b82f6';
