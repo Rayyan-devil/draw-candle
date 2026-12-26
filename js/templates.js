@@ -1068,7 +1068,10 @@ function runSelfTest(){
   savedPriceScaleOn=priceScaleOn,savedPriceBase=priceBase,
   savedPriceAnchorY=priceAnchorY,savedDollarsPerUnit=dollarsPerUnit,
   savedSplitOn=splitOn,savedTvMode=tvMode,savedTradeQty=tradeQty,
-  savedCrosshair=crosshairPos,savedMyTplRaw=localStorage.getItem(MY_TPL_KEY);
+  savedCrosshair=crosshairPos,savedMode=mode,savedDraft=draft,
+  savedActiveHandle=activeHandle,savedPanX=panX,savedPanY=panY,
+  savedScale=scale,
+  savedMyTplRaw=localStorage.getItem(MY_TPL_KEY);
  /* Tag ka takreeban box (font 17 ya detail 13) overlap check ke liye */
  const tagBox=t=>{const fs=t.fs||17,w=(t.text||'').length*fs*.62+14;
   return{x1:t.x-7,y1:t.y-fs-4,x2:t.x-7+w,y2:t.y+7}};
@@ -1944,6 +1947,45 @@ function runSelfTest(){
    featureBtnText.includes('TV Chart')&&
    ACTIONS.some(a=>a[0].includes('TV Chart'))&&
    typeof setTvMode==='function');
+  /* 10 Position TP/SL real-time marking (TradingView video jaisi) */
+  selectedIds=new Set([tvLong.id]);mode=null;activeHandle=null;draft=null;
+  panX=0;panY=0;scale=1;
+  const markRows=tradeMarkingRows(tvLong);
+  ok('Position marking: TP/Entry/SL rang, price, amount, RR sahi',
+   markRows.map(r=>r.key).join(',')==='tp,entry,sl'&&
+   markRows[0].color==='#059669'&&markRows[1].color==='#2563eb'&&
+   markRows[2].color==='#dc2626'&&markRows[0].price===4520&&
+   markRows[1].price===4500&&markRows[2].price===4490&&
+   markRows[0].amountText.includes('+$20.00')&&
+   markRows[1].amountText.includes('RR 1:2.00')&&
+   markRows[2].amountText.includes('-$10.00')&&
+   activeTradeMarkingItems()[0]===tvLong&&drawTradeMarkings()===3);
+  mode='handle';activeHandle='sl';
+  ok('Position marking: SL handle drag par sirf SL line active',
+   tradeMarkingRows(tvLong).filter(r=>r.active).length===1&&
+   tradeMarkingRows(tvLong).find(r=>r.active).key==='sl'&&
+   drawTradeMarkings()===3);
+  const markDrag={...tvLong,id:'tv_mark_drag'};
+  applyTradeHandle(markDrag,'tp',{x:300,y:100});
+  const markDragRows=tradeMarkingRows(markDrag);
+  ok('Position marking: TP drag par price/amount/RR live badla',
+   markDragRows[0].price===4525&&
+   markDragRows[0].amountText.includes('+$25.00')&&
+   markDragRows[1].amountText.includes('RR 1:2.50')&&
+   tradeMarkingHint(markDrag).includes('TP 4525.00 (+$25.00)')&&
+   tradeMarkingHint(markDrag).includes('RR 1:2.50'));
+  draft=tvDraft;mode='create';activeHandle=null;
+  ok('Position marking: banate waqt draft par TP line active',
+   activeTradeMarkingItems()[0]===tvDraft&&
+   tradeMarkingRows(tvDraft).find(r=>r.active).key==='tp'&&
+   drawTradeMarkings()===3);
+  draft=null;mode=null;tvMode=false;priceScaleOn=false;
+  const markIdleOff=activeTradeMarkingItems().length;
+  mode='handle';activeHandle='tp';
+  ok('Position marking: TV OFF idle saaf, drag par marking wapas',
+   markIdleOff===0&&activeTradeMarkingItems()[0]===tvLong&&
+   drawTradeMarkings()===3);
+  mode=null;activeHandle=null;tvMode=true;
   setTvMode(false);
   ok('TV Chart OFF: crosshair saaf, purana board wapas',
    !tvMode&&crosshairPos===null);
@@ -1962,6 +2004,8 @@ function runSelfTest(){
   priceAnchorY=savedPriceAnchorY;dollarsPerUnit=savedDollarsPerUnit;
   splitOn=savedSplitOn;compareCacheKey='';
   tvMode=savedTvMode;tradeQty=savedTradeQty;crosshairPos=savedCrosshair;
+  mode=savedMode;draft=savedDraft;activeHandle=savedActiveHandle;
+  panX=savedPanX;panY=savedPanY;scale=savedScale;
   if(savedMyTplRaw===null)localStorage.removeItem(MY_TPL_KEY);
   else localStorage.setItem(MY_TPL_KEY,savedMyTplRaw);
   syncFeatureUI();renderMyTplPanel();
