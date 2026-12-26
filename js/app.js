@@ -20,6 +20,11 @@ let fibTrendPts=[],fibPanelHidden=false,fibPanelKey='',fibEditSnap=null;
 /* Naye features ki state (settings autosave me jati hain) */
 let candlePenAutoNext=false,nextCandlePos=null;
 let priceScaleOn=false,priceBase=4500,priceAnchorY=0,dollarsPerUnit=.25;
+/* 📈 TV Chart mode (TradingView jaisa): crosshair + price/time scale +
+   candle slot area. Default ON — Rayyan ne advance chart manga hai.
+   Band karne par purana saaf whiteboard wapas. */
+let tvMode=true,tradeQty=.01,crosshairPos=null;
+let tvBtn,qtyInp;
 let splitOn=false,compareCacheKey='',compareItemsCache=[];
 let playState=null,suppressPlayFilter=false;
 let voiceRecorder=null,voiceChunks=[],voiceStream=null,voiceStartedAt=0,voiceStopTimer=null;
@@ -265,6 +270,15 @@ addBtn(bar2,'⚓ Anchor',anchorPriceScale,'Screen center ko price scale ka base 
 addBtn(bar2,'⭐ Mere Templates',openMyTplPanel,'Apna board naam se save karo, baad me lagao/delete karo');
 addBtn(bar2,'🔗 Share Link',copyShareLink,'Poora board link me encode karke copy karo — bara board ho to link lamba hoga');
 voiceBtn=addBtn(bar2,'🎙 Voice Note',toggleVoiceRecord,'Voice record karke board par lagao — browser permission mangega');
+addDiv(bar2);
+tvBtn=addBtn(bar2,'📈 TV Chart ON',()=>setTvMode(!tvMode),'TradingView jaisa chart: crosshair dashed lines, right price scale, neeche time scale, har candle ka apna slot area');
+const qtyLab=document.createElement('label');qtyLab.className='sliderLab';
+qtyLab.title='Position Qty (lot) — gold: 1 lot = 100 oz, Stop/Target amount isi hisaab se ayega. Selected position par bhi lag jayega';
+qtyInp=document.createElement('input');qtyInp.type='number';qtyInp.min='0.01';qtyInp.step='0.01';qtyInp.value=tradeQty;
+qtyInp.onchange=()=>{tradeQty=clamp(+qtyInp.value||.01,.01,100);qtyInp.value=tradeQty;
+ const s=sel();if(s&&s.type==='trade'&&!s.locked){pushUndo();s.qty=tradeQty;save()}
+ schedule();hint.textContent='🎯 Qty '+tradeQty+' lot — Stop/Target amount isi hisaab se ayega (gold 1 lot = 100 oz).'};
+qtyLab.append('Qty',qtyInp);bar2.appendChild(qtyLab);
 
 const alignBar=$('alignBar'); /* align panel ka element (buildAlignBar tools.js me) */
 
@@ -319,7 +333,8 @@ const ACTIONS=[
  ['⚓ Price Scale Anchor center par',anchorPriceScale],
  ['⭐ Mere Templates save/apply/delete',openMyTplPanel],
  ['🔗 Share Link copy karo',copyShareLink],
- ['🎙 Voice Note record karo',toggleVoiceRecord],['╱ Trend Fib (A-B-C)',()=>setTool('fibtrend')],['❓ Shortcuts / Madad',()=>$('help').style.display='flex']];
+ ['🎙 Voice Note record karo',toggleVoiceRecord],
+ ['📈 TV Chart crosshair/price/time scale ON/OFF',()=>setTvMode(!tvMode)],['╱ Trend Fib (A-B-C)',()=>setTool('fibtrend')],['❓ Shortcuts / Madad',()=>$('help').style.display='flex']];
 let searchSelIdx=0,searchResults=[];
 function openSearch(){$('searchOverlay').style.display='flex';$('searchInput').value='';
  renderSearch('');setTimeout(()=>$('searchInput').focus(),0)}
@@ -397,8 +412,11 @@ function handles(it){
  if(it.type==='fib'){ensureFib(it);const hs=[{n:'p1',x:it.x1,y:it.y1,k:'blue'},{n:'p2',x:it.x2,y:it.y2,k:'blue'}];
   if(it.kind==='trend')hs.push({n:'p3',x:it.x3,y:it.y3,k:'green'});return hs}
  if(['line','arrow','measure'].includes(it.type))return[{n:'p1',x:it.x1,y:it.y1,k:'blue'},{n:'p2',x:it.x2,y:it.y2,k:'blue'}];
- if(it.type==='trade'){const mx=(it.x1+it.x2)/2;return[{n:'tp',x:mx,y:it.tp,k:'green'},{n:'entry',x:mx,y:it.entry,k:'blue'},{n:'sl',x:mx,y:it.sl,k:'red'},
-  {n:'x1',x:it.x1,y:it.entry,k:'blue'},{n:'x2',x:it.x2,y:it.entry,k:'blue'}]}
+ if(it.type==='trade'){const x1=Math.min(it.x1,it.x2),x2=Math.max(it.x1,it.x2);
+  /* TradingView position handles: Target/Entry/Stop right kinare par
+     alag alag drag hote hain, left/right kinare se box chaura hota hai */
+  return[{n:'tp',x:x2,y:it.tp,k:'green'},{n:'entry',x:x2,y:it.entry,k:'blue'},{n:'sl',x:x2,y:it.sl,k:'red'},
+  {n:'x1',x:x1,y:it.entry,k:'blue'},{n:'x2w',x:x2,y:(it.tp+it.sl)/2,k:'blue'}]}
  if(it.type==='hline'||it.type==='pool')return[{n:'y',x:it.x,y:it.y,k:'blue'}];
  const b=bounds(it),mx=b.x+b.w/2,my=b.y+b.h/2;
  return[{n:'nw',x:b.x,y:b.y,k:'blue'},{n:'n',x:mx,y:b.y,k:'blue'},{n:'ne',x:b.x+b.w,y:b.y,k:'blue'},{n:'e',x:b.x+b.w,y:my,k:'blue'},
@@ -511,13 +529,32 @@ function drawItem(it,now){
   marks.forEach(([t,x,y])=>{ctx.beginPath();ctx.arc(x,y,4.5,0,Math.PI*2);
    ctx.fillStyle=c;ctx.fill();ctx.lineWidth=1.6;ctx.strokeStyle=dark?'#0f172a':'#fff';ctx.stroke();
    if(it.showLabels!==false)label(t,x+8,y-8,c);});}
- else if(it.type==='trade'){const x1=Math.min(it.x1,it.x2),x2=Math.max(it.x1,it.x2),long=it.tp<it.entry;
-  ctx.fillStyle='rgba(16,185,129,.18)';ctx.fillRect(x1,Math.min(it.entry,it.tp),x2-x1,Math.abs(it.tp-it.entry));
-  ctx.fillStyle='rgba(239,68,68,.18)';ctx.fillRect(x1,Math.min(it.entry,it.sl),x2-x1,Math.abs(it.sl-it.entry));
-  [['TP',it.tp,'#059669'],['ENTRY',it.entry,'#2563eb'],['SL',it.sl,'#dc2626']].forEach(([t,y,col])=>{
-   ctx.strokeStyle=col;ctx.lineWidth=2.4*lw;ctx.beginPath();ctx.moveTo(x1,y);ctx.lineTo(x2,y);ctx.stroke();label(t,x1+4,y-6,col);});
-  const risk=Math.abs(it.entry-it.sl),rr=risk>0?Math.abs(it.tp-it.entry)/risk:0;
-  label((long?'LONG ':'SHORT ')+'RR 1:'+rr.toFixed(2),x2-4,Math.min(it.tp,it.sl)-10,rr>=1?'#059669':'#dc2626','right');}
+ else if(it.type==='trade'){const x1=Math.min(it.x1,it.x2),x2=Math.max(it.x1,it.x2),info=tradeInfo(it);
+  /* TradingView long/short position: Target hara, Stop laal, Entry
+     neeli line. Bara box ho to Stop/Target price + amount + Qty + RR
+     labels andar; chhota template box ho to compact TP/SL/RR. */
+  ctx.fillStyle='rgba(16,185,129,.20)';ctx.fillRect(x1,Math.min(it.entry,it.tp),x2-x1,Math.abs(it.tp-it.entry));
+  ctx.fillStyle='rgba(239,68,68,.20)';ctx.fillRect(x1,Math.min(it.entry,it.sl),x2-x1,Math.abs(it.sl-it.entry));
+  ctx.strokeStyle='rgba(100,116,139,.65)';ctx.lineWidth=1.2*lw;
+  ctx.strokeRect(x1,Math.min(it.tp,it.sl),x2-x1,Math.abs(it.tp-it.sl));
+  [['Target',it.tp,'#059669'],['Entry',it.entry,'#2563eb'],['Stop',it.sl,'#dc2626']].forEach(([t,y,col])=>{
+   ctx.strokeStyle=col;ctx.lineWidth=2.4*lw;ctx.beginPath();ctx.moveTo(x1,y);ctx.lineTo(x2,y);ctx.stroke()});
+  const wide=(x2-x1)>=170;
+  if(wide){
+   label('Target: '+info.tpPrice.toFixed(2)+'  (+$'+info.targetAmount.toFixed(2)+')',
+    x1+6,it.tp+(info.long?18:-8),'#059669');
+   label('Stop: '+info.slPrice.toFixed(2)+'  (-$'+Math.abs(info.stopAmount).toFixed(2)+')',
+    x1+6,it.sl+(info.long?-8:18),'#dc2626');
+   label((info.long?'LONG':'SHORT')+'  Entry '+info.entryPrice.toFixed(2)+
+    '  Qty '+info.qty+'  RR 1:'+info.rr.toFixed(2),
+    x1+6,it.entry+(info.long?18:-8),'#2563eb');
+  }else{
+   label('TP '+info.tpPrice.toFixed(1),x1+4,it.tp-6,'#059669');
+   label('ENTRY',x1+4,it.entry-6,'#2563eb');
+   label('SL '+info.slPrice.toFixed(1),x1+4,it.sl-6,'#dc2626');
+   label((info.long?'LONG ':'SHORT ')+'RR 1:'+info.rr.toFixed(2),
+    x2-4,Math.min(it.tp,it.sl)-10,info.rr>=1?'#059669':'#dc2626','right');
+  }}
  else if(it.type==='measure'){const m=measureText(it);
   ctx.strokeStyle='#8b5cf6';ctx.fillStyle='#8b5cf6';ctx.lineWidth=2.2*lw;ctx.setLineDash([7,5]);
   ctx.beginPath();ctx.moveTo(it.x1,it.y1);ctx.lineTo(it.x2,it.y2);ctx.stroke();ctx.setLineDash([]);
@@ -584,9 +621,9 @@ function draw(now){
  drawWaveLines();
  const drawList=playState?items.filter(it=>playState.revealed.has(it.id)):items;
  drawList.forEach(it=>{if(isVisible(it))drawItem(it,now)}); /* lazy render: screen se bahar wale skip */
- if(priceScaleOn&&!playState)drawSelectedCandlePrice();
+ if((priceScaleOn||tvMode)&&!playState)drawSelectedCandlePrice();
  if(draft)drawItem(draft,now);ctx.restore();
- if(!exporting){drawNextCandleMarker();if(priceScaleOn)drawPriceScale();
+ if(!exporting){drawNextCandleMarker();if(tvMode)drawTvChart();else if(priceScaleOn)drawPriceScale();
   if(splitOn)drawCompare(now)}
  /* Empty state guide — board khaali ho tabhi */
  const emptyEl=$('emptyState');
@@ -632,7 +669,7 @@ function loop(now){requestAnimationFrame(loop);
   panX+=panVel.x*dt;tPanX=panX;panY+=panVel.y*dt;tPanY=panY;
   const decay=Math.pow(.0018,dt/1000);panVel.x*=decay;panVel.y*=decay;anim=true;
   if(Math.abs(panVel.x)<=.02&&Math.abs(panVel.y)<=.02){panVel={x:0,y:0};save()}}
- if(dirty||anim||selectedIds.size||marquee||cropRect){dirty=false;draw(now)}}
+ if(dirty||anim||selectedIds.size||marquee||cropRect||crosshairPos){dirty=false;draw(now)}}
 requestAnimationFrame(loop);
 
 /* ---------- Pointer (mouse + touch + pinch, coalesced sub-pixel) ---------- */
@@ -701,12 +738,13 @@ canvas.addEventListener('pointerdown',e=>{
   schedule();return}
  mode='create';dragW=w;
  const base={id:uid(),lw:thickness,opacity:opacityVal};
- if(t==='bull'||t==='bear')draft={...base,type:'candle',side:t,x:w.x,bodyTop:w.y,bodyBottom:w.y,highY:null,lowY:null,width:30,color:t==='bull'?'#10b981':'#ef4444'};
+ if(t==='bull'||t==='bear')draft={...base,type:'candle',side:t,x:tvMode&&snapOn?snapCandleSlot(w.x):w.x,bodyTop:w.y,bodyBottom:w.y,highY:null,lowY:null,width:30,color:t==='bull'?'#10b981':'#ef4444'};
  else if(t==='zone')draft=makeZoneDraft(base,w);
- else if(t==='trade')draft={...base,type:'trade',x1:w.x,x2:w.x+10,entry:w.y,tp:w.y-70,sl:w.y+45,color};
+ else if(t==='trade')draft=makeTradeDraft(base,w);
  else if(t==='measure')draft={...base,type:'measure',x1:w.x,y1:w.y,x2:w.x,y2:w.y,color:'#8b5cf6'};
  else if(t==='pen'){penPts=[raw];draft={...base,type:'pen',points:penPts,color}}
- else if(t==='candlepen'){const start=(candlePenAutoNext&&nextCandlePos)?nextCandlePos:w;
+ else if(t==='candlepen'){let start=(candlePenAutoNext&&nextCandlePos)?nextCandlePos:w;
+  if(tvMode&&snapOn&&!nextCandlePos)start={x:snapCandleSlot(start.x),y:start.y};
   draft=makeCandlePenDraft(base,start);
   hint.textContent='🕯️ Candle Pen: upar kheenchoge to BUY hari candle, neeche kheenchoge to SELL laal candle — real time me ban rahi hai.'}
  else if(t==='fib')draft={...base,type:'fib',kind:'retr',x1:w.x,y1:w.y,x2:w.x,y2:w.y,x3:w.x,y3:w.y,
@@ -725,6 +763,7 @@ canvas.addEventListener('pointermove',e=>{
   const wx=(pinch.cx-pinch.panX)/pinch.scale,wy=(pinch.cy-pinch.panY)/pinch.scale;
   scale=tScale=ns;panX=tPanX=cx-wx*scale;panY=tPanY=cy-wy*scale;schedule();return}
  const raw=s2w(last.clientX,last.clientY);
+ crosshairPos={sx:last.clientX,sy:last.clientY,x:raw.x,y:raw.y};
  if(mode==='pan'){panX=tPanX=dragPan.x+last.clientX-dragS.x;panY=tPanY=dragPan.y+last.clientY-dragS.y;
   const now=performance.now(),dt=Math.max(1,now-lastPanT);
   if(lastPanPos){const vx=(last.clientX-lastPanPos.x)/dt,vy=(last.clientY-lastPanPos.y)/dt;
@@ -753,8 +792,7 @@ canvas.addEventListener('pointermove',e=>{
   else{const w=snapPoint(raw,null);
    if(draft.type==='candle'){draft.bodyBottom=w.y;const dw=Math.abs(raw.x-draft.x)*2;
     if(dw>18)draft.width=clamp(dw,12,130)}
-   else if(draft.type==='trade'){draft.x2=Math.max(draft.x1+40,w.x);draft.entry=w.y;
-    const dir=dragW.y-w.y>=0?1:-1;draft.tp=w.y-80*dir;draft.sl=w.y+50*dir}
+   else if(draft.type==='trade')updateTradeDraft(draft,w);
    else{draft.x2=w.x;draft.y2=w.y}}
   schedule();return}
  if(mode==='move'&&snapshots){
@@ -763,7 +801,11 @@ canvas.addEventListener('pointermove',e=>{
   const first=selItems().find(i=>snapshots.has(i.id));
   if(first&&snapOn){const sb=bounds(snapshots.get(first.id));
    const snapped=snapPoint({x:sb.x+dx,y:sb.y+dy},selectedIds);
-   dx=snapped.x-sb.x;dy=snapped.y-sb.y}
+   dx=snapped.x-sb.x;dy=snapped.y-sb.y;
+   /* TV Chart: akeli candle hilao to apne slot area par snap hogi */
+   if(tvMode&&first.type==='candle'&&snapshots.size===1){
+    const snapC=snapshots.get(first.id);
+    dx=snapCandleSlot(snapC.x+dx)-snapC.x}}
   snapshots.forEach((snap,id)=>{const it=items.find(i=>i.id===id);if(it)moveItem(it,snap,dx,dy)});
   schedule();return}
  const s=sel();if(!s||!snapshot||mode!=='handle')return;
@@ -777,7 +819,7 @@ canvas.addEventListener('pointermove',e=>{
   else if(activeHandle==='bodyTop'){const nt=Math.min(m.bodyBottom-10,w.y);s.bodyTop=nt;s.highY=Math.min(nt,m.highY+(nt-m.bodyTop))}
   else if(activeHandle==='bodyBot'){const nb=Math.max(m.bodyTop+10,w.y);s.bodyBottom=nb;s.lowY=Math.max(nb,m.lowY+(nb-m.bodyBottom))}
   else s.width=clamp(Math.abs(raw.x-m.x)*2,12,150);}
- else if(s.type==='trade'){if(['tp','entry','sl'].includes(activeHandle))s[activeHandle]=w.y;else s[activeHandle]=w.x}
+ else if(s.type==='trade')applyTradeHandle(s,activeHandle,w);
  else if(s.type==='hline'||s.type==='pool')s.y=w.y;
  else if(s.type==='zone'){if(activeHandle.includes('w'))s.x1=w.x;if(activeHandle.includes('e'))s.x2=w.x;
   if(activeHandle.includes('n'))s.y1=w.y;if(activeHandle.includes('s'))s.y2=w.y}
@@ -796,11 +838,11 @@ function endPointer(e){pointers.delete(e.pointerId);if(pointers.size<2)pinch=nul
  if(mode==='create'&&draft){
   if(draft._penStart){const done=finishCandlePen(draft);
    if(done){pushUndo();items.push(done);selectedIds=new Set([done.id]);lastSelSig='';
-    if(candlePenAutoNext)nextCandlePos={x:done.x+52,
+    if(candlePenAutoNext)nextCandlePos={x:done.x+CANDLE_SLOT,
      y:done.side==='bull'?done.bodyTop:done.bodyBottom};
     hint.textContent=(done.side==='bull'?'🕯️ BUY':'🕯️ SELL')+' candle fix ho gayi ✔ Select tool se hilao, handle se body/wick resize karo.'}
    else hint.textContent='🕯️ Candle Pen: sirf click se candle nahi banti — upar ya neeche drag karo.'}
-  else{pushUndo();
+  else{pushUndo();delete draft._entryY;
    if(draft.type==='candle'){const a=draft.bodyTop,b=draft.bodyBottom;
     if(Math.abs(b-a)<10){draft.bodyTop=a-38;draft.bodyBottom=a+16}else{draft.bodyTop=Math.min(a,b);draft.bodyBottom=Math.max(a,b)}
     const m=candleM(draft);draft.highY=m.highY;draft.lowY=m.lowY}
@@ -813,7 +855,11 @@ function endPointer(e){pointers.delete(e.pointerId);if(pointers.size<2)pinch=nul
   canvas.style.cursor=effTool()==='hand'?'grab':effTool()==='text'?'text':'crosshair'}
  schedule();}
 canvas.addEventListener('pointerup',endPointer);canvas.addEventListener('pointercancel',endPointer);
+canvas.addEventListener('pointerleave',()=>{crosshairPos=null;schedule()});
 canvas.addEventListener('wheel',e=>{e.preventDefault();
+ /* TradingView jaisa: wheel = cursor par smooth zoom,
+    Shift+wheel = chart left/right smooth scroll */
+ if(e.shiftKey){tPanX-=e.deltaY;tPanY=panY;zoomSavePending=true;schedule();return}
  setZoom(tScale*(e.deltaY<0?1.12:.89),e.clientX,e.clientY)},{passive:false});
 function setZoom(ns,cx=innerWidth/2,cy=innerHeight/2){
  /* Animated zoom — target set karo, loop cursor point pakad kar smooth le jayega */
@@ -995,6 +1041,9 @@ function syncFeatureUI(){
   splitBtn.classList.toggle('active',splitOn)}
  if(priceScaleBtn){priceScaleBtn.textContent=priceScaleOn?'💲 Price Scale ON':'💲 Price Scale OFF';
   priceScaleBtn.classList.toggle('active',priceScaleOn)}
+ if(tvBtn){tvBtn.textContent=tvMode?'📈 TV Chart ON':'📈 TV Chart OFF';
+  tvBtn.classList.toggle('active',tvMode)}
+ if(qtyInp)qtyInp.value=tradeQty;
  if(priceBaseInp)priceBaseInp.value=priceBase;
  if(priceUnitInp)priceUnitInp.value=dollarsPerUnit;
  document.body.classList.toggle('splitOn',splitOn);
@@ -1003,7 +1052,7 @@ function setAutoNext(v){candlePenAutoNext=!!v;
  if(!candlePenAutoNext)nextCandlePos=null;
  else if(!nextCandlePos){const cs=items.filter(i=>i.type==='candle');
   if(cs.length){const last=cs[cs.length-1];
-   nextCandlePos={x:last.x+52,y:last.side==='bull'?last.bodyTop:last.bodyBottom}}}
+   nextCandlePos={x:last.x+CANDLE_SLOT,y:last.side==='bull'?last.bodyTop:last.bodyBottom}}}
  syncFeatureUI();save();schedule();
  hint.textContent=candlePenAutoNext
   ?'⏭ Auto Next ON — Candle Pen ki agli candle dashed Next nishan wali jagah se khud shuru hogi.'
@@ -1183,6 +1232,115 @@ function drawCompare(now){
   ctx=mainCtx;items=savedItems;viewRect=savedView;suppressPlayFilter=false;
   exporting=savedExporting;selectedIds=savedSel}}
 
+/* ---------- 📈 TV Chart mode (TradingView jaisa) ----------
+   Crosshair dashed lines + right price label, neeche time scale,
+   har candle ka apna slot area (52 units), position tool ke
+   Stop/Target amount + RR real time. Band karne par purana
+   saaf whiteboard wapas — koi item nahi badalta. */
+function setTvMode(v){tvMode=!!v;if(!tvMode)crosshairPos=null;
+ syncFeatureUI();save();schedule();
+ hint.textContent=tvMode
+  ?'📈 TV Chart ON — crosshair dashed lines, right price scale, neeche time scale, har candle ka apna slot area. Wheel zoom, Shift+wheel left/right scroll.'
+  :'📈 TV Chart OFF — purana saaf whiteboard wapas.'}
+function tradeInfo(it){
+ const long=it.tp<it.entry;
+ const qty=clamp(+it.qty||tradeQty||.01,.01,100);
+ const entryPrice=priceAtY(it.entry),tpPrice=priceAtY(it.tp),
+  slPrice=priceAtY(it.sl);
+ const reward=Math.abs(tpPrice-entryPrice),
+  risk=Math.abs(entryPrice-slPrice);
+ /* Gold: 1 lot = 100 oz, is liye amount = price move x qty x 100 */
+ return{long,qty,entryPrice,tpPrice,slPrice,reward,risk,
+  rr:risk>0?reward/risk:0,
+  targetAmount:reward*qty*100,stopAmount:-risk*qty*100}}
+function makeTradeDraft(base,w){
+ return{...base,type:'trade',x1:w.x,x2:w.x+300,entry:w.y,
+  tp:w.y-90,sl:w.y+60,qty:tradeQty,color:'#2563eb',_entryY:w.y}}
+function updateTradeDraft(draft,w){
+ /* Entry se upar drag = LONG Target wahan, neeche drag = SHORT.
+    Stop doosri taraf reward ke hisaab se (RR takreeban 1.5),
+    baad me teeno handles alag drag karke badlo. */
+ const entry=draft._entryY;
+ draft.entry=entry;
+ draft.x2=Math.max(draft.x1+120,w.x);
+ const dy=w.y-entry;
+ if(dy<=0){const reward=Math.max(24,-dy);
+  draft.tp=entry-reward;draft.sl=entry+reward/1.5}
+ else{const reward=Math.max(24,dy);
+  draft.tp=entry+reward;draft.sl=entry-reward/1.5}
+ return draft}
+function applyTradeHandle(it,handle,w){
+ /* Entry/Stop/Target alag drag, lekin tartib kabhi nahi tootegi:
+    LONG me Target upar, Entry beech, Stop neeche (SHORT ulta).
+    Is liye RR/amount hamesha sahi hisaab deta hai. */
+ const x1=Math.min(it.x1,it.x2),x2=Math.max(it.x1,it.x2);
+ const long=it.tp<it.entry,gap=4;
+ if(handle==='x1')it.x1=Math.min(w.x,x2-60);
+ else if(handle==='x2w'||handle==='x2')it.x2=Math.max(w.x,x1+60);
+ else if(handle==='tp')it.tp=long?Math.min(w.y,it.entry-gap)
+  :Math.max(w.y,it.entry+gap);
+ else if(handle==='sl')it.sl=long?Math.max(w.y,it.entry+gap)
+  :Math.min(w.y,it.entry-gap);
+ else if(handle==='entry'){
+  const lo=Math.min(it.tp,it.sl)+gap,hi=Math.max(it.tp,it.sl)-gap;
+  it.entry=clamp(w.y,lo,hi)}
+ return it}
+function drawTvChart(){
+ const edge=splitOn?innerWidth/2:innerWidth;
+ const priceW=82,timeH=30,chartW=edge-priceW,chartH=innerHeight-timeH;
+ ctx.save();
+ /* Candle slot area: har candle ka apna area, agli candle ek
+    slot baad. Halki vertical lines slot kinaron par, har 5 slot
+    par thodi saaf line (time label wahi). */
+ const leftW=-panX/scale,rightW=(chartW-panX)/scale;
+ const firstSlot=Math.floor(leftW/CANDLE_SLOT)-1,
+  lastSlot=Math.ceil(rightW/CANDLE_SLOT)+1;
+ for(let s=firstSlot;s<=lastSlot;s++){
+  const x=(s*CANDLE_SLOT-CANDLE_SLOT/2)*scale+panX;
+  if(x<0||x>chartW)continue;
+  const major=((s%5)+5)%5===0;
+  ctx.strokeStyle=dark?(major?'rgba(71,85,105,.55)':'rgba(51,65,85,.34)')
+   :(major?'rgba(148,163,184,.55)':'rgba(203,213,225,.5)');
+  ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,chartH);ctx.stroke()}
+ /* Right price scale (maujooda wala) + neeche time scale */
+ drawPriceScale();
+ ctx.fillStyle=dark?'rgba(15,23,42,.88)':'rgba(255,255,255,.9)';
+ ctx.fillRect(0,chartH,edge,timeH);
+ ctx.strokeStyle=dark?'#334155':'#cbd5e1';ctx.lineWidth=1;
+ ctx.beginPath();ctx.moveTo(0,chartH);ctx.lineTo(edge,chartH);ctx.stroke();
+ ctx.font='bold 11.5px "Segoe UI",sans-serif';ctx.textAlign='center';
+ for(let s=firstSlot;s<=lastSlot;s++){
+  if(((s%5)+5)%5!==0)continue;
+  const x=s*CANDLE_SLOT*scale+panX;
+  if(x<24||x>chartW-10)continue;
+  ctx.strokeStyle=dark?'#475569':'#94a3b8';
+  ctx.beginPath();ctx.moveTo(x,chartH);ctx.lineTo(x,chartH+7);ctx.stroke();
+  ctx.fillStyle=dark?'#cbd5e1':'#334155';
+  ctx.fillText(candleSlotTimeLabel(s*CANDLE_SLOT),x,chartH+21)}
+ ctx.fillStyle=dark?'#94a3b8':'#64748b';ctx.textAlign='right';
+ ctx.fillText('5m',edge-8,chartH+21);
+ /* Crosshair: mouse ke saath dashed H/V, right price label,
+    neeche time label — TradingView jaisa */
+ if(crosshairPos&&crosshairPos.sx<=chartW&&crosshairPos.sy<=chartH){
+  const{sx,sy}=crosshairPos;
+  ctx.strokeStyle=dark?'rgba(148,163,184,.85)':'rgba(100,116,139,.85)';
+  ctx.lineWidth=1;ctx.setLineDash([6,5]);
+  ctx.beginPath();ctx.moveTo(0,sy);ctx.lineTo(chartW,sy);
+  ctx.moveTo(sx,0);ctx.lineTo(sx,chartH);ctx.stroke();ctx.setLineDash([]);
+  /* Price label right scale par */
+  ctx.fillStyle=dark?'#334155':'#e2e8f0';
+  ctx.beginPath();ctx.roundRect(chartW+2,sy-11,priceW-6,22,4);ctx.fill();
+  ctx.fillStyle=dark?'#f1f5f9':'#1e293b';ctx.textAlign='center';
+  ctx.font='bold 12px "Segoe UI",sans-serif';
+  ctx.fillText(fmtPrice(priceAtY(crosshairPos.y)),chartW+priceW/2-1,sy+4);
+  /* Time label neeche scale par */
+  const tl=candleSlotTimeLabel(crosshairPos.x);
+  ctx.fillStyle=dark?'#334155':'#e2e8f0';
+  ctx.beginPath();ctx.roundRect(sx-27,chartH+4,54,22,4);ctx.fill();
+  ctx.fillStyle=dark?'#f1f5f9':'#1e293b';
+  ctx.fillText(tl,sx,chartH+19)}
+ ctx.restore()}
+
 /* ---------- 💲 Price Scale (right side dollar hisaab) ---------- */
 function priceAtY(y){return priceBase+(priceAnchorY-y)*dollarsPerUnit}
 function fmtPrice(v){return '$'+(+v).toFixed(Math.abs(v)>=100?1:2)}
@@ -1334,7 +1492,7 @@ function sharePayloadObject(){syncPage();
   pages:pages.map(p=>({name:p.name,items:(p.items||[]).map(ser),
    panX:p.panX||0,panY:p.panY||0,scale:p.scale||1})),
   pageIdx,gridOn,themeMode,snapOn,volumeOn,
-  candlePenAutoNext,priceScaleOn,priceBase,priceAnchorY,dollarsPerUnit}}
+  candlePenAutoNext,priceScaleOn,priceBase,priceAnchorY,dollarsPerUnit,tvMode,tradeQty}}
 function bytesToB64Url(bytes){
  let bin='';const chunk=0x8000;
  for(let i=0;i<bytes.length;i+=chunk)
@@ -1401,6 +1559,7 @@ function applyShareObject(r){
  priceScaleOn=!!r.priceScaleOn;priceBase=+r.priceBase||priceBase;
  priceAnchorY=+r.priceAnchorY||0;
  dollarsPerUnit=Math.max(.001,+r.dollarsPerUnit||dollarsPerUnit);
+ tvMode=r.tvMode!==false;tradeQty=clamp(+r.tradeQty||tradeQty,.01,100);
  loadPage();applyTheme(false);syncFeatureUI();
  gridBtn.textContent=gridOn?'▦ Grid ON':'▦ Grid OFF';
  volumeBtn.textContent=volumeOn?'📊 Volume ON':'📊 Volume OFF';
