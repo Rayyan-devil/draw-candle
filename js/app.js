@@ -624,6 +624,7 @@ function draw(now){
  if((priceScaleOn||tvMode)&&!playState)drawSelectedCandlePrice();
  if(draft)drawItem(draft,now);ctx.restore();
  if(!exporting){drawNextCandleMarker();if(tvMode)drawTvChart();else if(priceScaleOn)drawPriceScale();
+  drawTradeMarkings();
   if(splitOn)drawCompare(now)}
  /* Empty state guide — board khaali ho tabhi */
  const emptyEl=$('emptyState');
@@ -792,7 +793,8 @@ canvas.addEventListener('pointermove',e=>{
   else{const w=snapPoint(raw,null);
    if(draft.type==='candle'){draft.bodyBottom=w.y;const dw=Math.abs(raw.x-draft.x)*2;
     if(dw>18)draft.width=clamp(dw,12,130)}
-   else if(draft.type==='trade')updateTradeDraft(draft,w);
+   else if(draft.type==='trade'){updateTradeDraft(draft,w);
+    hint.textContent=tradeMarkingHint(draft)}
    else{draft.x2=w.x;draft.y2=w.y}}
   schedule();return}
  if(mode==='move'&&snapshots){
@@ -807,6 +809,8 @@ canvas.addEventListener('pointermove',e=>{
     const snapC=snapshots.get(first.id);
     dx=snapCandleSlot(snapC.x+dx)-snapC.x}}
   snapshots.forEach((snap,id)=>{const it=items.find(i=>i.id===id);if(it)moveItem(it,snap,dx,dy)});
+  const movedTrade=selItems().find(i=>i.type==='trade');
+  if(movedTrade)hint.textContent=tradeMarkingHint(movedTrade);
   schedule();return}
  const s=sel();if(!s||!snapshot||mode!=='handle')return;
  const w=snapPoint(raw,selectedIds),dx=raw.x-dragW.x,dy=raw.y-dragW.y;
@@ -819,7 +823,8 @@ canvas.addEventListener('pointermove',e=>{
   else if(activeHandle==='bodyTop'){const nt=Math.min(m.bodyBottom-10,w.y);s.bodyTop=nt;s.highY=Math.min(nt,m.highY+(nt-m.bodyTop))}
   else if(activeHandle==='bodyBot'){const nb=Math.max(m.bodyTop+10,w.y);s.bodyBottom=nb;s.lowY=Math.max(nb,m.lowY+(nb-m.bodyBottom))}
   else s.width=clamp(Math.abs(raw.x-m.x)*2,12,150);}
- else if(s.type==='trade')applyTradeHandle(s,activeHandle,w);
+ else if(s.type==='trade'){applyTradeHandle(s,activeHandle,w);
+  hint.textContent=tradeMarkingHint(s)}
  else if(s.type==='hline'||s.type==='pool')s.y=w.y;
  else if(s.type==='zone'){if(activeHandle.includes('w'))s.x1=w.x;if(activeHandle.includes('e'))s.x2=w.x;
   if(activeHandle.includes('n'))s.y1=w.y;if(activeHandle.includes('s'))s.y2=w.y}
@@ -1285,6 +1290,115 @@ function applyTradeHandle(it,handle,w){
   const lo=Math.min(it.tp,it.sl)+gap,hi=Math.max(it.tp,it.sl)-gap;
   it.entry=clamp(w.y,lo,hi)}
  return it}
+/* ---------- 🎯 Position TP/SL real-time marking ----------
+   TradingView video jaisa: position select ho, ban rahi ho ya
+   TP/Entry/SL handle drag ho raha ho to teeno level ki rang wali
+   dashed line poori chart width par, right price scale par usi
+   rang ka price label, aur scale se pehle amount/RR label.
+   Drag ke har frame me price, amount aur RR live badalta hai.
+   Crosshair halki grey hai, marking moti rang wali — dono alag
+   saaf pehchane jate hain. Export/Step Play me marking nahi ati. */
+function tradeMarkingRows(it){
+ const info=tradeInfo(it);
+ const activeKey=draft===it?'tp'
+  :(mode==='handle'&&['tp','entry','sl'].includes(activeHandle)
+   ?activeHandle:(mode==='move'&&selectedIds.has(it.id)?'entry':null));
+ return[
+  {key:'tp',name:'TP',y:it.tp,price:info.tpPrice,color:'#059669',
+   amountText:'TP +$'+info.targetAmount.toFixed(2),
+   compactText:'TP +$'+info.targetAmount.toFixed(2),
+   active:activeKey==='tp'},
+  {key:'entry',name:'ENTRY',y:it.entry,price:info.entryPrice,
+   color:'#2563eb',
+   amountText:'ENTRY · RR 1:'+info.rr.toFixed(2)+' · Qty '+info.qty,
+   compactText:'ENTRY RR 1:'+info.rr.toFixed(2),
+   active:activeKey==='entry'},
+  {key:'sl',name:'SL',y:it.sl,price:info.slPrice,color:'#dc2626',
+   amountText:'SL -$'+Math.abs(info.stopAmount).toFixed(2),
+   compactText:'SL -$'+Math.abs(info.stopAmount).toFixed(2),
+   active:activeKey==='sl'}]}
+function tradeMarkingHint(it){
+ const info=tradeInfo(it);
+ return '🎯 '+(info.long?'LONG':'SHORT')+' marking: TP '+
+  info.tpPrice.toFixed(2)+' (+$'+info.targetAmount.toFixed(2)+
+  ') • Entry '+info.entryPrice.toFixed(2)+' • SL '+
+  info.slPrice.toFixed(2)+' (-$'+Math.abs(info.stopAmount).toFixed(2)+
+  ') • RR 1:'+info.rr.toFixed(2)}
+function activeTradeMarkingItems(){
+ if(exporting||playState)return[];
+ if(draft&&draft.type==='trade')return[draft];
+ const trades=selItems().filter(i=>i.type==='trade');
+ if(!trades.length)return[];
+ /* TV/Price Scale ON ho to select par marking; dono OFF hon to
+    sirf drag/move ke doran — saaf board idle haalat me saaf rahe */
+ return(tvMode||priceScaleOn||mode==='handle'||mode==='move')
+  ?trades:[]}
+function drawTradeMarkings(){
+ const trades=activeTradeMarkingItems();
+ if(!trades.length)return 0;
+ const edge=splitOn?innerWidth/2:innerWidth;
+ const priceW=82,chartW=Math.max(120,edge-priceW),
+  chartH=Math.max(80,innerHeight-(tvMode?30:0));
+ const rows=[];
+ trades.forEach(it=>tradeMarkingRows(it).forEach(r=>
+  rows.push({...r,sy:r.y*scale+panY})));
+ const visible=rows.filter(r=>r.sy>=-24&&r.sy<=chartH+24);
+ if(!visible.length)return 0;
+ /* Labels takrayen nahi: qareebi TP/Entry/SL hon to price aur
+    amount pill thoda upar/neeche stagger, line asal jagah par hi */
+ const sorted=visible.slice().sort((a,b)=>a.sy-b.sy);
+ sorted.forEach((r,i)=>{
+  r.labelY=clamp(r.sy,14,chartH-14);
+  if(i)r.labelY=Math.max(r.labelY,sorted[i-1].labelY+25)});
+ for(let i=sorted.length-1;i>=0;i--){
+  sorted[i].labelY=Math.min(sorted[i].labelY,
+   chartH-14-(sorted.length-1-i)*25);
+  if(i<sorted.length-1)sorted[i].labelY=Math.min(
+   sorted[i].labelY,sorted[i+1].labelY-25)}
+ ctx.save();
+ visible.forEach(r=>{
+  /* Poori chart width par rang wali dashed marking line */
+  ctx.save();
+  ctx.globalAlpha=r.active?1:.9;
+  ctx.strokeStyle=r.color;ctx.lineWidth=r.active?2.4:1.6;
+  ctx.setLineDash(r.key==='entry'?[11,5]:[8,5]);
+  ctx.shadowColor=rgba(r.color,.45);
+  ctx.shadowBlur=r.active?7:3;
+  ctx.beginPath();ctx.moveTo(0,r.sy);ctx.lineTo(chartW,r.sy);
+  ctx.stroke();ctx.restore();
+  /* Label stagger hua ho to chhoti connector line asal level tak */
+  if(Math.abs(r.labelY-r.sy)>2){
+   ctx.save();ctx.strokeStyle=r.color;ctx.lineWidth=1.2;
+   ctx.beginPath();ctx.moveTo(chartW-3,r.sy);
+   ctx.lineTo(chartW-3,r.labelY);ctx.stroke();ctx.restore()}
+  /* Amount/RR pill — right scale se bilkul pehle, line ke saath */
+  ctx.font='bold 12px "Segoe UI",sans-serif';
+  let amountText=r.amountText;
+  let amountW=ctx.measureText(amountText).width+18;
+  if(amountW>chartW-16){
+   amountText=r.compactText;
+   amountW=ctx.measureText(amountText).width+18}
+  const amountX=Math.max(8,chartW-8-amountW);
+  ctx.beginPath();
+  ctx.roundRect(amountX,r.labelY-11,amountW,22,5);
+  ctx.fillStyle=r.active?r.color
+   :(dark?'rgba(15,23,42,.92)':'rgba(255,255,255,.94)');
+  ctx.fill();ctx.strokeStyle=r.color;ctx.lineWidth=r.active?2:1.4;
+  ctx.stroke();
+  ctx.fillStyle=r.active?'#ffffff':r.color;
+  ctx.textAlign='center';
+  ctx.fillText(amountText,amountX+amountW/2,r.labelY+4);
+  /* Right price scale par usi rang ka price label */
+  ctx.beginPath();
+  ctx.roundRect(chartW+2,r.labelY-11,priceW-6,22,4);
+  ctx.fillStyle=r.color;ctx.fill();
+  if(r.active){ctx.strokeStyle='#ffffff';ctx.lineWidth=2;ctx.stroke()}
+  ctx.fillStyle='#ffffff';ctx.textAlign='center';
+  ctx.font='bold 12px "Segoe UI",sans-serif';
+  ctx.fillText(r.price.toFixed(2),chartW+priceW/2-1,r.labelY+4);
+  ctx.textAlign='left'});
+ ctx.restore();
+ return visible.length}
 function drawTvChart(){
  const edge=splitOn?innerWidth/2:innerWidth;
  const priceW=82,timeH=30,chartW=edge-priceW,chartH=innerHeight-timeH;
