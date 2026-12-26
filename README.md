@@ -2,7 +2,7 @@
 
 Ye wahi Trading Whiteboard Pro hai, lekin ab **poora folder** hai:
 HTML ka code HTML file me, CSS ka code CSS file me, JS ka code JS files me.
-Koi feature nahi toota — 22 templates, volume bars, Fib settings, Self Test,
+Koi feature nahi toota — 25 templates, volume bars, Fib settings, Self Test,
 autosave backup, sab waisa hi hai.
 
 ## Folder structure
@@ -14,7 +14,7 @@ project/
 │   └── style.css       ← saari styling (dark/light, toolbar, panels, responsive)
 ├── js/
 │   ├── storage.js      ← save/load, autosave do backup slots, error log, undo/redo
-│   ├── templates.js    ← 22 templates + 🩺 Self Test (geometry check)
+│   ├── templates.js    ← 25 templates + 🩺 Self Test (geometry check)
 │   ├── tools.js        ← tools ki list/hints, Fib setting panel, align/layer/lock,
 │   │                     copy/paste, wave 0-5 line connect
 │   └── app.js          ← asal app: state, toolbar banana, canvas draw,
@@ -59,8 +59,9 @@ par right-click → "Open with Live Server" chal jayega.
   arrow, pen, text, BOS/ChoCH/MSS labels, liquidity pool, wave 0→1→2→3→4→5 line (0 origin se shuru)
 - **Fib + Trend Fib (A-B-C)** — ⚙ Fib Setting panel: har level checkbox
   show/hide, number apna likho (1.618 ki jagah 1.620), rang, add/delete
-- **22 templates:** Uptrend, Downtrend, Uptrend+MSS, Downtrend+MSS, Range,
-  Sweep Reversal, Accumulation, Distribution, ChoCH Reversal, Double Top,
+- **25 templates:** Uptrend, Downtrend, Uptrend+MSS, Downtrend+MSS, Range,
+  Sweep Reversal, Accumulation, Distribution, ChoCH Reversal, ChoCH,
+  Uptrend+ChoCH, Downtrend+ChoCH, Double Top,
   Double Bottom, Head and Shoulders, Inverse Head and Shoulders,
   Triangle Ascending, Triangle Descending, Flag, Pennant,
   Order Block Entry, FVG Entry, Liquidity Grab+FVG, Premium Discount,
@@ -99,7 +100,7 @@ par right-click → "Open with Live Server" chal jayega.
   aur 📐 Template chuno (toolbar ki taraf arrow ishara). Kuch draw
   karte hi ghayab, board khaali karne par wapas, dark/light dono me.
 - **Autosave do backup slots me** — ek kharab ho to doosra load ho jata hai
-- **🩺 Self Test** button templates ki geometry + label overlap check chalata hai (716 checks — saare templates ke saare examples समेत, Accumulation/Distribution ke chaar type ki geometry समेत),
+- **🩺 Self Test** button templates ki geometry + label overlap check chalata hai (817 checks — saare templates ke saare examples समेत, Accumulation/Distribution ke chaar type ki geometry समेत),
   **📜 Log** me structured error log dikhta hai
 
 ## Security (CSP)
@@ -117,14 +118,14 @@ kaam karna ho to ye folder wala project behtar hai (code saaf, alag alag).
 
 ## Cache / naya version (hard refresh nahi chahiye)
 
-**Maujooda version: v20261226.3** — ye number board par neeche left
+**Maujooda version: v20261226.4** — ye number board par neeche left
 zoom bar me bhi dikhta hai.
 
 User ko hard refresh (Ctrl+F5) karne ki zaroorat nahi. Sirf refresh
 karo ya site band karke dobara kholo, naya code khud load hoga:
 
 - `index.html` me saare CSS/JS links par version query hai
-  (`css/style.css?v=20261226.3`, `js/app.js?v=20261226.3` waghera) —
+  (`css/style.css?v=20261226.4`, `js/app.js?v=20261226.4` waghera) —
   version badalte hi browser purana cached CSS/JS nahi uthata.
 - `index.html` me `Cache-Control: no-cache, no-store` meta lines aur
   `app-version` meta hai.
