@@ -2003,15 +2003,27 @@ function runSelfTest(){
    chaseShort.bottom===240&&Math.abs(chaseShort.amount-10)<1e-9);
   draft=tvDraft;mode='create';activeHandle=null;
   ok('Position marking: banate waqt draft par TP line active',
-   activeTradeMarkingItems()[0]===tvDraft&&
+   activeTradeMarkingItems().includes(tvDraft)&&
    tradeMarkingRows(tvDraft).find(r=>r.active).key==='tp'&&
-   drawTradeMarkings()===3);
+   drawTradeMarkings()===6); /* maujooda position + draft dono */
   draft=null;mode=null;tvMode=false;priceScaleOn=false;
-  const markIdleOff=activeTradeMarkingItems().length;
-  mode='handle';activeHandle='tp';
-  ok('Position marking: TV OFF idle saaf, drag par marking wapas',
-   markIdleOff===0&&activeTradeMarkingItems()[0]===tvLong&&
+  selectedIds=new Set();
+  const markNormal=activeTradeMarkingItems();
+  ok('Position marking: bina select + TV OFF normal bhi hamesha',
+   markNormal.length===1&&markNormal[0]===tvLong&&
    drawTradeMarkings()===3);
+  const markSecond={...tvShort,id:'tv_mark_second'};
+  items=[tvLong,markSecond];page().items=items;selectedIds=new Set();
+  ok('Position marking: har position normal, select lazmi nahi',
+   activeTradeMarkingItems().length===2&&drawTradeMarkings()===6);
+  exporting=true;
+  ok('Position marking: export me bhi TP/Entry/SL labels',
+   activeTradeMarkingItems().length===2&&drawTradeMarkings()===6);
+  exporting=false;items=[tvLong];page().items=items;
+  selectedIds=new Set([tvLong.id]);
+  mode='handle';activeHandle='tp';
+  ok('Position marking: select/drag par active handle waisa hi',
+   activeTradeMarkingItems()[0]===tvLong&&drawTradeMarkings()===3);
   mode=null;activeHandle=null;tvMode=true;
   setTvMode(false);
   ok('TV Chart OFF: crosshair saaf, purana board wapas',
