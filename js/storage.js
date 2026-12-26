@@ -18,7 +18,7 @@ const $=id=>document.getElementById(id);
    Hadd: agar browser ne purana index.html hi cache kar rakha hai to
    ye naya code pehli dafa khud nahi aa sakta — ek dafa naya index
    mil jaye to us ke baad ke saare updates fresh ayenge. */
-const APP_VERSION='20261226.1';
+const APP_VERSION='20261226.2';
 /* Theme choice: Light / Dark / System. Default System hai, yani
    device/browser ki active theme auto lagegi aur system theme
    badle to board bhi live badal jayega (listener app.js me hai).
