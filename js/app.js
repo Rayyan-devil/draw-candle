@@ -9,13 +9,22 @@
    ============================================================ */
 'use strict';
 
-const canvas=$('canvas'),ctx=canvas.getContext('2d'),hint=$('hint'),textInput=$('textInput');
+const canvas=$('canvas'),hint=$('hint'),textInput=$('textInput');
+let ctx=canvas.getContext('2d'); /* compare/selected render me waqti tor par badalta hai */
 const KEY='twb_pro_v5',OLDKEY='twb_pro_v4';
 let tool='select',color='#10b981',recentColors=[],recentTools=[];
 let pages=[],pageIdx=0,items=[],selectedIds=new Set(),undoStack=[],redoStack=[],clipboard=[],pasteCount=0;
 let panX=0,panY=0,scale=1,tPanX=0,tPanY=0,tScale=1,gridOn=true,themeMode='system',dark=resolveThemeDark(themeMode,systemPrefersDark()),snapOn=true,volumeOn=true,spacePan=false,waveNext=0;
 let thickness=1,opacityVal=1,pipUnits=1,refPrice=4500,compact=false,curWaveSeries=null;
 let fibTrendPts=[],fibPanelHidden=false,fibPanelKey='',fibEditSnap=null;
+/* Naye features ki state (settings autosave me jati hain) */
+let candlePenAutoNext=false,nextCandlePos=null;
+let priceScaleOn=false,priceBase=4500,priceAnchorY=0,dollarsPerUnit=.25;
+let splitOn=false,compareCacheKey='',compareItemsCache=[];
+let playState=null,suppressPlayFilter=false;
+let voiceRecorder=null,voiceChunks=[],voiceStream=null,voiceStartedAt=0,voiceStopTimer=null;
+let voiceAudio=null,playingVoiceId=null;
+let autoNextBtn,splitBtn,priceScaleBtn,voiceBtn,priceBaseInp,priceUnitInp;
 
 let fibDefaults={retr:factoryFibLevels('retr'),trend:factoryFibLevels('trend')};
 let fibDefaultOpts={retr:{showArea:true,showLabels:true,extendLines:false},trend:{showArea:true,showLabels:true,extendLines:false}};
@@ -145,7 +154,7 @@ addEventListener('resize',()=>{if(tplMenu.classList.contains('show'))openTplMenu
 tplMenu.addEventListener('scroll',()=>{const open=tplMenu.querySelector('.tplRow.open');
  if(open)openTplSub(open)});
 addBtn(bar2,'⧉ Duplicate',duplicate,'Ctrl+D');addBtn(bar2,'↶ Undo',undo,'Ctrl+Z');addBtn(bar2,'↷ Redo',redo,'Ctrl+Y');
-addBtn(bar2,'🗑 Delete',delSel,'Del');addBtn(bar2,'🧹 Clear',()=>{if(items.length&&confirm('Is page ka board saaf kar dein? (locked bhi jayengi)')){pushUndo();items=[];page().items=items;selectedIds.clear();save();schedule()}});
+addBtn(bar2,'🗑 Delete',delSel,'Del');addBtn(bar2,'🧹 Clear',()=>{if(items.length&&confirm('Is page ka board saaf kar dein? (locked bhi jayengi)')){stopTemplatePlay();stopVoicePlayback();pushUndo();items=[];page().items=items;selectedIds.clear();nextCandlePos=null;save();schedule()}});
 addBtn(bar2,'🖼 Image',()=>{$('fileInput').accept='image/*';$('fileInput').click()});
 addBtn(bar2,'💾 PNG',exportPNG,'Ctrl+S');addBtn(bar2,'🖼 WebP',exportWebP,'Chhoti file — WebP export');addBtn(bar2,'⬇ JSON',exportJSON);addBtn(bar2,'⬆ Load',()=>{$('fileInput').accept='.json';$('fileInput').click()});
 const gridBtn=addBtn(bar2,'▦ Grid ON',()=>setGrid(!gridOn),'G');
@@ -238,6 +247,24 @@ const compactBtn=addBtn(bar2,'▦ Compact',()=>setCompact(!compact),'Toolbar chh
 addBtn(bar2,'🩺 Self Test',runSelfTest,'Templates geometry + system check — board kharab nahi hoga');
 addBtn(bar2,'📜 Log',showLogPanel,'Structured error log panel');
 addBtn(bar2,'⚙ Fib Setting',openFibPanel,'Fib levels show/hide, number edit, add/delete — trend fib bhi');
+addDiv(bar2);
+autoNextBtn=addBtn(bar2,'⏭ Auto Next OFF',()=>setAutoNext(!candlePenAutoNext),'Candle Pen: agli candle khud agli jagah se shuru ho');
+addBtn(bar2,'📸 Selected PNG',exportSelectedPNG,'Sirf select ki hui cheezon ki PNG');
+addBtn(bar2,'▶ Step Play',()=>startTemplatePlay(true),'Template/board candle ek ek karke dikhao — Play/Pause, Prev, Next');
+splitBtn=addBtn(bar2,'◧ Split Compare OFF',()=>setSplit(!splitOn),'Right side doosra page ya Reverse mirror — buy/sell compare');
+priceScaleBtn=addBtn(bar2,'💲 Price Scale OFF',()=>setPriceScale(!priceScaleOn),'Right side dollar price scale ON/OFF');
+const priceBaseLab=document.createElement('label');priceBaseLab.className='sliderLab';priceBaseLab.title='Price scale: anchor line par base price (dollar)';
+priceBaseInp=document.createElement('input');priceBaseInp.type='number';priceBaseInp.step='1';priceBaseInp.value=priceBase;
+priceBaseInp.onchange=()=>{priceBase=+priceBaseInp.value||priceBase;priceBaseInp.value=priceBase;refPrice=priceBase;priceInp.value=refPrice;save();schedule()};
+priceBaseLab.append('Base $',priceBaseInp);bar2.appendChild(priceBaseLab);
+const priceUnitLab=document.createElement('label');priceUnitLab.className='sliderLab';priceUnitLab.title='Price scale: ek board unit = kitne dollar (maslan 0.25 = 4 unit par 1 dollar)';
+priceUnitInp=document.createElement('input');priceUnitInp.type='number';priceUnitInp.min='0.001';priceUnitInp.step='0.05';priceUnitInp.value=dollarsPerUnit;
+priceUnitInp.onchange=()=>{dollarsPerUnit=Math.max(.001,+priceUnitInp.value||.25);priceUnitInp.value=dollarsPerUnit;save();schedule()};
+priceUnitLab.append('$/unit',priceUnitInp);bar2.appendChild(priceUnitLab);
+addBtn(bar2,'⚓ Anchor',anchorPriceScale,'Screen center ko price scale ka base (anchor) banao');
+addBtn(bar2,'⭐ Mere Templates',openMyTplPanel,'Apna board naam se save karo, baad me lagao/delete karo');
+addBtn(bar2,'🔗 Share Link',copyShareLink,'Poora board link me encode karke copy karo — bara board ho to link lamba hoga');
+voiceBtn=addBtn(bar2,'🎙 Voice Note',toggleVoiceRecord,'Voice record karke board par lagao — browser permission mangega');
 
 const alignBar=$('alignBar'); /* align panel ka element (buildAlignBar tools.js me) */
 
@@ -245,7 +272,7 @@ const alignBar=$('alignBar'); /* align panel ka element (buildAlignBar tools.js 
 function syncPage(){const p=page();if(!p)return;p.items=items;p.panX=panX;p.panY=panY;p.scale=scale;p.undo=undoStack;p.redo=redoStack}
 function loadPage(){const p=page();items=p.items||[];normalizeWaves();panX=tPanX=p.panX||0;panY=tPanY=p.panY||0;scale=tScale=p.scale||1;
  undoStack=p.undo||[];redoStack=p.redo||[];selectedIds.clear();lastSelSig='';renderPages();schedule()}
-function switchPage(i){if(i<0||i>=pages.length||i===pageIdx)return;syncPage();pageIdx=i;loadPage();save();
+function switchPage(i){if(i<0||i>=pages.length||i===pageIdx)return;stopTemplatePlay();nextCandlePos=null;syncPage();pageIdx=i;loadPage();save();
  hint.textContent='📄 '+page().name+' ('+(i+1)+'/'+pages.length+')'}
 function renderPages(){const bar=$('pagesBar');bar.innerHTML='';
  pages.forEach((p,i)=>{const b=document.createElement('button');
@@ -283,7 +310,16 @@ const ACTIONS=[
  ['🧲 Snap ON/OFF',()=>setSnap(!snapOn)],['▦ Grid ON/OFF',()=>setGrid(!gridOn)],['📊 Volume ON/OFF',()=>setVolume(!volumeOn)],
  ['☀️ Theme: Light',()=>setThemeMode('light')],['🌙 Theme: Dark',()=>setThemeMode('dark')],['🖥️ Theme: System',()=>setThemeMode('system')],['⧉ Duplicate',duplicate],['⎘ Paste',pasteSel],
  ['🔒 Lock / Unlock',toggleLock],['⇄ Reverse selected (Buy ↔ Sell)',reverseSel],['⬆ Layer upar',()=>layerSel(1)],['⬇ Layer neeche',()=>layerSel(-1)],
- ['↶ Undo',undo],['↷ Redo',redo],['⚙ Fib Setting',openFibPanel],['╱ Trend Fib (A-B-C)',()=>setTool('fibtrend')],['❓ Shortcuts / Madad',()=>$('help').style.display='flex']];
+ ['↶ Undo',undo],['↷ Redo',redo],['⚙ Fib Setting',openFibPanel],
+ ['⏭ Candle Pen Auto Next ON/OFF',()=>setAutoNext(!candlePenAutoNext)],
+ ['📸 Selected PNG (sirf selected hissa)',exportSelectedPNG],
+ ['▶ Template Step Play (candle ek ek)',()=>startTemplatePlay(true)],
+ ['◧ Split Compare buy/sell ON/OFF',()=>setSplit(!splitOn)],
+ ['💲 Price Scale dollar ON/OFF',()=>setPriceScale(!priceScaleOn)],
+ ['⚓ Price Scale Anchor center par',anchorPriceScale],
+ ['⭐ Mere Templates save/apply/delete',openMyTplPanel],
+ ['🔗 Share Link copy karo',copyShareLink],
+ ['🎙 Voice Note record karo',toggleVoiceRecord],['╱ Trend Fib (A-B-C)',()=>setTool('fibtrend')],['❓ Shortcuts / Madad',()=>$('help').style.display='flex']];
 let searchSelIdx=0,searchResults=[];
 function openSearch(){$('searchOverlay').style.display='flex';$('searchInput').value='';
  renderSearch('');setTimeout(()=>$('searchInput').focus(),0)}
@@ -320,6 +356,8 @@ function drawWaveLines(){
  /* Har series ki line 0→1→2→3→4→5, number ke center se center tak.
     Line items se banti hai, is liye number hilane par khud saath hilti hai. */
  waveGroups().forEach(g=>{
+  if(playState&&!suppressPlayFilter)g=g.filter(it=>playState.revealed.has(it.id));
+  if(g.length<2)return;
   if(viewRect&&!exporting&&!g.some(it=>it.x>=viewRect.x1&&it.x<=viewRect.x2&&it.y>=viewRect.y1&&it.y<=viewRect.y2))return;
   ctx.save();
   ctx.globalAlpha=Math.min(...g.map(it=>typeof it.opacity==='number'?it.opacity:1));
@@ -345,6 +383,7 @@ function bounds(it){
  if(it.type==='hline'||it.type==='pool')return{x:it.x-160,y:it.y-10,w:320,h:20};
  if(it.type==='trade')return{x:Math.min(it.x1,it.x2),y:Math.min(it.tp,it.sl,it.entry),w:Math.max(40,Math.abs(it.x2-it.x1)),h:Math.max(20,Math.abs(it.tp-it.sl))};
  if(it.type==='image')return{x:it.x,y:it.y,w:it.w,h:it.h};
+ if(it.type==='voice')return{x:it.x,y:it.y,w:it.w||190,h:it.h||54};
  if(it.type==='pen'){const xs=it.points.map(p=>p.x),ys=it.points.map(p=>p.y);return{x:Math.min(...xs),y:Math.min(...ys),w:Math.max(8,Math.max(...xs)-Math.min(...xs)),h:Math.max(8,Math.max(...ys)-Math.min(...ys))}}
  if(it.type==='wave')return{x:it.x-18,y:it.y-26,w:36,h:52};
  const fs=it.fs||17;ctx.font='bold '+fs+'px "Segoe UI",sans-serif';const w=Math.max(36,ctx.measureText(it.text||'').width);
@@ -495,6 +534,20 @@ function drawItem(it,now){
   ctx.strokeStyle=c;ctx.lineWidth=2*lw;ctx.stroke();
   ctx.fillStyle=c;ctx.font='bold 15px "Segoe UI",sans-serif';ctx.textAlign='center';
   ctx.fillText('('+n+')',it.x,n%2?it.y-13:it.y+23);ctx.textAlign='left';}
+ else if(it.type==='voice'){const w=it.w||190,h=it.h||54,playing=playingVoiceId===it.id;
+  ctx.fillStyle=dark?'rgba(30,41,59,.94)':'rgba(255,255,255,.95)';
+  ctx.strokeStyle=playing?'#ef4444':'#8b5cf6';ctx.lineWidth=2.2*lw;
+  ctx.beginPath();ctx.roundRect(it.x,it.y,w,h,Math.min(18,h/2));ctx.fill();ctx.stroke();
+  ctx.fillStyle=playing?'#ef4444':'#8b5cf6';
+  ctx.beginPath();ctx.arc(it.x+24,it.y+h/2,15,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#fff';
+  if(playing){ctx.fillRect(it.x+19,it.y+h/2-7,4,14);ctx.fillRect(it.x+26,it.y+h/2-7,4,14)}
+  else{ctx.beginPath();ctx.moveTo(it.x+20,it.y+h/2-8);ctx.lineTo(it.x+31,it.y+h/2);
+   ctx.lineTo(it.x+20,it.y+h/2+8);ctx.closePath();ctx.fill()}
+  ctx.fillStyle=dark?'#f1f5f9':'#1e293b';ctx.font='bold 14px "Segoe UI",sans-serif';
+  ctx.fillText('🎙 '+(it.text||'Voice note'),it.x+47,it.y+h/2-2);
+  ctx.fillStyle=dark?'#94a3b8':'#64748b';ctx.font='bold 12px "Segoe UI",sans-serif';
+  ctx.fillText(fmtVoiceDuration(it.duration)+' • double-click play',it.x+47,it.y+h/2+16);}
  else if(it.type==='text'||it.type==='tag'){const fs=it.fs||17;ctx.font='bold '+fs+'px "Segoe UI",sans-serif';
   if(it.type==='tag'){const w=ctx.measureText(it.text).width;ctx.fillStyle=rgba(c,.16);ctx.strokeStyle=c;ctx.lineWidth=1.8*lw;
    ctx.beginPath();ctx.roundRect(it.x-7,it.y-fs-4,w+14,fs+11,7);ctx.fill();ctx.stroke();}
@@ -517,6 +570,7 @@ function drawItem(it,now){
  ctx.restore();
 }
 function draw(now){
+ if(playingVoiceId&&!items.some(i=>i.id===playingVoiceId))stopVoicePlayback();
  ctx.fillStyle=dark?'#0f172a':'#ffffff';ctx.fillRect(0,0,innerWidth,innerHeight);
  if(gridOn){const step=26*scale;ctx.fillStyle=dark?'#334155':'#cbd5e1';
   const ox=((panX%step)+step)%step,oy=((panY%step)+step)%step;
@@ -528,8 +582,12 @@ function draw(now){
  viewRect={x1:-panX/scale-margin,y1:-panY/scale-margin,
   x2:(innerWidth-panX)/scale+margin,y2:(innerHeight-panY)/scale+margin};
  drawWaveLines();
- items.forEach(it=>{if(isVisible(it))drawItem(it,now)}); /* lazy render: screen se bahar wale skip */
+ const drawList=playState?items.filter(it=>playState.revealed.has(it.id)):items;
+ drawList.forEach(it=>{if(isVisible(it))drawItem(it,now)}); /* lazy render: screen se bahar wale skip */
+ if(priceScaleOn&&!playState)drawSelectedCandlePrice();
  if(draft)drawItem(draft,now);ctx.restore();
+ if(!exporting){drawNextCandleMarker();if(priceScaleOn)drawPriceScale();
+  if(splitOn)drawCompare(now)}
  /* Empty state guide — board khaali ho tabhi */
  const emptyEl=$('emptyState');
  if(emptyEl)emptyEl.classList.toggle('show',!exporting&&items.length===0&&!draft);
@@ -648,7 +706,8 @@ canvas.addEventListener('pointerdown',e=>{
  else if(t==='trade')draft={...base,type:'trade',x1:w.x,x2:w.x+10,entry:w.y,tp:w.y-70,sl:w.y+45,color};
  else if(t==='measure')draft={...base,type:'measure',x1:w.x,y1:w.y,x2:w.x,y2:w.y,color:'#8b5cf6'};
  else if(t==='pen'){penPts=[raw];draft={...base,type:'pen',points:penPts,color}}
- else if(t==='candlepen'){draft=makeCandlePenDraft(base,w);
+ else if(t==='candlepen'){const start=(candlePenAutoNext&&nextCandlePos)?nextCandlePos:w;
+  draft=makeCandlePenDraft(base,start);
   hint.textContent='🕯️ Candle Pen: upar kheenchoge to BUY hari candle, neeche kheenchoge to SELL laal candle — real time me ban rahi hai.'}
  else if(t==='fib')draft={...base,type:'fib',kind:'retr',x1:w.x,y1:w.y,x2:w.x,y2:w.y,x3:w.x,y3:w.y,
   color,levels:cloneLevels(fibDefaults.retr),...fibDefaultOpts.retr};
@@ -722,7 +781,7 @@ canvas.addEventListener('pointermove',e=>{
  else if(s.type==='hline'||s.type==='pool')s.y=w.y;
  else if(s.type==='zone'){if(activeHandle.includes('w'))s.x1=w.x;if(activeHandle.includes('e'))s.x2=w.x;
   if(activeHandle.includes('n'))s.y1=w.y;if(activeHandle.includes('s'))s.y2=w.y}
- else if(s.type==='image'){const min=30;
+ else if(s.type==='image'||s.type==='voice'){const min=s.type==='voice'?90:30;
   if(activeHandle.includes('e'))s.w=Math.max(min,snapshot.w+dx);
   if(activeHandle.includes('s'))s.h=Math.max(min,snapshot.h+dy);
   if(activeHandle.includes('w')){const nw=Math.max(min,snapshot.w-dx);s.x=snapshot.x+snapshot.w-nw;s.w=nw}
@@ -737,6 +796,8 @@ function endPointer(e){pointers.delete(e.pointerId);if(pointers.size<2)pinch=nul
  if(mode==='create'&&draft){
   if(draft._penStart){const done=finishCandlePen(draft);
    if(done){pushUndo();items.push(done);selectedIds=new Set([done.id]);lastSelSig='';
+    if(candlePenAutoNext)nextCandlePos={x:done.x+52,
+     y:done.side==='bull'?done.bodyTop:done.bodyBottom};
     hint.textContent=(done.side==='bull'?'🕯️ BUY':'🕯️ SELL')+' candle fix ho gayi ✔ Select tool se hilao, handle se body/wick resize karo.'}
    else hint.textContent='🕯️ Candle Pen: sirf click se candle nahi banti — upar ya neeche drag karo.'}
   else{pushUndo();
@@ -769,7 +830,9 @@ function showCtx(x,y){const s=selItems(),multi=s.length>1,any=s.length>0;
  const rows=[
   ['⧉ Duplicate','Ctrl+D',duplicate,!any],['⎘ Copy','Ctrl+C',copySel,!any],
   ['⎘ Paste','Ctrl+V',pasteSel,!clipboard.length],
-  ['⇄ Reverse (Buy ↔ Sell)','',reverseSel,!any],['sep'],
+  ['⇄ Reverse (Buy ↔ Sell)','',reverseSel,!any],
+  ['📸 Selected PNG','',exportSelectedPNG,!any],
+  ['▶/⏸ Voice play/pause','',()=>toggleVoicePlay(),!s.some(i=>i.type==='voice')],['sep'],
   ['⬆ Layer upar',']',()=>layerSel(1),!any],['⬇ Layer neeche','[',()=>layerSel(-1),!any],
   ['⏫ Sab se aage','Shift+]',()=>layerSel(1,true),!any],['⏬ Sab se peeche','Shift+[',()=>layerSel(-1,true),!any],['sep'],
   ['⇤ Left align','',()=>alignSel('left'),!multi],['⇔ Center align','',()=>alignSel('cx'),!multi],
@@ -817,6 +880,8 @@ textInput.addEventListener('keydown',e=>{e.stopPropagation();
  if(e.key==='Enter')commitText();
  if(e.key==='Escape'){textInput.dataset.cancel='1';textInput.style.display='none';editingId=null}});
 canvas.addEventListener('dblclick',e=>{const w=s2w(e.clientX,e.clientY);
+ const v=[...items].reverse().find(i=>i.type==='voice'&&hit(i,w.x,w.y));
+ if(v){selectedIds=new Set([v.id]);lastSelSig='';toggleVoicePlay(v);schedule();return}
  const t=[...items].reverse().find(i=>['text','tag','wave'].includes(i.type)&&hit(i,w.x,w.y));
  if(t&&!t.locked){selectedIds=new Set([t.id]);lastSelSig='';if(t.color)syncColorUI(t.color);openText(e.clientX,e.clientY,t.x,t.y-6,t)}});
 
@@ -917,6 +982,512 @@ $('fileInput').addEventListener('change',e=>{const f=e.target.files[0];e.target.
  }).catch(err=>{logEvent('error','image_import_fail',String(err&&err.message||err));
   hint.textContent='⚠ Image nahi lagi: '+String(err&&err.message||err)});});
 
+
+/* ============================================================
+   Naye features (Rayyan, 26 Dec): Auto Next, Selected PNG,
+   Template Step Play, Split Compare, Price Scale, Mere
+   Templates, Share Link, Voice Note.
+   ============================================================ */
+function syncFeatureUI(){
+ if(autoNextBtn){autoNextBtn.textContent=candlePenAutoNext?'⏭ Auto Next ON':'⏭ Auto Next OFF';
+  autoNextBtn.classList.toggle('active',candlePenAutoNext)}
+ if(splitBtn){splitBtn.textContent=splitOn?'◧ Split Compare ON':'◧ Split Compare OFF';
+  splitBtn.classList.toggle('active',splitOn)}
+ if(priceScaleBtn){priceScaleBtn.textContent=priceScaleOn?'💲 Price Scale ON':'💲 Price Scale OFF';
+  priceScaleBtn.classList.toggle('active',priceScaleOn)}
+ if(priceBaseInp)priceBaseInp.value=priceBase;
+ if(priceUnitInp)priceUnitInp.value=dollarsPerUnit;
+ document.body.classList.toggle('splitOn',splitOn);
+ if(voiceBtn&&!voiceRecorder)voiceBtn.textContent='🎙 Voice Note'}
+function setAutoNext(v){candlePenAutoNext=!!v;
+ if(!candlePenAutoNext)nextCandlePos=null;
+ else if(!nextCandlePos){const cs=items.filter(i=>i.type==='candle');
+  if(cs.length){const last=cs[cs.length-1];
+   nextCandlePos={x:last.x+52,y:last.side==='bull'?last.bodyTop:last.bodyBottom}}}
+ syncFeatureUI();save();schedule();
+ hint.textContent=candlePenAutoNext
+  ?'⏭ Auto Next ON — Candle Pen ki agli candle dashed Next nishan wali jagah se khud shuru hogi.'
+  :'⏭ Auto Next OFF — Candle Pen jahan drag karo wahi se shuru hogi.'}
+function drawNextCandleMarker(){
+ if(!candlePenAutoNext||!nextCandlePos||tool!=='candlepen')return;
+ const x=nextCandlePos.x*scale+panX,y=nextCandlePos.y*scale+panY;
+ ctx.save();ctx.strokeStyle='#f59e0b';ctx.lineWidth=2;ctx.setLineDash([6,4]);
+ ctx.strokeRect(x-15*scale,y-42*scale,30*scale,84*scale);ctx.setLineDash([]);
+ ctx.fillStyle='#f59e0b';ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.fill();
+ ctx.font='bold 12px "Segoe UI",sans-serif';ctx.textAlign='center';
+ ctx.fillText('Next',x,y-48*scale);ctx.restore()}
+
+/* ---------- 📸 Selected PNG (sirf selected hissa) ---------- */
+function unionBounds(list){
+ if(!list||!list.length)return null;
+ let x1=Infinity,y1=Infinity,x2=-Infinity,y2=-Infinity;
+ list.forEach(it=>{const b=bounds(it);
+  x1=Math.min(x1,b.x);y1=Math.min(y1,b.y);
+  x2=Math.max(x2,b.x+b.w);y2=Math.max(y2,b.y+b.h)});
+ return{x:x1,y:y1,w:Math.max(10,x2-x1),h:Math.max(10,y2-y1)}}
+function renderItemsCanvas(list,pad=26){
+ const b=unionBounds(list);if(!b)return null;
+ const factor=Math.min(2,2400/Math.max(b.w+pad*2,b.h+pad*2,1));
+ const cv=document.createElement('canvas');
+ cv.width=Math.max(20,Math.round((b.w+pad*2)*factor));
+ cv.height=Math.max(20,Math.round((b.h+pad*2)*factor));
+ const mainCtx=ctx,savedItems=items,savedView=viewRect,
+  savedExporting=exporting,savedSel=selectedIds;
+ try{
+  ctx=cv.getContext('2d');items=list;viewRect=null;suppressPlayFilter=true;
+  exporting=true;selectedIds=new Set();
+  ctx.fillStyle=dark?'#0f172a':'#ffffff';ctx.fillRect(0,0,cv.width,cv.height);
+  if(gridOn){ctx.fillStyle=dark?'#334155':'#cbd5e1';ctx.beginPath();
+   const step=26*factor;
+   for(let x=step/2;x<cv.width;x+=step)
+    for(let y=step/2;y<cv.height;y+=step){
+     ctx.moveTo(x+1.3,y);ctx.arc(x,y,1.3,0,Math.PI*2)}
+   ctx.fill()}
+  ctx.save();ctx.scale(factor,factor);
+  ctx.translate(pad-b.x,pad-b.y);
+  drawWaveLines();
+  list.forEach(it=>drawItem(it,performance.now()));
+  ctx.restore();
+ }finally{
+  ctx=mainCtx;items=savedItems;viewRect=savedView;suppressPlayFilter=false;
+  exporting=savedExporting;selectedIds=savedSel}
+ return cv}
+async function exportSelectedPNG(){
+ const s=selItems();
+ if(!s.length){hint.textContent='📸 Selected PNG: pehle kuch select karo, phir ye button dabao.';return}
+ const cv=renderItemsCanvas(s,26);
+ if(!cv){hint.textContent='📸 Selected PNG nahi bani — selection khaali hai.';return}
+ try{const blob=await canvasToBlobTimeout(cv,'image/png');
+  downloadBlob('whiteboard-selected.png',blob);
+  hint.textContent='📸 Selected PNG download ho gayi ✔ ('+s.length+' cheez'+(s.length>1?'en':'')+')';
+  logEvent('info','export_selected_png',blob.size+' bytes, '+s.length+' items')}
+ catch(e){logEvent('error','selected_png_fail',String(e&&e.message||e));
+  hint.textContent='⚠ Selected PNG nahi bani: '+String(e&&e.message||e)}
+ schedule()}
+
+/* ---------- ▶ Template Step Play (candle ek ek) ---------- */
+function playItemKey(it){
+ const t=it.text||'';
+ if(it.type==='tag'&&/^[A-Z][A-Z +\-—\/]{4,}$/.test(t))return -1e9; /* title pehle */
+ if(it.type==='tag'&&it.fs===13&&t.length>=24)return 1e9; /* detail aakhir me */
+ const b=bounds(it);return b.x+b.w/2}
+function buildPlaySteps(list){
+ const sorted=(list||[]).slice().sort((a,b)=>
+  playItemKey(a)-playItemKey(b)||
+  ((a.type==='volbar')-(b.type==='volbar')));
+ const steps=[];
+ sorted.forEach(it=>{const k=playItemKey(it),last=steps[steps.length-1];
+  if(last&&Math.abs(k-last.key)<=24&&Math.abs(k)<1e8)last.ids.push(it.id);
+  else steps.push({key:k,ids:[it.id]})});
+ return steps}
+function renderPlayBar(){
+ const bar=$('playBar');if(!bar)return;
+ if(!playState){bar.classList.remove('show');bar.innerHTML='';return}
+ bar.classList.add('show');bar.innerHTML='';
+ const mk=(lab,fn,title)=>{const b=document.createElement('button');
+  b.className='btn';b.textContent=lab;b.title=title;b.onclick=fn;bar.appendChild(b);return b};
+ mk('⏮ Prev',()=>setPlayStep(playState.idx-1),'Pichla step (←)');
+ mk(playState.playing?'⏸ Pause':'▶ Play',togglePlayPause,'Play / Pause');
+ mk('Next ⏭',()=>setPlayStep(playState.idx+1),'Agla step (→)');
+ const prog=document.createElement('span');prog.id='playProgress';
+ prog.textContent='Step '+playState.idx+' / '+playState.steps.length;
+ bar.appendChild(prog);
+ mk('✕ Band',stopTemplatePlay,'Step Play band karo (Esc)')}
+function setPlayStep(n){
+ if(!playState)return;
+ playState.idx=clamp(n,0,playState.steps.length);
+ playState.revealed=new Set(
+  playState.steps.slice(0,playState.idx).flatMap(s=>s.ids));
+ if(playState.idx>=playState.steps.length)pauseTemplatePlay();
+ renderPlayBar();schedule()}
+function pauseTemplatePlay(){
+ if(playState){playState.playing=false;
+  if(playState.timer)clearInterval(playState.timer);
+  playState.timer=null;renderPlayBar()}}
+function togglePlayPause(){
+ if(!playState)return;
+ if(playState.playing){pauseTemplatePlay();return}
+ if(playState.idx>=playState.steps.length)playState.idx=0;
+ playState.playing=true;
+ playState.timer=setInterval(()=>{
+  if(!playState){return}
+  if(playState.idx>=playState.steps.length){pauseTemplatePlay();return}
+  setPlayStep(playState.idx+1)},950);
+ renderPlayBar();schedule()}
+function startTemplatePlay(autoplay){
+ if(!items.length){
+  hint.textContent='▶ Step Play: pehle Template lagao ya board par kuch banao, phir Step Play dabao.';return}
+ stopTemplatePlay();
+ playState={steps:buildPlaySteps(items),idx:0,revealed:new Set(),
+  playing:false,timer:null};
+ selectedIds.clear();lastSelSig='';
+ setPlayStep(0);
+ hint.textContent='▶ Step Play: candle ek ek karke ayegi — Play/Pause, Prev, Next neeche hai. Esc = band.';
+ if(autoplay)togglePlayPause();
+ schedule()}
+function stopTemplatePlay(){
+ if(playState&&playState.timer)clearInterval(playState.timer);
+ playState=null;renderPlayBar();schedule()}
+
+/* ---------- ◧ Split Compare (buy/sell side by side) ---------- */
+function setSplit(v){splitOn=!!v;compareCacheKey='';
+ syncFeatureUI();save();schedule();
+ hint.textContent=splitOn
+  ?'◧ Split Compare ON — left tumhara board (editing yahi), right '+
+   (pages.length>1?'doosra page':'Reverse mirror (buy ka sell / sell ka buy)')+' sirf compare ke liye.'
+  :'◧ Split Compare OFF — poora board wapas ek hi hai.'}
+function compareSource(){
+ if(pages.length>1){
+  const p=pages[(pageIdx+1)%pages.length];
+  return{list:p.items||[],label:'Compare: '+p.name+' (right — sirf dekhna)'}}
+ /* Fingerprint me audio/image data nahi — warna har frame
+    bari string banti aur board sust hota. Geometry/text/rang
+    badle to mirror khud refresh ho jata hai. */
+ const key=JSON.stringify(items.map(it=>{
+  const{audio,_src,img,...rest}=ser(it);return rest}));
+ if(key!==compareCacheKey){compareCacheKey=key;
+  compareItemsCache=restoreItems(JSON.parse(key));
+  reverseItems(compareItemsCache)}
+ return{list:compareItemsCache,
+  label:'Compare: Reverse mirror — buy ka sell / sell ka buy (right — sirf dekhna)'}}
+function drawCompare(now){
+ const cv=$('compareCanvas');if(!cv||!splitOn)return;
+ const dpr=Math.min(2,devicePixelRatio||1);
+ const w=Math.floor(innerWidth/2),h=innerHeight;
+ if(cv.width!==w*dpr||cv.height!==h*dpr){cv.width=w*dpr;cv.height=h*dpr}
+ const src=compareSource();
+ const lab=$('compareLabel');if(lab)lab.textContent=src.label;
+ const mainCtx=ctx,savedItems=items,savedView=viewRect,
+  savedExporting=exporting,savedSel=selectedIds;
+ try{
+  ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.fillStyle=dark?'#0f172a':'#ffffff';ctx.fillRect(0,0,w,h);
+  if(gridOn){ctx.fillStyle=dark?'#334155':'#cbd5e1';ctx.beginPath();
+   for(let x=13;x<w;x+=26)for(let y=13;y<h;y+=26){
+    ctx.moveTo(x+1.3,y);ctx.arc(x,y,1.3,0,Math.PI*2)}
+   ctx.fill()}
+  const list=src.list.filter(it=>!(it.vol&&!volumeOn));
+  const b=unionBounds(list);
+  if(!b){ctx.fillStyle=dark?'#94a3b8':'#64748b';
+   ctx.font='bold 15px "Segoe UI",sans-serif';ctx.textAlign='center';
+   ctx.fillText('Compare board khaali hai',w/2,h/2);ctx.textAlign='left';return}
+  const pad=46,fit=Math.min((w-pad*2)/Math.max(10,b.w),
+   (h-190)/Math.max(10,b.h),1.6);
+  const ox=(w-b.w*fit)/2-b.x*fit,oy=(h-b.h*fit)/2+34-b.y*fit;
+  items=list;viewRect=null;exporting=true;selectedIds=new Set();suppressPlayFilter=true;
+  ctx.save();ctx.translate(ox,oy);ctx.scale(fit,fit);
+  drawWaveLines();
+  list.forEach(it=>drawItem(it,now));
+  ctx.restore();
+ }finally{
+  ctx=mainCtx;items=savedItems;viewRect=savedView;suppressPlayFilter=false;
+  exporting=savedExporting;selectedIds=savedSel}}
+
+/* ---------- 💲 Price Scale (right side dollar hisaab) ---------- */
+function priceAtY(y){return priceBase+(priceAnchorY-y)*dollarsPerUnit}
+function fmtPrice(v){return '$'+(+v).toFixed(Math.abs(v)>=100?1:2)}
+function candlePriceInfo(it){
+ const m=candleM(it),open=it.side==='bull'?m.bodyBottom:m.bodyTop,
+  close=it.side==='bull'?m.bodyTop:m.bodyBottom;
+ return{open:priceAtY(open),high:priceAtY(m.highY),
+  low:priceAtY(m.lowY),close:priceAtY(close),
+  bodyMove:Math.abs(priceAtY(close)-priceAtY(open)),
+  rangeMove:Math.abs(priceAtY(m.highY)-priceAtY(m.lowY))}}
+function setPriceScale(v){priceScaleOn=!!v;syncFeatureUI();save();schedule();
+ hint.textContent=priceScaleOn
+  ?'💲 Price Scale ON — right side dollar scale hai. Base $ aur $/unit upar set karo, ⚓ Anchor se center ko base banao. Candle select karo to O/H/L/C hisaab ayega.'
+  :'💲 Price Scale OFF.'}
+function anchorPriceScale(){
+ priceAnchorY=s2w(splitOn?innerWidth/4:innerWidth/2,innerHeight/2).y;
+ priceScaleOn=true;syncFeatureUI();save();schedule();
+ hint.textContent='⚓ Anchor lag gaya — screen center ab '+fmtPrice(priceBase)+
+  ' hai, upar price barhegi neeche ghategi ($'+dollarsPerUnit+'/unit).'}
+function drawPriceScale(){
+ const edge=splitOn?innerWidth/2:innerWidth,stripW=82,x0=edge-stripW;
+ ctx.save();
+ ctx.fillStyle=dark?'rgba(15,23,42,.82)':'rgba(255,255,255,.86)';
+ ctx.fillRect(x0,0,stripW,innerHeight);
+ ctx.strokeStyle=dark?'#334155':'#cbd5e1';ctx.lineWidth=1;
+ ctx.beginPath();ctx.moveTo(x0,0);ctx.lineTo(x0,innerHeight);ctx.stroke();
+ const target=64/scale;
+ const step=[5,10,20,50,100,200,500,1000,2000].find(v=>v>=target)||2000;
+ const topY=-panY/scale,botY=(innerHeight-panY)/scale;
+ ctx.font='bold 11.5px "Segoe UI",sans-serif';ctx.textAlign='right';
+ for(let y=Math.ceil(topY/step)*step;y<=botY;y+=step){
+  const sy=y*scale+panY;
+  ctx.strokeStyle=dark?'#475569':'#94a3b8';
+  ctx.beginPath();ctx.moveTo(x0,sy);ctx.lineTo(x0+9,sy);ctx.stroke();
+  ctx.fillStyle=dark?'#cbd5e1':'#334155';
+  ctx.fillText(fmtPrice(priceAtY(y)),edge-7,sy+4)}
+ const ay=priceAnchorY*scale+panY;
+ if(ay>=-20&&ay<=innerHeight+20){
+  ctx.strokeStyle='#f59e0b';ctx.lineWidth=2;ctx.setLineDash([7,5]);
+  ctx.beginPath();ctx.moveTo(x0-26,ay);ctx.lineTo(edge,ay);ctx.stroke();
+  ctx.setLineDash([]);ctx.fillStyle='#f59e0b';ctx.textAlign='right';
+  ctx.fillText('⚓ '+fmtPrice(priceBase),edge-7,ay-7)}
+ ctx.restore()}
+function drawSelectedCandlePrice(){
+ const s=sel();
+ if(!s||s.type!=='candle'||selectedIds.size!==1)return;
+ const info=candlePriceInfo(s),m=candleM(s);
+ const x=m.x+m.width/2+12;let y=m.bodyTop;
+ [['O '+fmtPrice(info.open),'#64748b'],
+  ['H '+fmtPrice(info.high),'#059669'],
+  ['L '+fmtPrice(info.low),'#dc2626'],
+  ['C '+fmtPrice(info.close),'#2563eb'],
+  ['Body $'+info.bodyMove.toFixed(2)+' • Range $'+info.rangeMove.toFixed(2),'#7c3aed']]
+  .forEach(([t,c])=>{label(t,x,y,c);y+=23})}
+
+/* ---------- ⭐ Mere Templates (naam se save/apply/delete) ---------- */
+const MY_TPL_KEY=KEY+'_my_templates';
+function loadMyTemplates(){
+ try{const arr=JSON.parse(localStorage.getItem(MY_TPL_KEY)||'[]');
+  return Array.isArray(arr)?arr.filter(t=>t&&t.name&&Array.isArray(t.items)):[]
+ }catch(e){logEvent('warn','my_templates_kharab',String(e&&e.message||e));return[]}}
+function storeMyTemplates(list){
+ try{localStorage.setItem(MY_TPL_KEY,JSON.stringify(list));return true}
+ catch(e){logEvent('error','my_templates_save_fail',String(e&&e.message||e));
+  hint.textContent='⚠ Mera template save nahi hua — browser storage full ho sakta hai (image/voice zyada hai).';
+  return false}}
+function saveMyTemplate(selectedOnly){
+ const list=selectedOnly?selItems():items;
+ if(!list.length){
+  hint.textContent=selectedOnly
+   ?'⭐ Pehle kuch select karo, phir selected template save karo.'
+   :'⭐ Board khaali hai — pehle kuch banao, phir template save karo.';return null}
+ const name=(prompt('Apne template ka naam likho:',
+  page().name+' template')||'').trim().slice(0,48);
+ if(!name)return null;
+ const entry={id:uid(),name,createdAt:Date.now(),
+  items:list.map(it=>JSON.parse(JSON.stringify(ser(it))))};
+ const all=loadMyTemplates();all.unshift(entry);
+ if(!storeMyTemplates(all.slice(0,40)))return null;
+ renderMyTplPanel();
+ hint.textContent='⭐ "'+name+'" template save ho gaya ('+list.length+' cheezen) ✔';
+ return entry}
+function applyMyTemplate(id){stopTemplatePlay();
+ const entry=loadMyTemplates().find(t=>t.id===id);
+ if(!entry){hint.textContent='⭐ Ye template nahi mila — list refresh kar di hai.';renderMyTplPanel();return}
+ const clone=restoreItems(JSON.parse(JSON.stringify(entry.items)));
+ const seriesMap=new Map(),newIds=[];
+ clone.forEach(it=>{it.id=uid();it.locked=false;
+  if(it.type==='wave'&&it.waveSeries){
+   if(!seriesMap.has(it.waveSeries))seriesMap.set(it.waveSeries,uid());
+   it.waveSeries=seriesMap.get(it.waveSeries)}
+  newIds.push(it.id)});
+ const b=unionBounds(clone),c=s2w(splitOn?innerWidth/4:innerWidth/2,innerHeight/2);
+ if(b)clone.forEach(it=>moveItem(it,JSON.parse(JSON.stringify(ser(it))),
+  c.x-(b.x+b.w/2),c.y-(b.y+b.h/2)));
+ pushUndo();items.push(...clone);page().items=items;normalizeWaves();
+ selectedIds=new Set(newIds);lastSelSig='';setTool('select');save();schedule();
+ hint.textContent='⭐ "'+entry.name+'" template lag gaya ✔ Ab drag karke apne hisaab se badlo.'}
+function deleteMyTemplate(id){
+ const all=loadMyTemplates(),entry=all.find(t=>t.id===id);
+ if(!entry)return;
+ if(!confirm('"'+entry.name+'" template delete kar dein?'))return;
+ storeMyTemplates(all.filter(t=>t.id!==id));renderMyTplPanel();
+ hint.textContent='⭐ "'+entry.name+'" template delete ho gaya.'}
+function renderMyTplPanel(){
+ const panel=$('myTplPanel');if(!panel)return;
+ const list=loadMyTemplates();
+ panel.innerHTML='';
+ const h=document.createElement('h3');
+ h.innerHTML='<span>⭐ Mere Templates</span>';
+ const close=document.createElement('button');close.className='closeBtn';
+ close.textContent='✕';close.title='Panel band karo';
+ close.onclick=()=>panel.classList.remove('show');
+ h.appendChild(close);panel.appendChild(h);
+ const sub=document.createElement('div');sub.className='sub';
+ sub.textContent='Apna board naam se save karo, baad me ek click me wapas lagao. Apply karne par template board ke center me ayega, purana kaam nahi mitega.';
+ panel.appendChild(sub);
+ const saveRow=document.createElement('div');saveRow.className='myTplSave';
+ const b1=document.createElement('button');b1.className='btn primary';
+ b1.textContent='💾 Poora board save';b1.onclick=()=>saveMyTemplate(false);
+ const b2=document.createElement('button');b2.className='btn';
+ b2.textContent='💾 Sirf selected save';b2.onclick=()=>saveMyTemplate(true);
+ saveRow.append(b1,b2);panel.appendChild(saveRow);
+ if(!list.length){const d=document.createElement('div');d.className='sub';
+  d.textContent='Abhi koi apna template save nahi hai.';panel.appendChild(d);return}
+ list.forEach(t=>{
+  const row=document.createElement('div');row.className='myTplRow';
+  const info=document.createElement('div');
+  info.innerHTML='<b>'+escHtml(t.name)+'</b><small>'+
+   t.items.length+' cheezen • '+
+   new Date(t.createdAt||Date.now()).toLocaleDateString()+'</small>';
+  const apply=document.createElement('button');apply.className='btn';
+  apply.textContent='▶ Lagao';apply.onclick=()=>applyMyTemplate(t.id);
+  const del=document.createElement('button');del.className='btn del';
+  del.textContent='🗑';del.title='Template delete karo';
+  del.onclick=()=>deleteMyTemplate(t.id);
+  row.append(info,apply,del);panel.appendChild(row)})}
+function openMyTplPanel(){
+ const panel=$('myTplPanel');if(!panel)return;
+ renderMyTplPanel();panel.classList.toggle('show')}
+
+/* ---------- 🔗 Share Link (board URL me encode) ----------
+   Hadd saaf hai: poora board link ke andar jata hai, is liye
+   bara board / image / voice note ho to link bohat lamba ho
+   sakta hai aur kuch apps use kaat sakti hain. Wahan JSON
+   file behtar hai. Link ka # wala hissa server ko nahi jata. */
+function sharePayloadObject(){syncPage();
+ return{app:'TradingWhiteboardPro',version:6,
+  pages:pages.map(p=>({name:p.name,items:(p.items||[]).map(ser),
+   panX:p.panX||0,panY:p.panY||0,scale:p.scale||1})),
+  pageIdx,gridOn,themeMode,snapOn,volumeOn,
+  candlePenAutoNext,priceScaleOn,priceBase,priceAnchorY,dollarsPerUnit}}
+function bytesToB64Url(bytes){
+ let bin='';const chunk=0x8000;
+ for(let i=0;i<bytes.length;i+=chunk)
+  bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+chunk));
+ return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function b64UrlToBytes(str){
+ const b64=str.replace(/-/g,'+').replace(/_/g,'/');
+ const bin=atob(b64+'='.repeat((4-b64.length%4)%4));
+ const bytes=new Uint8Array(bin.length);
+ for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+ return bytes}
+function encodeSharePayload(obj){
+ return 'p.'+bytesToB64Url(new TextEncoder().encode(JSON.stringify(obj)))}
+function decodeSharePayload(data){
+ if(!data||!data.startsWith('p.'))throw new Error('share data format theek nahi');
+ return JSON.parse(new TextDecoder().decode(b64UrlToBytes(data.slice(2))))}
+async function encodeShareData(obj){
+ const plain=encodeSharePayload(obj);
+ try{
+  if(typeof CompressionStream==='function'){
+   const stream=new Blob([JSON.stringify(obj)]).stream()
+    .pipeThrough(new CompressionStream('gzip'));
+   const buf=new Uint8Array(await new Response(stream).arrayBuffer());
+   const z='z.'+bytesToB64Url(buf);
+   if(z.length<plain.length)return z}
+ }catch(e){logEvent('warn','share_compress_fail',String(e&&e.message||e))}
+ return plain}
+async function decodeShareData(data){
+ if(data&&data.startsWith('z.')){
+  if(typeof DecompressionStream!=='function')
+   throw new Error('is browser me compressed share link nahi khulta');
+  const stream=new Blob([b64UrlToBytes(data.slice(2))]).stream()
+   .pipeThrough(new DecompressionStream('gzip'));
+  return JSON.parse(await new Response(stream).text())}
+ return decodeSharePayload(data)}
+async function copyShareLink(){
+ try{
+  const data=await encodeShareData(sharePayloadObject());
+  const url=location.href.split('#')[0]+'#board='+data;
+  let copied=false;
+  try{await navigator.clipboard.writeText(url);copied=true}catch(e){}
+  if(!copied)prompt('Share link copy karo (bara board ho to link lamba hoga):',url);
+  hint.textContent='🔗 Share link '+(copied?'copy ho gaya ✔':'tayyar hai')+
+   ' ('+url.length+' characters)'+
+   (url.length>7000?' — ⚠ link bohat lamba hai, kuch apps kaat sakti hain; JSON file behtar rahegi.':
+    ' — jise bhejo ge us ke board par yehi khulega.');
+  logEvent('info','share_link',url.length+' chars');
+  return url;
+ }catch(e){logEvent('error','share_link_fail',String(e&&e.message||e));
+  hint.textContent='⚠ Share link nahi bana: '+String(e&&e.message||e);return null}}
+function applyShareObject(r){
+ if(!r||!Array.isArray(r.pages)||!r.pages.length)
+  throw new Error('share link me board nahi mila');
+ stopTemplatePlay();stopVoicePlayback();
+ pages=r.pages.map(p=>({id:uid(),name:String(p.name||'Page').slice(0,28),
+  items:restoreItems(p.items),panX:+p.panX||0,panY:+p.panY||0,
+  scale:+p.scale||1,undo:[],redo:[]}));
+ pageIdx=clamp(+r.pageIdx||0,0,pages.length-1);
+ if(r.gridOn!==undefined)gridOn=!!r.gridOn;
+ if(r.snapOn!==undefined)snapOn=!!r.snapOn;
+ if(r.volumeOn!==undefined)volumeOn=!!r.volumeOn;
+ if(r.themeMode)themeMode=normalizeThemeMode(r.themeMode,false);
+ candlePenAutoNext=!!r.candlePenAutoNext;nextCandlePos=null;
+ priceScaleOn=!!r.priceScaleOn;priceBase=+r.priceBase||priceBase;
+ priceAnchorY=+r.priceAnchorY||0;
+ dollarsPerUnit=Math.max(.001,+r.dollarsPerUnit||dollarsPerUnit);
+ loadPage();applyTheme(false);syncFeatureUI();
+ gridBtn.textContent=gridOn?'▦ Grid ON':'▦ Grid OFF';
+ volumeBtn.textContent=volumeOn?'📊 Volume ON':'📊 Volume OFF';
+ snapBtn.textContent=snapOn?'🧲 Snap ON':'🧲 Snap OFF';
+ save();schedule();
+ hint.textContent='🔗 Share link wala board khul gaya ✔ ('+pages.length+' page)'}
+async function applyShareFromHash(){
+ const m=location.hash.match(/[#&]board=([^&]+)/);
+ if(!m)return false;
+ try{applyShareObject(await decodeShareData(decodeURIComponent(m[1])));
+  logEvent('info','share_link_open',pages.length+' page');return true}
+ catch(e){logEvent('error','share_link_open_fail',String(e&&e.message||e));
+  hint.textContent='⚠ Share link nahi khula: '+String(e&&e.message||e)+
+   ' — link adhoora/kaata hua ho sakta hai.';return false}}
+
+/* ---------- 🎙 Voice Note (record, board par pill, play) ---------- */
+function fmtVoiceDuration(sec){
+ sec=Math.max(0,Math.round(+sec||0));
+ return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')}
+function stopVoicePlayback(){
+ if(voiceAudio){try{voiceAudio.pause()}catch(e){}}
+ voiceAudio=null;playingVoiceId=null;lastSelSig='';schedule()}
+function toggleVoicePlay(item){
+ const v=item||selItems().find(i=>i.type==='voice');
+ if(!v){hint.textContent='🎙 Pehle voice note select karo, phir play dabao.';return}
+ if(playingVoiceId===v.id){stopVoicePlayback();
+  hint.textContent='⏸ Voice note ruk gaya.';return}
+ if(!v.audio){hint.textContent='⚠ Is voice note ki audio nahi mili.';return}
+ stopVoicePlayback();
+ voiceAudio=new Audio(v.audio);playingVoiceId=v.id;lastSelSig='';
+ voiceAudio.onended=()=>{stopVoicePlayback()};
+ voiceAudio.onerror=()=>{stopVoicePlayback();
+  hint.textContent='⚠ Voice note play nahi hua.'};
+ voiceAudio.play().then(()=>{
+  hint.textContent='▶ Voice note chal raha hai ('+fmtVoiceDuration(v.duration)+') — dobara dabao to rukega.';
+  schedule()}).catch(e=>{
+  stopVoicePlayback();
+  hint.textContent='⚠ Voice play nahi hua: '+String(e&&e.message||e)});
+ schedule()}
+async function toggleVoiceRecord(){
+ if(voiceRecorder){try{voiceRecorder.stop()}catch(e){}return}
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||
+    typeof MediaRecorder==='undefined'){
+  hint.textContent='⚠ Is browser me voice recording support nahi hai — Chrome/Edge try karo.';return}
+ try{
+  voiceStream=await navigator.mediaDevices.getUserMedia({audio:true});
+  const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg']
+   .find(m=>{try{return MediaRecorder.isTypeSupported(m)}catch(e){return false}});
+  voiceRecorder=new MediaRecorder(voiceStream,mime?{mimeType:mime}:undefined);
+  voiceChunks=[];voiceStartedAt=Date.now();
+  voiceRecorder.ondataavailable=e=>{if(e.data&&e.data.size)voiceChunks.push(e.data)};
+  voiceRecorder.onstop=finishVoiceRecord;
+  voiceRecorder.start();
+  if(voiceBtn)voiceBtn.textContent='⏹ Voice Stop';
+  hint.textContent='🎙 Recording chal rahi hai… bolo, phir ⏹ Voice Stop dabao (max 2 minute).';
+  voiceStopTimer=setTimeout(()=>{if(voiceRecorder)try{voiceRecorder.stop()}catch(e){}},120000);
+ }catch(e){
+  logEvent('warn','voice_permission',String(e&&e.message||e));
+  hint.textContent='⚠ Mic permission nahi mili — browser ke address bar se microphone allow karo, phir dobara try karo.';
+  if(voiceStream)voiceStream.getTracks().forEach(t=>t.stop());
+  voiceStream=null;voiceRecorder=null;syncFeatureUI()}}
+function finishVoiceRecord(){
+ const duration=(Date.now()-voiceStartedAt)/1000;
+ const type=(voiceRecorder&&voiceRecorder.mimeType)||'audio/webm';
+ const blob=new Blob(voiceChunks,{type});
+ if(voiceStopTimer)clearTimeout(voiceStopTimer);
+ voiceStopTimer=null;voiceRecorder=null;voiceChunks=[];
+ if(voiceStream)voiceStream.getTracks().forEach(t=>t.stop());
+ voiceStream=null;syncFeatureUI();
+ if(!blob.size||duration<.4){
+  hint.textContent='🎙 Recording bohat chhoti thi — voice note nahi bana.';return}
+ const reader=new FileReader();
+ reader.onload=()=>{
+  const c=s2w(splitOn?innerWidth/4:innerWidth/2,innerHeight/2);
+  pushUndo();
+  const it={id:uid(),type:'voice',x:c.x-95,y:c.y-27,w:190,h:54,
+   text:'Voice note',audio:String(reader.result),duration,
+   color:'#8b5cf6',lw:thickness,opacity:opacityVal};
+  items.push(it);page().items=items;
+  selectedIds=new Set([it.id]);lastSelSig='';setTool('select');
+  save();schedule();
+  hint.textContent='🎙 Voice note board par lag gaya ('+fmtVoiceDuration(duration)+
+   ') ✔ Double-click se play, Delete se hatao.'+
+   (blob.size>900000?' ⚠ Bari audio hai, autosave/share link lamba ho sakta hai.':'')};
+ reader.onerror=()=>{hint.textContent='⚠ Voice note save nahi hua.'};
+ reader.readAsDataURL(blob)}
+
 /* ---------- Keyboard ---------- */
 addEventListener('keydown',e=>{
  if(document.activeElement===textInput||document.activeElement===$('searchInput'))return;
@@ -929,9 +1500,12 @@ addEventListener('keydown',e=>{
  if(['INPUT','SELECT','TEXTAREA'].includes(tag)&&e.key!=='Escape')return;
  const presenting=document.body.classList.contains('present');
  if(e.key==='Escape'){hideCtx();closeSearch();
+  if(playState){stopTemplatePlay();return}
   if(presenting){togglePresent();return}
   $('help').style.display='none';$('guide').style.display='none';
   fibTrendPts=[];if(draft&&draft.type==='fib')draft=null;selectedIds.clear();lastSelSig='';schedule();return}
+ if(playState&&e.key==='ArrowRight'){e.preventDefault();setPlayStep(playState.idx+1);return}
+ if(playState&&e.key==='ArrowLeft'){e.preventDefault();setPlayStep(playState.idx-1);return}
  if(e.key==='PageDown'||(presenting&&e.key==='ArrowRight')){e.preventDefault();switchPage(pageIdx+1);return}
  if(e.key==='PageUp'||(presenting&&e.key==='ArrowLeft')){e.preventDefault();switchPage(pageIdx-1);return}
  if(e.code==='Space'&&!spacePan){e.preventDefault();spacePan=true;canvas.style.cursor='grab';return}
@@ -973,7 +1547,7 @@ thickCtl.inp.value=thickness;thickCtl.out.textContent=thickCtl.fmt(thickness);
 opCtl.inp.value=opacityVal*100;opCtl.out.textContent=opCtl.fmt(opacityVal*100);
 pipInp.value=pipUnits;priceInp.value=refPrice;
 document.body.classList.toggle('compact',compact);compactBtn.textContent=compact?'▦ Normal':'▦ Compact';compactBtn.classList.toggle('active',compact);
-renderColors();buildAlignBar();loadPage();renderRecent();
+renderColors();buildAlignBar();loadPage();renderRecent();syncFeatureUI();renderMyTplPanel();
 /* Empty welcome buttons: Open JSON / Help / Template (toolbar wala
    dropdown kholo + pulse ishara) / Guide. Welcome khud draw() me
    items khaali hon tabhi show hoti hai. */
@@ -987,7 +1561,8 @@ $('logClose').onclick=()=>$('logOverlay').style.display='none';
 $('logClear').onclick=()=>{LOG.length=0;renderLog()};
 $('logSelfTest').onclick=()=>runSelfTest();
 logEvent('info','board_start',pages.length+' page, '+items.length+' cheezen current page par');
+applyShareFromHash();
 setTool('select');resize();
 requestAnimationFrame(()=>setTimeout(()=>{const sk=$('skeleton');
  if(sk){sk.classList.add('done');setTimeout(()=>sk.remove(),420)}},260));
-try{if(!localStorage.getItem(KEY+'_seen')&&!localStorage.getItem(OLDKEY+'_seen'))$('guide').style.display='flex'}catch(e){}
+try{if(!location.hash.includes('board=')&&!localStorage.getItem(KEY+'_seen')&&!localStorage.getItem(OLDKEY+'_seen'))$('guide').style.display='flex'}catch(e){}
