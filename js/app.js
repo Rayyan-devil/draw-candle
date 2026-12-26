@@ -24,6 +24,7 @@ let priceScaleOn=false,priceBase=4500,priceAnchorY=0,dollarsPerUnit=.25;
    candle slot area. Default ON — Rayyan ne advance chart manga hai.
    Band karne par purana saaf whiteboard wapas. */
 let tvMode=true,tradeQty=.01,crosshairPos=null;
+let tradePanelId=null; /* double-click position setting panel */
 let tvBtn,qtyInp;
 let splitOn=false,compareCacheKey='',compareItemsCache=[];
 let playState=null,suppressPlayFilter=false;
@@ -335,7 +336,8 @@ const ACTIONS=[
  ['⭐ Mere Templates save/apply/delete',openMyTplPanel],
  ['🔗 Share Link copy karo',copyShareLink],
  ['🎙 Voice Note record karo',toggleVoiceRecord],
- ['📈 TV Chart crosshair/price/time scale ON/OFF',()=>setTvMode(!tvMode)],['╱ Trend Fib (A-B-C)',()=>setTool('fibtrend')],['❓ Shortcuts / Madad',()=>$('help').style.display='flex']];
+ ['📈 TV Chart crosshair/price/time scale ON/OFF',()=>setTvMode(!tvMode)],
+ ['🎯 Position Setting (TP/Entry/SL price + lot)',()=>openTradeSettings()],['╱ Trend Fib (A-B-C)',()=>setTool('fibtrend')],['❓ Shortcuts / Madad',()=>$('help').style.display='flex']];
 let searchSelIdx=0,searchResults=[];
 function openSearch(){$('searchOverlay').style.display='flex';$('searchInput').value='';
  renderSearch('');setTimeout(()=>$('searchInput').focus(),0)}
@@ -541,14 +543,14 @@ function drawItem(it,now){
      nahi. Box ke andar aakhri candle ke CLOSE tak gehra rang
      bharta hai. TP/SL jitna bhi barhao, dark hissa close ko chase
      karke wahi rukta hai; us se aage halka rang rehta hai.
-     Profit = dark green, loss = dark red. Select par sirf
+     Bold dark rang hisse ke mutabiq: green (TP) hisse me
+     bold green, red (SL) hisse me bold red. Select par sirf
      handles/outline extra ate hain. */
   const chase=tradeChaseShade(it,chaseContextItems||items);
   if(chase&&chase.height>0){
-   ctx.fillStyle=chase.profit?'rgba(5,150,105,.52)'
-    :'rgba(220,38,38,.52)';
+   ctx.fillStyle=chase.fill;
    ctx.fillRect(chase.x1,chase.top,chase.x2-chase.x1,chase.height);
-   ctx.strokeStyle=chase.profit?'#047857':'#b91c1c';
+   ctx.strokeStyle=chase.lineColor;
    ctx.lineWidth=2.8*lw;ctx.beginPath();
    ctx.moveTo(chase.x1,chase.closeY);ctx.lineTo(chase.x2,chase.closeY);
    ctx.moveTo(chase.x2,chase.top);ctx.lineTo(chase.x2,chase.bottom);
@@ -556,7 +558,7 @@ function drawItem(it,now){
    if((x2-x1)>=170)label('Close chase '+
     (chase.amount>=0?'+$':'-$')+Math.abs(chase.amount).toFixed(2),
     chase.x2-6,chase.closeY+(chase.closeY<it.entry?18:-8),
-    chase.profit?'#047857':'#b91c1c','right');
+    chase.lineColor,'right');
   }
   ctx.strokeStyle='rgba(100,116,139,.65)';ctx.lineWidth=1.2*lw;
   ctx.strokeRect(x1,Math.min(it.tp,it.sl),x2-x1,Math.abs(it.tp-it.sl));
@@ -906,6 +908,7 @@ function showCtx(x,y){const s=selItems(),multi=s.length>1,any=s.length>0;
   ['⧉ Duplicate','Ctrl+D',duplicate,!any],['⎘ Copy','Ctrl+C',copySel,!any],
   ['⎘ Paste','Ctrl+V',pasteSel,!clipboard.length],
   ['⇄ Reverse (Buy ↔ Sell)','',reverseSel,!any],
+  ['🎯 Position Setting (TP/Entry/SL + lot)','double-click',()=>openTradeSettings(s.find(i=>i.type==='trade')),!s.some(i=>i.type==='trade')],
   ['📸 Selected PNG','',exportSelectedPNG,!any],
   ['▶/⏸ Voice play/pause','',()=>toggleVoicePlay(),!s.some(i=>i.type==='voice')],['sep'],
   ['⬆ Layer upar',']',()=>layerSel(1),!any],['⬇ Layer neeche','[',()=>layerSel(-1),!any],
@@ -957,6 +960,8 @@ textInput.addEventListener('keydown',e=>{e.stopPropagation();
 canvas.addEventListener('dblclick',e=>{const w=s2w(e.clientX,e.clientY);
  const v=[...items].reverse().find(i=>i.type==='voice'&&hit(i,w.x,w.y));
  if(v){selectedIds=new Set([v.id]);lastSelSig='';toggleVoicePlay(v);schedule();return}
+ const tr=[...items].reverse().find(i=>i.type==='trade'&&hit(i,w.x,w.y));
+ if(tr){openTradeSettings(tr);return}
  const t=[...items].reverse().find(i=>['text','tag','wave'].includes(i.type)&&hit(i,w.x,w.y));
  if(t&&!t.locked){selectedIds=new Set([t.id]);lastSelSig='';if(t.color)syncColorUI(t.color);openText(e.clientX,e.clientY,t.x,t.y-6,t)}});
 
@@ -1317,6 +1322,159 @@ function applyTradeHandle(it,handle,w){
   const lo=Math.min(it.tp,it.sl)+gap,hi=Math.max(it.tp,it.sl)-gap;
   it.entry=clamp(w.y,lo,hi)}
  return it}
+/* ---------- ⚙ Position Setting (double-click) ----------
+   Position par double-click karo to setting khulti hai: TP,
+   Entry aur SL ki custom price aur lot size apne hisaab se
+   rakho. Profit, loss aur RR likhte hi live hisaab ata hai.
+   Galat tartib ho (LONG me TP > Entry > SL nahi, SHORT me
+   TP < Entry < SL nahi) to warning ati hai aur Save band
+   rehta hai — galat position save nahi hoti. Save par ek
+   Undo step banta hai, Cancel par kuch nahi badalta.
+   Gold hisaab wahi hai: 1 lot = 100 oz. */
+function tradeSettingsCalc(long,entry,tp,sl,qty){
+ const q=+qty;
+ const calc={long:!!long,entry:+entry,tp:+tp,sl:+sl,qty:q,
+  reward:long?tp-entry:entry-tp,risk:long?entry-sl:sl-entry,
+  rr:0,targetAmount:0,stopAmount:0,valid:false,error:''};
+ if(![calc.entry,calc.tp,calc.sl,q].every(isFinite)){
+  calc.error='⚠ Saari price aur lot size number me likho.';return calc}
+ if(calc.entry<=0||calc.tp<=0||calc.sl<=0){
+  calc.error='⚠ Price zero se bari honi chahiye.';return calc}
+ if(q<.01||q>100){
+  calc.error='⚠ Lot size 0.01 se 100 ke darmiyan rakho.';return calc}
+ if(calc.reward<=0||calc.risk<=0){
+  calc.error=long
+   ?'⚠ LONG tartib galat hai: TP > Entry > SL hona chahiye. Save nahi hoga.'
+   :'⚠ SHORT tartib galat hai: TP < Entry < SL hona chahiye. Save nahi hoga.';
+  return calc}
+ const minGap=4*Math.max(.001,dollarsPerUnit);
+ if(calc.reward<minGap||calc.risk<minGap){
+  calc.error='⚠ TP/SL Entry se bohat qareeb hai — kam az kam $'+
+   minGap.toFixed(2)+' ka faasla rakho. Save nahi hoga.';return calc}
+ calc.rr=calc.reward/calc.risk;
+ calc.targetAmount=calc.reward*q*100;
+ calc.stopAmount=-calc.risk*q*100;
+ calc.valid=true;return calc}
+function applyTradeSettings(it,long,entry,tp,sl,qty){
+ const calc=tradeSettingsCalc(long,entry,tp,sl,qty);
+ if(!calc.valid||!it||it.locked)return calc;
+ pushUndo();
+ it.entry=yAtPrice(calc.entry);it.tp=yAtPrice(calc.tp);
+ it.sl=yAtPrice(calc.sl);it.qty=calc.qty;
+ tradeQty=calc.qty;if(qtyInp)qtyInp.value=calc.qty;
+ save();schedule();return calc}
+function closeTradeSettings(){
+ tradePanelId=null;
+ const panel=$('tradePanel');if(panel)panel.classList.remove('show')}
+function openTradeSettings(it){
+ it=it||selItems().find(i=>i.type==='trade');
+ if(!it){hint.textContent='🎯 Position Setting: pehle position select karo, ya position par double-click karo.';return null}
+ if(it.locked){hint.textContent='🔒 Position locked hai — setting nahi khulegi. Pehle Ctrl+L ya right-click se unlock karo.';return null}
+ selectedIds=new Set([it.id]);lastSelSig='';
+ if(it.color)syncColorUI(it.color);
+ tradePanelId=it.id;renderTradePanel(it);schedule();return it}
+function renderTradePanel(it){
+ const panel=$('tradePanel');if(!panel||!it)return;
+ const info=tradeInfo(it);let long=info.long;
+ panel.innerHTML='';
+ const h=document.createElement('h3');
+ h.innerHTML='<span>🎯 Position Setting</span>';
+ const close=document.createElement('button');close.className='closeBtn';
+ close.textContent='✕';close.title='Setting band karo (Cancel)';
+ close.onclick=closeTradeSettings;h.appendChild(close);panel.appendChild(h);
+ const sub=document.createElement('div');sub.className='sub';
+ sub.textContent='TP, Entry aur SL ki custom price aur lot size rakho — profit, loss aur RR live hisaab ayega. Save dabane par hi board par lagega (Undo se wapas bhi hoga). Gold: 1 lot = 100 oz.';
+ panel.appendChild(sub);
+ const dirRow=document.createElement('div');dirRow.className='dirRow';
+ const longBtn=document.createElement('button');
+ longBtn.className='dirBtn long';longBtn.textContent='▲ LONG (Buy)';
+ const shortBtn=document.createElement('button');
+ shortBtn.className='dirBtn short';shortBtn.textContent='▼ SHORT (Sell)';
+ dirRow.append(longBtn,shortBtn);panel.appendChild(dirRow);
+ const mkField=(id,label,cls,value,step)=>{
+  const row=document.createElement('div');row.className='fld';
+  const lab=document.createElement('label');lab.className=cls;
+  lab.textContent=label;lab.htmlFor=id;
+  const inp=document.createElement('input');inp.type='number';
+  inp.id=id;inp.step=step;inp.value=value;
+  row.append(lab,inp);panel.appendChild(row);return inp};
+ const tpInp=mkField('tradeTpInp','TP price','tp',info.tpPrice.toFixed(2),'0.01');
+ const entryInp=mkField('tradeEntryInp','Entry price','entry',info.entryPrice.toFixed(2),'0.01');
+ const slInp=mkField('tradeSlInp','SL price','sl',info.slPrice.toFixed(2),'0.01');
+ const qtyField=mkField('tradeQtyInp','Lot size (Qty)','qty',info.qty,'0.01');
+ qtyField.min='0.01';qtyField.max='100';
+ const calcBox=document.createElement('div');calcBox.className='calc';
+ calcBox.id='tradeCalcSummary';panel.appendChild(calcBox);
+ const warn=document.createElement('div');warn.className='warn';
+ warn.id='tradeCalcWarn';panel.appendChild(warn);
+ const btnRow=document.createElement('div');btnRow.className='btnRow';
+ const saveBtn=document.createElement('button');
+ saveBtn.className='btn primary';saveBtn.id='tradeSaveBtn';
+ saveBtn.textContent='✔ Save';
+ const cancelBtn=document.createElement('button');
+ cancelBtn.className='btn';cancelBtn.textContent='Cancel';
+ cancelBtn.onclick=()=>{closeTradeSettings();
+  hint.textContent='🎯 Position Setting cancel — kuch nahi badla.'};
+ btnRow.append(saveBtn,cancelBtn);panel.appendChild(btnRow);
+ const readCalc=()=>tradeSettingsCalc(long,+entryInp.value,
+  +tpInp.value,+slInp.value,+qtyField.value);
+ const update=()=>{
+  longBtn.classList.toggle('active',long);
+  shortBtn.classList.toggle('active',!long);
+  const c=readCalc();
+  if(c.valid){
+   calcBox.innerHTML=(long?'▲ LONG':'▼ SHORT')+
+    ' • Lot '+c.qty+'<br><span class="profit">TP profit +$'+
+    c.targetAmount.toFixed(2)+'</span> ('+c.reward.toFixed(2)+
+    ' price move)<br><span class="loss">SL loss -$'+
+    Math.abs(c.stopAmount).toFixed(2)+'</span> ('+
+    c.risk.toFixed(2)+' price move)<br>RR 1:'+c.rr.toFixed(2);
+   warn.textContent='';warn.classList.remove('show');
+   saveBtn.disabled=false;
+  }else{
+   calcBox.innerHTML=(long?'▲ LONG':'▼ SHORT')+
+    '<br>Profit / loss / RR ke liye sahi tartib rakho.';
+   warn.textContent=c.error;warn.classList.add('show');
+   saveBtn.disabled=true}
+  return c};
+ const setDirection=v=>{
+  if(long===v){update();return}
+  /* Direction badlo to TP/SL Entry ke doosri taraf mirror ho
+     jayenge, taake tartib sahi rahe aur faaslay waisay rahen */
+  const entry=+entryInp.value,tp=+tpInp.value,sl=+slInp.value;
+  if([entry,tp,sl].every(isFinite)){
+   tpInp.value=(2*entry-tp).toFixed(2);
+   slInp.value=(2*entry-sl).toFixed(2)}
+  long=v;update()};
+ longBtn.onclick=()=>setDirection(true);
+ shortBtn.onclick=()=>setDirection(false);
+ [tpInp,entryInp,slInp,qtyField].forEach(inp=>{
+  inp.oninput=update;
+  inp.addEventListener('keydown',e=>{
+   if(e.key==='Enter'){e.preventDefault();e.stopPropagation();
+    if(!saveBtn.disabled)saveBtn.click()}
+   if(e.key==='Escape'){e.preventDefault();e.stopPropagation();
+    closeTradeSettings()}})});
+ saveBtn.onclick=()=>{
+  const target=items.find(i=>i.id===tradePanelId);
+  if(!target){closeTradeSettings();
+   hint.textContent='🎯 Wo position board par nahi rahi — setting band kar di.';return}
+  if(target.locked){hint.textContent='🔒 Position locked hai — Save nahi hua. Pehle unlock karo.';return}
+  const c=applyTradeSettings(target,long,+entryInp.value,
+   +tpInp.value,+slInp.value,+qtyField.value);
+  if(!c.valid){warn.textContent=c.error;warn.classList.add('show');
+   saveBtn.disabled=true;return}
+  closeTradeSettings();
+  hint.textContent='🎯 Position Setting save ho gayi ✔ '+
+   (c.long?'LONG':'SHORT')+' Entry '+c.entry.toFixed(2)+
+   ' • TP '+c.tp.toFixed(2)+' (+$'+c.targetAmount.toFixed(2)+
+   ') • SL '+c.sl.toFixed(2)+' (-$'+
+   Math.abs(c.stopAmount).toFixed(2)+') • Lot '+c.qty+
+   ' • RR 1:'+c.rr.toFixed(2)+' — Undo se wapas hoga.'};
+ update();
+ panel.classList.add('show');
+ setTimeout(()=>{entryInp.focus();if(entryInp.select)entryInp.select()},0)}
+
 /* ---------- 🎯 Position TP/SL real-time marking ----------
    TradingView video jaisa: HAR position par NORMAL haalat me bhi
    hamesha marking dikhti hai — select karna lazmi nahi. Teeno
@@ -1341,11 +1499,17 @@ function tradeChaseShade(it,list){
  const closeY=clamp(rawCloseY,Math.min(it.tp,it.sl),
   Math.max(it.tp,it.sl));
  const info=tradeInfo(it),closePrice=priceAtY(closeY);
- const profit=info.long?closeY<it.entry:closeY>it.entry;
+ /* Andar wala BOLD dark rang hisse ke mutabiq: close TP wale
+    green hisse me ho to bold green, SL wale red hisse me ho to
+    bold red — LONG/SHORT dono me yahi usool hai. */
+ const region=(info.long?closeY<it.entry:closeY>it.entry)?'tp':'sl';
+ const profit=region==='tp';
  const amount=(info.long?closePrice-info.entryPrice
   :info.entryPrice-closePrice)*info.qty*100;
  const top=Math.min(it.entry,closeY),bottom=Math.max(it.entry,closeY);
- return{candle,rawCloseY,closeY,closePrice,profit,amount,
+ return{candle,rawCloseY,closeY,closePrice,profit,region,amount,
+  fill:region==='tp'?'rgba(5,150,105,.62)':'rgba(220,38,38,.62)',
+  lineColor:region==='tp'?'#047857':'#b91c1c',
   x1,x2:Math.min(x2,m.x+m.width/2),top,bottom,
   height:bottom-top}}
 function tradeMarkingRows(it){
@@ -1508,6 +1672,7 @@ function drawTvChart(){
 
 /* ---------- 💲 Price Scale (right side dollar hisaab) ---------- */
 function priceAtY(y){return priceBase+(priceAnchorY-y)*dollarsPerUnit}
+function yAtPrice(price){return priceAnchorY-(price-priceBase)/Math.max(.001,dollarsPerUnit)}
 function fmtPrice(v){return '$'+(+v).toFixed(Math.abs(v)>=100?1:2)}
 function candlePriceInfo(it){
  const m=candleM(it),open=it.side==='bull'?m.bodyBottom:m.bodyTop,
