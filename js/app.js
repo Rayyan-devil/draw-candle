@@ -535,6 +535,27 @@ function drawItem(it,now){
      labels andar; chhota template box ho to compact TP/SL/RR. */
   ctx.fillStyle='rgba(16,185,129,.20)';ctx.fillRect(x1,Math.min(it.entry,it.tp),x2-x1,Math.abs(it.tp-it.entry));
   ctx.fillStyle='rgba(239,68,68,.20)';ctx.fillRect(x1,Math.min(it.entry,it.sl),x2-x1,Math.abs(it.sl-it.entry));
+  /* Dark chase shade (TradingView video jaisa): select/drag par
+     box ke andar aakhri candle ke CLOSE tak gehra rang bharta hai.
+     TP/SL jitna bhi barhao, dark hissa close ko chase karke wahi
+     rukta hai; us se aage halka rang rehta hai. Profit = dark
+     green, loss = dark red. */
+  const chase=activeTradeMarkingItems().includes(it)
+   ?tradeChaseShade(it,items):null;
+  if(chase&&chase.height>0){
+   ctx.fillStyle=chase.profit?'rgba(5,150,105,.52)'
+    :'rgba(220,38,38,.52)';
+   ctx.fillRect(chase.x1,chase.top,chase.x2-chase.x1,chase.height);
+   ctx.strokeStyle=chase.profit?'#047857':'#b91c1c';
+   ctx.lineWidth=2.8*lw;ctx.beginPath();
+   ctx.moveTo(chase.x1,chase.closeY);ctx.lineTo(chase.x2,chase.closeY);
+   ctx.moveTo(chase.x2,chase.top);ctx.lineTo(chase.x2,chase.bottom);
+   ctx.stroke();
+   if((x2-x1)>=170)label('Close chase '+
+    (chase.amount>=0?'+$':'-$')+Math.abs(chase.amount).toFixed(2),
+    chase.x2-6,chase.closeY+(chase.closeY<it.entry?18:-8),
+    chase.profit?'#047857':'#b91c1c','right');
+  }
   ctx.strokeStyle='rgba(100,116,139,.65)';ctx.lineWidth=1.2*lw;
   ctx.strokeRect(x1,Math.min(it.tp,it.sl),x2-x1,Math.abs(it.tp-it.sl));
   [['Target',it.tp,'#059669'],['Entry',it.entry,'#2563eb'],['Stop',it.sl,'#dc2626']].forEach(([t,y,col])=>{
@@ -1298,6 +1319,27 @@ function applyTradeHandle(it,handle,w){
    Drag ke har frame me price, amount aur RR live badalta hai.
    Crosshair halki grey hai, marking moti rang wali — dono alag
    saaf pehchane jate hain. Export/Step Play me marking nahi ati. */
+function tradeChaseShade(it,list){
+ /* Box ke andar (slot kinare समेत) sab se aakhri candle ka close.
+    Bull candle close = bodyTop, bear close = bodyBottom. Close
+    TP/SL se bahar ho to shade box ke andar hi clamp hota hai. */
+ const x1=Math.min(it.x1,it.x2),x2=Math.max(it.x1,it.x2);
+ const candles=(list||[]).filter(c=>c&&c.type==='candle'&&!c.vol&&
+  c.x>=x1-CANDLE_SLOT/2&&c.x<=x2+CANDLE_SLOT/2)
+  .sort((a,b)=>a.x-b.x);
+ if(!candles.length)return null;
+ const candle=candles[candles.length-1],m=candleM(candle);
+ const rawCloseY=candle.side==='bull'?m.bodyTop:m.bodyBottom;
+ const closeY=clamp(rawCloseY,Math.min(it.tp,it.sl),
+  Math.max(it.tp,it.sl));
+ const info=tradeInfo(it),closePrice=priceAtY(closeY);
+ const profit=info.long?closeY<it.entry:closeY>it.entry;
+ const amount=(info.long?closePrice-info.entryPrice
+  :info.entryPrice-closePrice)*info.qty*100;
+ const top=Math.min(it.entry,closeY),bottom=Math.max(it.entry,closeY);
+ return{candle,rawCloseY,closeY,closePrice,profit,amount,
+  x1,x2:Math.min(x2,m.x+m.width/2),top,bottom,
+  height:bottom-top}}
 function tradeMarkingRows(it){
  const info=tradeInfo(it);
  const activeKey=draft===it?'tp'
