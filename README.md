@@ -85,6 +85,11 @@ par right-click → "Open with Live Server" chal jayega.
   (📊 Volume ON/OFF button)
 - Entry/SL/TP RR calculator, 📏 Measure pips/%, ✂ Crop screenshot
 - Undo/redo, multi-select, align, layer, lock, copy/paste, right-click menu
+- **ChoCH templates real bara move:** ChoCH, Uptrend+ChoCH, Downtrend+ChoCH aur
+  ChoCH Reversal me bari impulse candles, wave (0)-(5) bracket points neeli
+  line ke saath, OB/HL lambi line, ChoCH line confirm swing (3) se, line ke
+  paar CLOSE par ChoCH (wick nahi), phir retest aur LL/HH. Examples asal
+  different type hain (mirror / tez / slow / deep test leg)
 - **⇄ Reverse (Buy ↔ Sell)** — select karke right-click → Reverse (ya neeche
   Align panel ka Reverse button): buy setup sell me convert, sell setup buy
   me. Candles bull↔bear, zone rang/label ulta (Supply↔Demand), trendline/
@@ -100,7 +105,7 @@ par right-click → "Open with Live Server" chal jayega.
   aur 📐 Template chuno (toolbar ki taraf arrow ishara). Kuch draw
   karte hi ghayab, board khaali karne par wapas, dark/light dono me.
 - **Autosave do backup slots me** — ek kharab ho to doosra load ho jata hai
-- **🩺 Self Test** button templates ki geometry + label overlap check chalata hai (817 checks — saare templates ke saare examples समेत, Accumulation/Distribution ke chaar type ki geometry समेत),
+- **🩺 Self Test** button templates ki geometry + label overlap check chalata hai (827 checks — saare templates ke saare examples समेत, Accumulation/Distribution ke chaar type ki geometry समेत),
   **📜 Log** me structured error log dikhta hai
 
 ## Security (CSP)
@@ -118,14 +123,14 @@ kaam karna ho to ye folder wala project behtar hai (code saaf, alag alag).
 
 ## Cache / naya version (hard refresh nahi chahiye)
 
-**Maujooda version: v20261226.4** — ye number board par neeche left
+**Maujooda version: v20261226.5** — ye number board par neeche left
 zoom bar me bhi dikhta hai.
 
 User ko hard refresh (Ctrl+F5) karne ki zaroorat nahi. Sirf refresh
 karo ya site band karke dobara kholo, naya code khud load hoga:
 
 - `index.html` me saare CSS/JS links par version query hai
-  (`css/style.css?v=20261226.4`, `js/app.js?v=20261226.4` waghera) —
+  (`css/style.css?v=20261226.5`, `js/app.js?v=20261226.5` waghera) —
   version badalte hi browser purana cached CSS/JS nahi uthata.
 - `index.html` me `Cache-Control: no-cache, no-store` meta lines aur
   `app-version` meta hai.
