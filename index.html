@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="app-version" content="20261226.6">
+<meta name="app-version" content="20261226.7">
 <!-- Cache: naya version khud aye, user ko hard refresh na karna pare.
      Meta cache wali lines madad karti hain lekin asal kaam neeche
      CSS/JS links par ?v= version query hai. HAR UPDATE par version
@@ -19,14 +19,14 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src data:; worker-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Trading Whiteboard Pro — Smooth &amp; Better</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%88%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=20261226.6">
+<link rel="stylesheet" href="css/style.css?v=20261226.7">
 </head>
 <body>
 <div id="skeleton" aria-hidden="true"><div class="skelBar"></div><div class="skelBar short"></div><div class="skelBoard"></div></div>
 <div id="topBars"><div class="bar ui" id="toolbar"></div>
 <div class="bar ui" id="bar2"></div></div>
 <div id="recentBar" class="ui"></div>
-<div id="zoombar" class="ui"><button class="btn" id="zOut">−</button><b id="zLab" style="min-width:48px;text-align:center">100%</b><button class="btn" id="zIn">+</button><button class="btn" id="zReset">Reset</button><span id="saveStatus" title="Autosave haalat">Saved ✓</span><span id="appVersion" title="App version — naya update aya ho to ye number badla hoga, hard refresh ki zaroorat nahi">v20261226.6</span></div>
+<div id="zoombar" class="ui"><button class="btn" id="zOut">−</button><b id="zLab" style="min-width:48px;text-align:center">100%</b><button class="btn" id="zIn">+</button><button class="btn" id="zReset">Reset</button><span id="saveStatus" title="Autosave haalat">Saved ✓</span><span id="appVersion" title="App version — naya update aya ho to ye number badla hoga, hard refresh ki zaroorat nahi">v20261226.7</span></div>
 <div id="pagesBar" class="ui"></div>
 <div id="alignBar" class="ui"></div>
 <div id="fibPanel" class="ui"></div>
@@ -64,6 +64,7 @@ is liye <b>JSON file</b> me bhi save kar liya karo.</p>
 <p>Assalam-o-Alaikum! Ye board trading samjhane / seekhne ke liye hai. Koi bhi asani se use kar sakta hai.</p>
 <h2>Shuru kaise karein?</h2><ul>
 <li><b>Bull / Bear</b> dabao, phir board par drag karo — candle ban jayegi.</li>
+<li><b>🕯️ Candle Pen</b> (<kbd>Shift+P</kbd>): pen se jis side line kheenchoge usi side <b>real time me candle</b> banegi — <b>neeche se upar = BUY hari candle</b>, <b>neeche ki taraf = SELL laal candle</b>. Drag me palatoge to wick ban jayega. Chhoro ge to candle fix, phir Select se hilao/resize karo.</li>
 <li>Candle select karo: <b>hara/laal bare handle = wick</b>, neelay handle = body ki height aur width.</li>
 <li><b>Templates</b> se ek click me 25 templates — Uptrend, Downtrend, Uptrend+MSS, Downtrend+MSS, Range, Sweep Reversal, Accumulation, Distribution, ChoCH Reversal, ChoCH, Uptrend+ChoCH, Downtrend+ChoCH, Double Top/Bottom, Head and Shoulders / Inverse, Triangle Ascending/Descending, Flag, Pennant, Order Block Entry, FVG Entry, Liquidity Grab+FVG, Premium Discount, Kill Zone Session tayyar chart mil jayega. Har template <b>detail ke saath</b> hai — har phase ka label apni candle par, neeche wajah wali lines arrow ke saath, climax candle (SC/BC) ki origin lines se Resistance/Support banta hai, labels overlap nahi karte. Har template ke <b>2-4 examples</b> hain — Template menu me template par <b>hover</b> (mobile par click/tap) karo, side me <b>Ex 1, Ex 2, Ex 3…</b> khulenge (maslan Bull Flag ka Bear Flag, bullish OB buy ka bearish OB sell, equal highs sweep ka equal lows sweep). <b>Accumulation/Distribution</b> ke chaar examples naam wale asal type hain: <b>Ex 1 Bara AR, Ex 2 climactic low/high break karke wapas andar, Ex 3 AR ke test par Buy/Sell, Ex 4 climactic candle (SC/BC Close line) ke test par Buy/Sell</b>. Har template ke neeche <b>volume bars</b> bhi hain — upar <b>📊 Volume ON/OFF</b> button se band/chalu karo.</li>
 <li><b>Entry/SL/TP</b> tool se trade lagao, RR khud hisaab hoga. <b>📏 Measure</b> se pips/% napo.</li>
@@ -77,7 +78,7 @@ is liye <b>JSON file</b> me bhi save kar liya karo.</p>
 <li><b>Zone None:</b> upar zone dropdown me <b>None</b> chuno to box par kuch likha nahi hoga. Purana zone select karke None chuno to us ka label bhi hat jayega.</li>
 <li><b>Wave 0-5</b> lagao — pehla point <b>(0) origin</b>, phir (1),(2),(3),(4),(5) chhote khaali circle aur neeli line 0→1→2→3→4→5 khud connect hogi, point hilao ge to line saath hilegi. 5 ke baad nayi series (0) se khud shuru. Purani 1-5 wali series load par khud 0 se renumber ho jayegi.</li>
 <li><b>Production polish:</b> board khud save hota hai do backup slots me (ek kharab ho to doosra kaam ayega), image compress hokar lagti hai, <b>🖼 WebP</b> export chhoti file deta hai, <b>🩺 Self Test</b> templates check chalata hai aur <b>📜 Log</b> me ghaltiyan dikhti hain. Pagination yahan nahi lagti — board ek hi canvas hai, pages/slides pehle se hain.</li>
-<li><b>Naya version khud ayega:</b> neeche left <b>v20261226.6</b> version number dikhta hai. Update ke baad sirf refresh karo ya site band karke dobara kholo — naya code khud load hoga, <b>hard refresh (Ctrl+F5) karne ki zaroorat nahi</b>. Version number badla dikhe to samjho naya code aa gaya.</li>
+<li><b>Naya version khud ayega:</b> neeche left <b>v20261226.7</b> version number dikhta hai. Update ke baad sirf refresh karo ya site band karke dobara kholo — naya code khud load hoga, <b>hard refresh (Ctrl+F5) karne ki zaroorat nahi</b>. Version number badla dikhe to samjho naya code aa gaya.</li>
 <li><b>Khaali board par welcome:</b> jab kuch draw na ho to beech me <b>Trading Whiteboard</b> welcome ayega — wahan se <b>📂 Open</b> (JSON file, <kbd>Ctrl+O</kbd>), <b>❓ Help</b> ya <b>📐 Template chuno…</b> (upar toolbar ki taraf ishara) use karo. Kuch draw karte hi welcome ghayab, board khaali karne par wapas.</li>
 <li><b>Ctrl+K</b> = tool search. Right-click = menu. Toolbar screen ke andar wrap hota hai; <b>Compact</b> button se aur chhota kar sakte ho. Kaam khud save hota hai.</li></ul>
 <button class="btn big" id="guideClose">Samajh gaya — Shuru karo ▶</button>
@@ -86,7 +87,7 @@ is liye <b>JSON file</b> me bhi save kar liya karo.</p>
 <div class="overlay" id="help"><div class="card">
 <h1>⌨️ Shortcuts / Madad</h1><ul>
 <li><kbd>V</kbd> Select &nbsp;<kbd>H</kbd> Hand (pan, inertia ke saath) &nbsp;<kbd>Space</kbd> dabaye rakho = pan</li>
-<li><kbd>B</kbd> Bull &nbsp;<kbd>S</kbd> Bear &nbsp;<kbd>R</kbd> Zone &nbsp;<kbd>L</kbd> Trendline &nbsp;<kbd>P</kbd> Pen &nbsp;<kbd>T</kbd> Text &nbsp;<kbd>E</kbd> Eraser</li>
+<li><kbd>B</kbd> Bull &nbsp;<kbd>S</kbd> Bear &nbsp;<kbd>R</kbd> Zone &nbsp;<kbd>L</kbd> Trendline &nbsp;<kbd>P</kbd> Pen &nbsp;<kbd>Shift+P</kbd> 🕯️ Candle Pen (upar drag = BUY, neeche drag = SELL) &nbsp;<kbd>T</kbd> Text &nbsp;<kbd>E</kbd> Eraser</li>
 <li><kbd>M</kbd> 📏 Measure (pips/%) &nbsp;<kbd>C</kbd> ✂ Crop screenshot &nbsp;<kbd>F</kbd> ▶ Presentation</li>
 <li><kbd>Ctrl+K</kbd> Tool search &nbsp;<kbd>Ctrl+A</kbd> Sab select &nbsp;<kbd>Shift+click</kbd> / drag-box = multi-select</li>
 <li><kbd>Ctrl+C</kbd> Copy &nbsp;<kbd>Ctrl+V</kbd> Paste &nbsp;<kbd>Ctrl+D</kbd> Duplicate &nbsp;<kbd>Del</kbd> Delete</li>
@@ -123,9 +124,9 @@ is liye <b>JSON file</b> me bhi save kar liya karo.</p>
      Module hota to file:// par CORS ki wajah se band ho jata.
      ?v= version query: HAR UPDATE par ye number badlo taake browser
      purana cached JS na uthaye (meta app-version + APP_VERSION bhi). -->
-<script src="js/storage.js?v=20261226.6"></script>
-<script src="js/templates.js?v=20261226.6"></script>
-<script src="js/tools.js?v=20261226.6"></script>
-<script src="js/app.js?v=20261226.6"></script>
+<script src="js/storage.js?v=20261226.7"></script>
+<script src="js/templates.js?v=20261226.7"></script>
+<script src="js/tools.js?v=20261226.7"></script>
+<script src="js/app.js?v=20261226.7"></script>
 </body>
 </html>
