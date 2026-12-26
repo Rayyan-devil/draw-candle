@@ -1560,6 +1560,14 @@ function runSelfTest(){
   ok('App version meta match',vInfo.meta===APP_VERSION,'v'+APP_VERSION);
   ok('CSS/JS version query fresh (?v=)',vInfo.badAssets.length===0,
    vInfo.assets.length?vInfo.assets.join(', '):'single file — external asset nahi');
+  /* PWA advance: manifest link + install button + SW register fn.
+     Single file me manifest nahi hota — wahan ye checks skip. */
+  const mani=document.querySelector('link[rel="manifest"]');
+  if(mani)ok('PWA manifest link maujood',
+   (mani.getAttribute('href')||'').includes('manifest.webmanifest'));
+  ok('PWA install button + SW register function',
+   !!$('installBtn')&&typeof registerServiceWorker==='function'&&
+   typeof setupInstallButton==='function');
   ok('Version badge screen par',!!$('appVersion')&&
    $('appVersion').textContent==='v'+APP_VERSION);
   /* Empty welcome: naam, save note, Open/Help/Template buttons, arrow */
