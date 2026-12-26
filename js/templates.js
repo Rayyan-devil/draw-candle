@@ -1726,6 +1726,32 @@ function runSelfTest(){
   reverseSel();
   ok('Reverse: locked cheez reverse nahi hui',
    items[0].color==='#10b981'&&hint.textContent.includes('Locked'));
+  /* 🕯️ Candle Pen: upar drag BUY hari, neeche drag SELL laal,
+     palatne par wick, sirf click par kuch nahi, fix ke baad
+     aam candle (select/move/resize waisa hi). */
+  const cpUp=makeCandlePenDraft({id:'cp1',lw:1,opacity:1},{x:100,y:300});
+  updateCandlePen(cpUp,{x:100,y:200});
+  ok('Candle Pen: neeche se upar drag = BUY hari candle',
+   cpUp.side==='bull'&&cpUp.color==='#10b981'&&
+   cpUp.bodyTop===200&&cpUp.bodyBottom===300&&cpUp.highY<200);
+  updateCandlePen(cpUp,{x:100,y:240});
+  ok('Candle Pen: palatne par upar wick reh gaya, body close par',
+   cpUp.side==='bull'&&cpUp.bodyTop===240&&cpUp.highY===200);
+  const cpDone=finishCandlePen(cpUp);
+  ok('Candle Pen: chhorne par candle fix, pen ke nishan saaf',
+   !!cpDone&&cpDone.type==='candle'&&!cpDone._penStart&&
+   bounds(cpDone).h>0&&handles(cpDone).length===6);
+  const cpDown=makeCandlePenDraft({id:'cp2',lw:1,opacity:1},{x:100,y:200});
+  updateCandlePen(cpDown,{x:100,y:320});
+  ok('Candle Pen: neeche drag = SELL laal candle',
+   cpDown.side==='bear'&&cpDown.color==='#ef4444'&&
+   cpDown.bodyTop===200&&cpDown.bodyBottom===320&&cpDown.lowY>320);
+  const cpClick=makeCandlePenDraft({id:'cp3',lw:1,opacity:1},{x:100,y:200});
+  ok('Candle Pen: sirf click se candle nahi banti',
+   finishCandlePen(cpClick)===null);
+  ok('Candle Pen: toolbar + hint + search me hai',
+   TOOLS.some(t=>t[0]==='candlepen')&&!!HINTS.candlepen&&
+   HINTS.candlepen.includes('BUY')&&HINTS.candlepen.includes('SELL'));
   ok('Reverse: right-click menu + search me option hai',
    typeof reverseSel==='function'&&
    ACTIONS.some(a=>a[0].includes('Reverse')));
