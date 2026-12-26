@@ -119,6 +119,16 @@ par right-click → "Open with Live Server" chal jayega.
   price + amount, Qty (lot, gold 1 lot = 100 oz) aur RR real time.
   Tartib drag se nahi toot ti (LONG me Target upar, Stop neeche).
   TV Chart OFF karne par purana saaf whiteboard wapas
+- **🎯 Position TP/SL real-time marking (v20261226.11):** position
+  select ho, ban rahi ho ya Target/Entry/Stop handle drag ho raha
+  ho to TP (hari), Entry (neeli) aur SL (laal) dashed marking line
+  poori chart width par ati hai. Right price scale par usi rang ka
+  price label aur scale se pehle amount/RR label hota hai; drag ke
+  har frame me price, amount aur RR live badalta hai. Jo handle
+  drag ho raha ho us ki line moti/active hoti hai, crosshair halki
+  grey rehti hai taake dono alag pehchane jayen. TV Chart aur Price
+  Scale dono OFF hon to idle board saaf rehta hai, lekin drag ke
+  doran marking phir bhi ati hai
 - **Naye features (v20261226.9):** ⏭ **Auto Next** (Candle Pen ki agli
   candle dashed Next nishan wali jagah se khud shuru), 📸 **Selected PNG**
   (sirf select ki hui cheezon ki tasveer), ▶ **Step Play** (template/board
@@ -133,7 +143,7 @@ par right-click → "Open with Live Server" chal jayega.
   lamba ho sakta hai aur kuch apps kaat sakti hain — wahan JSON behtar
   hai), 🎙 **Voice Note** (mic permission se record, board par pill,
   double-click/right-click play-pause, Delete se hatao; max 2 minute)
-- **🩺 Self Test** button templates ki geometry + label overlap check chalata hai (883 checks — saare templates ke saare examples समेत, Accumulation/Distribution ke chaar type ki geometry समेत),
+- **🩺 Self Test** button templates ki geometry + label overlap check chalata hai (888 checks — saare templates ke saare examples समेत, Accumulation/Distribution ke chaar type ki geometry समेत),
   **📜 Log** me structured error log dikhta hai
 
 ## Security (CSP)
@@ -151,14 +161,14 @@ kaam karna ho to ye folder wala project behtar hai (code saaf, alag alag).
 
 ## Cache / naya version (hard refresh nahi chahiye)
 
-**Maujooda version: v20261226.10** — ye number board par neeche left
+**Maujooda version: v20261226.11** — ye number board par neeche left
 zoom bar me bhi dikhta hai.
 
 User ko hard refresh (Ctrl+F5) karne ki zaroorat nahi. Sirf refresh
 karo ya site band karke dobara kholo, naya code khud load hoga:
 
 - `index.html` me saare CSS/JS links par version query hai
-  (`css/style.css?v=20261226.10`, `js/app.js?v=20261226.10` waghera) —
+  (`css/style.css?v=20261226.11`, `js/app.js?v=20261226.11` waghera) —
   version badalte hi browser purana cached CSS/JS nahi uthata.
 - `index.html` me `Cache-Control: no-cache, no-store` meta lines aur
   `app-version` meta hai.
