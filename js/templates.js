@@ -1,7 +1,8 @@
 /* ============================================================
-   js/templates.js — 22 templates + Self Test
+   js/templates.js — 25 templates + Self Test
    Templates: Uptrend, Downtrend, Uptrend+MSS, Downtrend+MSS,
    Range, Sweep Reversal, Accumulation, Distribution, ChoCH Reversal,
+   ChoCH, Uptrend+ChoCH, Downtrend+ChoCH,
    Double Top/Bottom, Head and Shoulders / Inverse, Triangle
    Ascending/Descending, Flag, Pennant, Order Block Entry, FVG Entry,
    Liquidity Grab+FVG, Premium Discount, Kill Zone Session.
@@ -20,7 +21,8 @@
    ============================================================ */
 'use strict';
 const TEMPLATE_NAMES=['Uptrend','Downtrend','Uptrend+MSS','Downtrend+MSS','Range',
- 'Sweep Reversal','Accumulation','Distribution','ChoCH Reversal','Double Top',
+ 'Sweep Reversal','Accumulation','Distribution','ChoCH Reversal','ChoCH',
+ 'Uptrend+ChoCH','Downtrend+ChoCH','Double Top',
  'Double Bottom','Head and Shoulders','Inverse Head and Shoulders',
  'Triangle Ascending','Triangle Descending','Flag','Pennant',
  'Order Block Entry','FVG Entry','Liquidity Grab+FVG','Premium Discount',
@@ -56,6 +58,9 @@ const TEMPLATE_EXAMPLES={
  'Accumulation':['Bara AR','Climactic low break — wapas andar','AR test — Buy','Climactic Close test — Buy'],
  'Distribution':['Bara AR','Climactic high break — wapas andar','AR test — Sell','Climactic Close test — Sell'],
  'ChoCH Reversal':['Bearish ChoCH','Bullish ChoCH — mirror','Slow ChoCH — lambi tartib','Deep ChoCH — extra test leg'],
+ 'ChoCH':['Bearish ChoCH — HL break','Bullish ChoCH — LH break','Slow ChoCH — lambi tartib'],
+ 'Uptrend+ChoCH':['Classic Uptrend+ChoCH','Tez Uptrend+ChoCH — kam bari candles','Slow Uptrend+ChoCH — lambi tartib','Deep test Uptrend+ChoCH — extra test leg'],
+ 'Downtrend+ChoCH':['Classic Downtrend+ChoCH','Tez Downtrend+ChoCH — kam bari candles','Slow Downtrend+ChoCH — lambi tartib','Deep test Downtrend+ChoCH — extra test leg'],
  'Double Top':['Classic Double Top','Tez neckline break — kam bari candles','Slow Double Top — zyada candles'],
  'Double Bottom':['Classic Double Bottom','Tez neckline break — kam bari candles','Slow Double Bottom — zyada candles'],
  'Head and Shoulders':['Classic H&S','Tez neckline break — kam bari candles','Slow H&S — zyada candles'],
@@ -70,7 +75,7 @@ const TEMPLATE_EXAMPLES={
  'Premium Discount':['Classic range','Mirror range — ulta safar','Slow range — zyada sideways candles'],
  'Kill Zone Session':['London break up','Tez London move — kam bari candles','Slow session — zyada candles']};
 /* Ex 2 mirror wale templates: opposite type bhi usi naam ka asal example hai */
-const TEMPLATE_MIRROR_EX2=['Range','Sweep Reversal','ChoCH Reversal','Flag','Pennant',
+const TEMPLATE_MIRROR_EX2=['Range','Sweep Reversal','ChoCH Reversal','ChoCH','Flag','Pennant',
  'Order Block Entry','FVG Entry','Liquidity Grab+FVG','Premium Discount'];
 /* ---------- Templates (real chart jaisi structure) ----------
    Candle data = [open, close, high, low, width?]  (y neeche ki taraf barhta hai,
@@ -510,6 +515,81 @@ function template(name,ex=1){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),
    ['Volume shift candle par zyada, retest kam','#64748b'],
    ['Phir lower low (LL) — trend palat gaya','#dc2626']];
   notes.forEach((n,i)=>tag(n[0],x0-40+(i%2)*400,372+Math.floor(i/2)*36,n[1],13));
+ }
+ else if(name==='ChoCH'||name==='Uptrend+ChoCH'||name==='Downtrend+ChoCH'){
+  /* Rayyan 26 Dec: teen alag template, har ek jitna naam sirf utna.
+     ChoCH akela: compact structure — HH, HL confirm (HH break close),
+     phir bearish candle HL ke NEECHE CLOSE = ChoCH, retest LH line ke
+     neeche. Wave/MSS/BOS label extra nahi. Ex 2 is ka bullish mirror
+     hai (LH ke upar bullish close), Ex 3 slow lambi tartib.
+     Uptrend+ChoCH: poora uptrend HH/HL + BOS, aakhri HL confirm ke
+     baad bearish close HL ke neeche = ChoCH, retest LH, phir LL.
+     Downtrend+ChoCH is ka exact mirror: LL/LH + BOS, aakhri LH ke
+     upar bullish close = ChoCH, retest HL, phir HH.
+     Sirf wick HL/LH ke paar jana ChoCH nahi — CLOSE lazmi hai.
+     ChoCH line confirm HL/LH swing se origin hoti hai. */
+  const alone=name==='ChoCH';
+  const dir=name==='Downtrend+ChoCH'?-1:1,up=dir>0;
+  dx=alone?54:58;
+  const data=alone?
+   [[120,76,68,128,36],[76,28,20,84,36],[28,58,20,66,32],[58,72,50,80,32],
+    [72,24,16,80,36],[24,-28,-36,32,38],[-28,8,-36,16,34],[8,48,0,56,36],
+    [48,104,40,112,40],[104,88,82,112,32],[88,132,80,140,38],
+    [132,160,124,168,36]]
+   :[[212,150,142,220,42],[148,104,96,156,38],[106,40,28,114,44],
+    [42,66,34,74,34],[64,98,58,112,36],[96,58,50,104,40],[56,0,-8,64,46],
+    [2,30,-4,38,34],[32,72,26,88,38],[70,24,16,78,42],[22,-42,-54,30,44],
+    [-42,20,-50,28,40],[20,64,12,72,40],[64,112,56,120,42],
+    [112,96,94,120,32],[96,140,88,148,40]];
+  const mdata=mirror(data,dir);
+  const hlY=alone?80:88,hlIdx=alone?3:8,lastIdx=data.length-1;
+  if(!alone){line(X(2),dir*28,X(6)+26,dir*28,'#2563eb',[7,5]);
+   line(X(6),dir*-8,X(10)+26,dir*-8,'#2563eb',[7,5]);}
+  line(X(hlIdx)+16,dir*hlY,X(lastIdx)+34,dir*hlY,'#7c3aed',[7,5]);
+  candles(mdata);
+  const volBase=alone?292:(up?330:170);
+  volBars(mdata,alone?[34,52,22,18,48,60,36,44,72,24,58,54]
+   :[46,38,58,20,26,44,62,22,28,50,66,48,56,72,24,62],volBase);
+  const titleY=alone?-104:(up?-132:-272);
+  tag(alone?'CHOCH':(up?'UPTREND + CHOCH':'DOWNTREND + CHOCH'),
+   x0-40,titleY,'#7c3aed');
+  if(alone){
+   detail('HL ke neeche bearish CLOSE = ChoCH',x0+120,titleY,'#7c3aed',X(8),104);
+   tagSide('HH',X(1)-15,20,'above','#059669');
+   tagSide('HH',X(5)-15,-36,'above','#059669');
+   tagSide('HL',X(3)-15,80,'below','#059669');
+   tagSide('ChoCH',X(8)-30,112,'below','#7c3aed');
+   tagSide('LH',X(9)-15,82,'above','#dc2626');
+  }else{
+   const topDetailY=up?-100:-236;
+   detail(up?'HH = pehle high se upar naya high':'LL = pehle low se neeche naya low',
+    x0-40,topDetailY,up?'#059669':'#dc2626',X(2),dir*28);
+   detail(up?'HL = pullback low pehle low se upar':'LH = pullback high pehle high se neeche',
+    x0+330,topDetailY,up?'#059669':'#dc2626',X(8),dir*88);
+   [[2,28],[6,-8],[10,-54]].forEach(([i,y])=>
+    tagSide(up?'HH':'LL',X(i)-15,dir*y,flip('above',dir),up?'#059669':'#dc2626'));
+   [[4,112],[8,88]].forEach(([i,y])=>
+    tagSide(up?'HL':'LH',X(i)-15,dir*y,flip('below',dir),up?'#059669':'#dc2626'));
+   /* Ek hi BOS label (MSS template jaisa) — doosra label agli
+      girawat wali candle par charh jata tha. */
+   tagSide('BOS',X(6)+34,dir*28,flip('below',dir),'#2563eb');
+   tagSide('ChoCH',X(13)-30,dir*120,flip('below',dir),'#7c3aed');
+   tagSide(up?'LH':'HL',X(14)-15,dir*94,flip('above',dir),'#d97706');
+   tagSide(up?'LL':'HH',X(15)-15,dir*148,flip('below',dir),up?'#dc2626':'#059669');
+  }
+  const notes=alone?
+   [['HL confirm: HH break CLOSE ke baad','#059669'],
+    ['ChoCH: HL ke neeche bearish CLOSE','#7c3aed'],
+    ['Sirf wick neeche jana ChoCH nahi','#d97706'],
+    ['Retest LH line ke neeche raha','#dc2626'],
+    ['Volume ChoCH candle par sab se zyada','#64748b']]
+   :[[up?'Uptrend: HH/HL, BOS high paar CLOSE':'Downtrend: LL/LH, BOS low paar CLOSE','#2563eb'],
+    [up?'ChoCH: HL ke neeche bearish CLOSE':'ChoCH: LH ke upar bullish CLOSE','#7c3aed'],
+    ['Sirf wick paar jana ChoCH nahi','#d97706'],
+    [up?'Retest par lower high (LH) bana':'Retest par higher low (HL) bana','#d97706'],
+    [up?'Phir lower low (LL) — trend palat gaya':'Phir higher high (HH) — trend palat gaya',up?'#dc2626':'#059669'],
+    ['Volume ChoCH candle par zyada, retest kam','#64748b']];
+  notes.forEach((n,i)=>tag(n[0],x0-40+(i%2)*400,volBase+72+Math.floor(i/2)*36,n[1],13));
  }
  else if(name==='Double Top'||name==='Double Bottom'){dx=46;
   const dir=name==='Double Top'?1:-1,top=dir>0,col=top?'#dc2626':'#059669';
@@ -1105,6 +1185,35 @@ function runSelfTest(){
     ok('ChoCH: retest LH line ke neeche, phir LL',
      !!lvl&&cs[15].highY>lvl.y1&&cs[15].highY>cs[11].highY&&
      cs[17].lowY>cs[8].lowY&&cs[17].bodyBottom>cs[14].bodyBottom);}
+   if(name==='ChoCH'){const cs=candles.slice().sort((a,b)=>a.x-b.x),
+     lvl=items.find(i=>i.type==='line'&&i.color==='#7c3aed'&&i.y1===i.y2);
+    ok('ChoCH akela: HH/HL/ChoCH/LH, wave/MSS/BOS extra nahi',
+     ['HH','HL','ChoCH','LH'].every(t=>texts.includes(t))&&
+     items.filter(i=>i.type==='wave').length===0&&
+     !texts.some(t=>t.includes('MSS')||t==='BOS'));
+    ok('ChoCH akela: line HL swing low se, bearish CLOSE us ke neeche',
+     !!lvl&&Math.abs(lvl.y1-cs[3].lowY)<.01&&cs[7].bodyBottom<lvl.y1&&
+     cs[8].side==='bear'&&cs[8].bodyBottom>lvl.y1);
+    ok('ChoCH akela: retest LH line ke neeche raha',
+     !!lvl&&cs[9].highY>lvl.y1&&cs[9].highY>cs[5].highY);}
+   if(name==='Uptrend+ChoCH'||name==='Downtrend+ChoCH'){
+    const cs=candles.slice().sort((a,b)=>a.x-b.x),
+     up=name.startsWith('Uptrend'),
+     lvl=items.find(i=>i.type==='line'&&i.color==='#7c3aed'&&i.y1===i.y2),
+     beyond=c=>up?c.bodyBottom>lvl.y1:c.bodyTop<lvl.y1;
+    ok(name+': trend + BOS + ChoCH + retest labels, wave/MSS nahi',
+     (up?['HH','HL','BOS','ChoCH','LH','LL']:['LL','LH','BOS','ChoCH','HL','HH'])
+      .every(t=>texts.includes(t))&&
+     items.filter(i=>i.type==='wave').length===0&&
+     !texts.some(t=>t.includes('MSS')));
+    ok(name+': ChoCH line confirm '+(up?'HL':'LH')+' swing se origin',
+     !!lvl&&Math.abs(lvl.y1-(up?cs[8].lowY:cs[8].highY))<.01);
+    ok(name+': pehle close line paar nahi, phir ChoCH CLOSE paar',
+     !!lvl&&!beyond(cs[12])&&beyond(cs[13])&&
+     cs[13].side===(up?'bear':'bull'));
+    ok(name+': retest '+(up?'LH line ke neeche, phir LL':'HL line ke upar, phir HH'),
+     !!lvl&&(up?cs[14].highY>lvl.y1&&cs[15].lowY>cs[8].lowY
+               :cs[14].lowY<lvl.y1&&cs[15].highY<cs[8].highY));}
    if(name==='Double Top')ok('Double Top: Top 1/2 + Neckline + Retest',
     ['Top 1','Top 2','Neckline','Break close','Retest'].every(t=>texts.includes(t)));
    if(name==='Double Bottom')ok('Double Bottom: Bottom 1/2 + Neckline + Retest',
@@ -1410,12 +1519,19 @@ function runSelfTest(){
    items.some(i=>i.type==='tag'&&(i.text||'').includes('bullish'))&&
    !!chochLvl&&items.filter(i=>i.type==='tag'&&i.text==='LL')
     .every(t=>t.y>chochLvl.y1));
+  items=[];page().items=items;template('ChoCH',2);
+  const choch2Lvl=items.find(i=>i.type==='line'&&i.color==='#7c3aed'&&i.y1===i.y2);
+  ok('ChoCH Ex 2: bullish ChoCH, LH ke upar close, wave nahi',
+   items.some(i=>i.type==='tag'&&(i.text||'').includes('bullish'))&&
+   !!choch2Lvl&&items.filter(i=>i.type==='wave').length===0&&
+   items.filter(i=>i.type==='candle').sort((a,b)=>a.x-b.x)
+    .some(c=>c.side==='bull'&&c.bodyTop<choch2Lvl.y1));
   items=[];page().items=items;template('Premium Discount',2);
   ok('Premium Ex 2: EQ 50% sahi likha hai (5100% nahi)',
    items.some(i=>i.type==='tag'&&i.text==='EQ 50%')&&
    !items.some(i=>i.type==='tag'&&(i.text||'').includes('5100')));
-  ok('Templates kul 22',TEMPLATE_NAMES.length===22,TEMPLATE_NAMES.length+' templates');
-  ok('Template menu: 22 rows, har row side submenu Ex buttons',
+  ok('Templates kul 25',TEMPLATE_NAMES.length===25,TEMPLATE_NAMES.length+' templates');
+  ok('Template menu: 25 rows, har row side submenu Ex buttons',
    typeof tplMenu!=='undefined'&&
    tplMenu.querySelectorAll('.tplRow').length===TEMPLATE_NAMES.length&&
    TEMPLATE_NAMES.every(n=>{const row=tplMenu.querySelector(
