@@ -648,6 +648,8 @@ canvas.addEventListener('pointerdown',e=>{
  else if(t==='trade')draft={...base,type:'trade',x1:w.x,x2:w.x+10,entry:w.y,tp:w.y-70,sl:w.y+45,color};
  else if(t==='measure')draft={...base,type:'measure',x1:w.x,y1:w.y,x2:w.x,y2:w.y,color:'#8b5cf6'};
  else if(t==='pen'){penPts=[raw];draft={...base,type:'pen',points:penPts,color}}
+ else if(t==='candlepen'){draft=makeCandlePenDraft(base,w);
+  hint.textContent='🕯️ Candle Pen: upar kheenchoge to BUY hari candle, neeche kheenchoge to SELL laal candle — real time me ban rahi hai.'}
  else if(t==='fib')draft={...base,type:'fib',kind:'retr',x1:w.x,y1:w.y,x2:w.x,y2:w.y,x3:w.x,y3:w.y,
   color,levels:cloneLevels(fibDefaults.retr),...fibDefaultOpts.retr};
  else draft={...base,type:t,x1:w.x,y1:w.y,x2:w.x,y2:w.y,color};
@@ -685,6 +687,10 @@ canvas.addEventListener('pointermove',e=>{
  if(mode==='erase'){eraseAt(raw.x,raw.y);return}
  if(mode==='create'&&draft){
   if(draft.type==='pen'){evs.forEach(ev=>penPts.push(s2w(ev.clientX,ev.clientY)));draft.points=penPts}
+  else if(draft._penStart){const w=snapPoint(raw,null);updateCandlePen(draft,w);
+   hint.textContent=draft.side==='bull'
+    ?'🕯️ BUY candle ban rahi hai (hari) — chhoro ge to fix ho jayegi.'
+    :'🕯️ SELL candle ban rahi hai (laal) — chhoro ge to fix ho jayegi.'}
   else{const w=snapPoint(raw,null);
    if(draft.type==='candle'){draft.bodyBottom=w.y;const dw=Math.abs(raw.x-draft.x)*2;
     if(dw>18)draft.width=clamp(dw,12,130)}
@@ -728,11 +734,16 @@ function endPointer(e){pointers.delete(e.pointerId);if(pointers.size<2)pinch=nul
  if(mode==='crop'&&cropRect){const r=cropRect;cropRect=null;exportCrop(r)}
  if(mode==='marquee'){marquee=null;lastSelSig='';
   if(selectedIds.size>1)hint.textContent=selectedIds.size+' cheezen select — neeche Align panel se align/layer/lock karo.'}
- if(mode==='create'&&draft){pushUndo();
-  if(draft.type==='candle'){const a=draft.bodyTop,b=draft.bodyBottom;
-   if(Math.abs(b-a)<10){draft.bodyTop=a-38;draft.bodyBottom=a+16}else{draft.bodyTop=Math.min(a,b);draft.bodyBottom=Math.max(a,b)}
-   const m=candleM(draft);draft.highY=m.highY;draft.lowY=m.lowY}
-  if(draft.type!=='pen'||draft.points.length>1){items.push(draft);selectedIds=new Set([draft.id]);lastSelSig=''}
+ if(mode==='create'&&draft){
+  if(draft._penStart){const done=finishCandlePen(draft);
+   if(done){pushUndo();items.push(done);selectedIds=new Set([done.id]);lastSelSig='';
+    hint.textContent=(done.side==='bull'?'🕯️ BUY':'🕯️ SELL')+' candle fix ho gayi ✔ Select tool se hilao, handle se body/wick resize karo.'}
+   else hint.textContent='🕯️ Candle Pen: sirf click se candle nahi banti — upar ya neeche drag karo.'}
+  else{pushUndo();
+   if(draft.type==='candle'){const a=draft.bodyTop,b=draft.bodyBottom;
+    if(Math.abs(b-a)<10){draft.bodyTop=a-38;draft.bodyBottom=a+16}else{draft.bodyTop=Math.min(a,b);draft.bodyBottom=Math.max(a,b)}
+    const m=candleM(draft);draft.highY=m.highY;draft.lowY=m.lowY}
+   if(draft.type!=='pen'||draft.points.length>1){items.push(draft);selectedIds=new Set([draft.id]);lastSelSig=''}}
   draft=null}
  if(mode==='pan'){ /* inertia: velocity pehle se track hai, loop smooth rokega */
   if(Math.hypot(panVel.x,panVel.y)<.08)panVel={x:0,y:0}}
@@ -944,6 +955,7 @@ addEventListener('keydown',e=>{
  if(k==='f'&&!mod){togglePresent();return}
  const map={v:'select',h:'hand',b:'bull',s:'bear',r:'zone',l:'line',p:'pen',t:'text',e:'eraser',m:'measure',c:'crop'};
  if(k==='i'&&!mod){setTool(e.shiftKey?'fibtrend':'fib');return}
+ if(k==='p'&&!mod&&e.shiftKey){setTool('candlepen');return}
  if(map[k]&&!mod)setTool(map[k]);
 });
 addEventListener('keyup',e=>{if(e.code==='Space'){spacePan=false;canvas.style.cursor=tool==='hand'?'grab':'crosshair'}});
