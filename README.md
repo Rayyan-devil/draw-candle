@@ -107,7 +107,21 @@ par right-click → "Open with Live Server" chal jayega.
   aur 📐 Template chuno (toolbar ki taraf arrow ishara). Kuch draw
   karte hi ghayab, board khaali karne par wapas, dark/light dono me.
 - **Autosave do backup slots me** — ek kharab ho to doosra load ho jata hai
-- **🩺 Self Test** button templates ki geometry + label overlap check chalata hai (843 checks — saare templates ke saare examples समेत, Accumulation/Distribution ke chaar type ki geometry समेत),
+- **Naye features (v20261226.9):** ⏭ **Auto Next** (Candle Pen ki agli
+  candle dashed Next nishan wali jagah se khud shuru), 📸 **Selected PNG**
+  (sirf select ki hui cheezon ki tasveer), ▶ **Step Play** (template/board
+  candle ek ek karke — Play/Pause, Prev, Next, Esc band), ◧ **Split
+  Compare** (right side doosra page, warna Reverse mirror — buy/sell side
+  by side, editing left board par), 💲 **Price Scale** (right dollar
+  scale; Base $ + $/unit set karo, ⚓ Anchor center ko base banata hai,
+  candle select karne par O/H/L/C dollar hisaab), ⭐ **Mere Templates**
+  (poora board ya sirf selected naam se save, apply, delete — browser me
+  save rehte hain), 🔗 **Share Link** (poora board URL ke `#board=` hisse
+  me encode hokar copy; **hadd:** bara board/image/voice ho to link bohat
+  lamba ho sakta hai aur kuch apps kaat sakti hain — wahan JSON behtar
+  hai), 🎙 **Voice Note** (mic permission se record, board par pill,
+  double-click/right-click play-pause, Delete se hatao; max 2 minute)
+- **🩺 Self Test** button templates ki geometry + label overlap check chalata hai (873 checks — saare templates ke saare examples समेत, Accumulation/Distribution ke chaar type ki geometry समेत),
   **📜 Log** me structured error log dikhta hai
 
 ## Security (CSP)
@@ -125,14 +139,14 @@ kaam karna ho to ye folder wala project behtar hai (code saaf, alag alag).
 
 ## Cache / naya version (hard refresh nahi chahiye)
 
-**Maujooda version: v20261226.8** — ye number board par neeche left
+**Maujooda version: v20261226.9** — ye number board par neeche left
 zoom bar me bhi dikhta hai.
 
 User ko hard refresh (Ctrl+F5) karne ki zaroorat nahi. Sirf refresh
 karo ya site band karke dobara kholo, naya code khud load hoga:
 
 - `index.html` me saare CSS/JS links par version query hai
-  (`css/style.css?v=20261226.8`, `js/app.js?v=20261226.8` waghera) —
+  (`css/style.css?v=20261226.9`, `js/app.js?v=20261226.9` waghera) —
   version badalte hi browser purana cached CSS/JS nahi uthata.
 - `index.html` me `Cache-Control: no-cache, no-store` meta lines aur
   `app-version` meta hai.
