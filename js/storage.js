@@ -18,7 +18,7 @@ const $=id=>document.getElementById(id);
    Hadd: agar browser ne purana index.html hi cache kar rakha hai to
    ye naya code pehli dafa khud nahi aa sakta — ek dafa naya index
    mil jaye to us ke baad ke saare updates fresh ayenge. */
-const APP_VERSION='20261226.8';
+const APP_VERSION='20261226.9';
 /* Theme choice: Light / Dark / System. Default System hai, yani
    device/browser ki active theme auto lagegi aur system theme
    badle to board bhi live badal jayega (listener app.js me hai).
@@ -107,12 +107,19 @@ function setSaveStatus(txt){const el=$('saveStatus');if(el)el.textContent=txt}
 /* ---------- Save / load (pages ke saath, v4 se migrate) ---------- */
 const ser=it=>it.type==='image'?{...it,_src:it.img?it.img.src:it._src,img:undefined}:{...it};
 const SAFE_IMG=/^data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+/=\s]+$/i;
+const SAFE_AUDIO=/^data:audio\/[a-z0-9.+-]+;base64,[a-z0-9+/=\s]+$/i;
 const SAFE_COLOR=/^#[0-9a-f]{6}$/i;
 function restoreItems(arr){return (arr||[]).filter(r=>r&&typeof r.type==='string').map(r=>{
  const it={...r};
  if(it.color&&!SAFE_COLOR.test(it.color))it.color='#2563eb';
  if(Array.isArray(it.levels))it.levels=it.levels.filter(l=>l&&isFinite(+l.v))
   .map(l=>({v:clamp(+l.v,-2,10),show:l.show!==false,color:SAFE_COLOR.test(l.color||'')?l.color:'#2563eb'}));
+ if(it.type==='voice'){
+  it.w=clamp(+it.w||190,120,420);it.h=clamp(+it.h||54,42,120);
+  it.text=String(it.text||'Voice note').slice(0,60);
+  it.duration=Math.max(0,+it.duration||0);
+  if(!(it.audio&&SAFE_AUDIO.test(it.audio))){
+   logEvent('warn','voice_blocked','ghair mehfooz voice source roka gaya');delete it.audio}}
  if(it.type==='image'){
   if(it._src&&SAFE_IMG.test(it._src)){const img=new Image();img.onload=schedule;img.src=it._src;it.img=img}
   else{logEvent('warn','image_blocked','ghair mehfooz image source roka gaya');delete it._src;delete it.img}}
@@ -123,7 +130,7 @@ function restoreItems(arr){return (arr||[]).filter(r=>r&&typeof r.type==='string
 let saveSlot=0;
 function buildPayload(){syncPage();return{savedAt:Date.now(),
  pages:pages.map(p=>({id:p.id,name:p.name,items:(p.items||[]).map(ser),panX:p.panX||0,panY:p.panY||0,scale:p.scale||1})),
- pageIdx,gridOn,dark,themeMode,snapOn,volumeOn,recentTools,recentColors,thickness,opacityVal,pipUnits,refPrice,compact,fibDefaults,fibDefaultOpts}}
+ pageIdx,gridOn,dark,themeMode,snapOn,volumeOn,recentTools,recentColors,thickness,opacityVal,pipUnits,refPrice,compact,fibDefaults,fibDefaultOpts,candlePenAutoNext,priceScaleOn,priceBase,priceAnchorY,dollarsPerUnit,splitOn}}
 const debouncedSave=debounce(()=>{
  const payload=JSON.stringify(buildPayload());
  saveSlot=saveSlot?0:1;const slotKey=KEY+'_slot'+(saveSlot+1);
@@ -149,6 +156,9 @@ function load(){try{
   dark=resolveThemeDark(themeMode,systemPrefersDark());snapOn=r.snapOn!==false;volumeOn=r.volumeOn!==false;
   recentTools=r.recentTools||[];recentColors=r.recentColors||[];
   thickness=r.thickness||1;opacityVal=r.opacityVal||1;pipUnits=r.pipUnits||1;refPrice=r.refPrice||4500;compact=!!r.compact;
+  candlePenAutoNext=!!r.candlePenAutoNext;priceScaleOn=!!r.priceScaleOn;
+  priceBase=+r.priceBase||refPrice;priceAnchorY=+r.priceAnchorY||0;
+  dollarsPerUnit=Math.max(.001,+r.dollarsPerUnit||.25);splitOn=!!r.splitOn;
   if(r.fibDefaults){fibDefaults={retr:sanitizeLevels(r.fibDefaults.retr,'retr'),trend:sanitizeLevels(r.fibDefaults.trend,'trend')}}
   if(r.fibDefaultOpts)fibDefaultOpts={retr:{...fibDefaultOpts.retr,...r.fibDefaultOpts.retr},trend:{...fibDefaultOpts.trend,...r.fibDefaultOpts.trend}};
  }else{
