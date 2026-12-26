@@ -523,12 +523,29 @@ function template(name,ex=1){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),
    x0-40,up?-218:-250,'#7c3aed');
   tagSide(hiLab,X(1)-15,0,flip('above',dir),hiCol);
   if(!alone)tagSide('BOS',X(4)-48,0,flip('above',dir),'#2563eb');
-  tag('OB',X(3)-58,dir*128,'#ef4444');
+  /* OB label lambi line se saaf door (up: line ke neeche, down: line
+     ke upar — Rayyan pic 2). Mirror Ex 2 me tag mirror formula
+     (+14) ke baad bhi line se door rehta hai, is liye up wala
+     baseline 154 hai. */
+  tag('OB',X(3)-78,up?154:-140,'#ef4444');
   tagSide(loLab,X(3)-15,dir*128,flip('below',dir),loCol);
-  tagSide(hiLab,X(6)-64,dir*-150,flip('above',dir),hiCol);
-  tagSide(loLab,X(11)-15,dir*68,flip('below',dir),loCol);
-  tagSide('ChoCH',X(15)-30,dir*114,flip('below',dir),'#7c3aed');
-  tagSide(reLab,X(16)-15,dir*64,flip('above',dir),'#dc2626');
+  /* Top HH/LL label wave (0) ke right saaf jagah par — pehle left
+     wala label Tez example me merge shift ki wajah se wave (0)
+     par charh jata tha. */
+  tagSide(hiLab,X(6)+52,dir*-150,flip('above',dir),hiCol);
+  /* Confirm HL/LH label wave (3) se left saaf jagah par, taake
+     (3) ka bracket number dhake nahi. */
+  tagSide(loLab,X(11)-58,dir*68,flip('below',dir),loCol);
+  /* ChoCH label ChoCH candle se PEHLE khaali jagah me, ChoCH line
+     aur OB lambi line ke darmiyan (Rayyan pic 2). Pehle ye label
+     candle ke upar tha: Downtrend me OB laal line par charh kar
+     wave (5) ko dhak deta tha. Ab candle, dono lines aur wave (5)
+     sab saaf nazar ate hain. */
+  tag('ChoCH',X(15)-85,dir*92,'#7c3aed');
+  /* Retest HL/LH label wave (4) ke neeche/upar saaf jagah par
+     (pic 2: HL (4) ke neeche) — pehle ye aakhri retest candle ke
+     saath chipka hua tha aur jagah galat lagti thi. */
+  tag(reLab,X(14)+10,dir*-78,up?'#dc2626':'#059669');
   tagSide(endLab,X(17)-15,dir*142,flip('below',dir),up?'#dc2626':'#059669');
   const notes=up?
    [['Bara impulse: HH par BOS close','#2563eb'],
@@ -1051,6 +1068,33 @@ function runSelfTest(){
  const tagBox=t=>{const fs=t.fs||17,w=(t.text||'').length*fs*.62+14;
   return{x1:t.x-7,y1:t.y-fs-4,x2:t.x-7+w,y2:t.y+7}};
  const overlap=(a,b)=>a.x1<b.x2-2&&b.x1<a.x2-2&&a.y1<b.y2-2&&b.y1<a.y2-2;
+ /* ChoCH sakht label audit (Rayyan pic 1/2, 26 Dec): koi label
+    candle body/wick, volume, kisi line (OB lambi line + ChoCH
+    dashed line) ya wave point (0)-(5) par na charhe — warna
+    Downtrend me ChoCH label OB line par charh kar wave (5) ko
+    dhak deta tha. Wave box bracket number समेत gina hai. */
+ const segHitsBox=(l,b)=>{for(let i=0;i<=200;i++){
+   const x=l.x1+(l.x2-l.x1)*i/200,y=l.y1+(l.y2-l.y1)*i/200;
+   if(x>b.x1+1&&x<b.x2-1&&y>b.y1+1&&y<b.y2-1)return true}return false};
+ const chochLabelIssues=()=>{let n=0;
+  const tgs=items.filter(i=>i.type==='tag'),
+   cs2=items.filter(i=>i.type==='candle'),
+   vs2=items.filter(i=>i.type==='volbar'),
+   ls2=items.filter(i=>i.type==='line'&&!i.vol),
+   ws2=items.filter(i=>i.type==='wave');
+  if(ws2.length!==6)n++;
+  tgs.forEach(t=>{const b=tagBox(t);
+   cs2.forEach(c=>{if(overlap(b,{x1:c.x-c.width/2,y1:c.bodyTop,
+     x2:c.x+c.width/2,y2:c.bodyBottom})||
+     overlap(b,{x1:c.x-2,y1:c.highY,x2:c.x+2,y2:c.lowY}))n++});
+   vs2.forEach(v=>{if(overlap(b,{x1:v.x-v.width/2,y1:v.y-v.h,
+     x2:v.x+v.width/2,y2:v.y}))n++});
+   ls2.forEach(l=>{if(segHitsBox(l,b))n++});
+   ws2.forEach(w=>{if(overlap(b,{x1:w.x-18,y1:w.y-28,
+     x2:w.x+18,y2:w.y+28}))n++})});
+  return n};
+ const isChoCH=n=>['ChoCH Reversal','ChoCH','Uptrend+ChoCH',
+  'Downtrend+ChoCH'].includes(n);
  try{
   const names=TEMPLATE_NAMES;
   names.forEach(name=>{
@@ -1296,6 +1340,8 @@ function runSelfTest(){
     vols.forEach(v=>{if(overlap(b,{x1:v.x-v.width/2,y1:v.y-v.h,x2:v.x+v.width/2,y2:v.y}))tagVol++});});
    ok(name+': labels overlap nahi',tagTag===0&&tagCandle===0&&tagVol===0,
     'tag-tag '+tagTag+', tag-candle '+tagCandle+', tag-volume '+tagVol);
+   if(isChoCH(name))ok(name+': ChoCH/HL label line+candle+wave se saaf, wave (0)-(5) nazar',
+    chochLabelIssues()===0,chochLabelIssues()+' issues');
   });
   /* ---- Har template ke saare examples (Ex 2/3/4) bhi check ----
      Har example: candles, volume, geometry, labels overlap nahi,
@@ -1336,6 +1382,8 @@ function runSelfTest(){
      vs.forEach(v=>{if(overlap(b,{x1:v.x-v.width/2,y1:v.y-v.h,x2:v.x+v.width/2,y2:v.y}))tv++})});
     ok(name+' Ex '+ex+': labels overlap nahi',tt===0&&tc===0&&tv===0,
      'tag-tag '+tt+', tag-candle '+tc+', tag-volume '+tv);
+    if(isChoCH(name))ok(name+' Ex '+ex+': ChoCH/HL label line+candle+wave se saaf, wave (0)-(5) nazar',
+     chochLabelIssues()===0,chochLabelIssues()+' issues');
     const hs2=vs.map(v=>v.h).sort((a,b)=>a-b);
     ok(name+' Ex '+ex+': volume climax saaf zyada',
      hs2.length&&hs2[hs2.length-1]>=hs2[Math.floor(hs2.length/2)]*1.15&&
