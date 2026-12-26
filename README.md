@@ -153,6 +153,13 @@ par right-click → "Open with Live Server" chal jayega.
   badalta, locked position ki setting nahi khulti. Andar wala
   **bold dark rang hisse ke mutabiq** hai — green (TP) hisse me
   bold green, red (SL) hisse me bold red
+- **🎯 Position chase sirf box ke andar (v20261226.15):** TradingView
+  long/short position research ke mutabiq dark chase/Open-Closed PnL
+  sirf box area ke **andar wali candles** se banta hai — bahar wali
+  candle qareeb ho tab bhi chase nahi hoti, box resize karne par
+  andar wali candles badal jati hain. Pehle Entry hit hona lazmi hai;
+  TP ya SL hit ho jaye to **Closed PnL** wahi ruk jata hai, warna
+  aakhri andar wali candle ke close par **Open PnL** dikhta hai
 - **Naye features (v20261226.9):** ⏭ **Auto Next** (Candle Pen ki agli
   candle dashed Next nishan wali jagah se khud shuru), 📸 **Selected PNG**
   (sirf select ki hui cheezon ki tasveer), ▶ **Step Play** (template/board
@@ -185,14 +192,14 @@ kaam karna ho to ye folder wala project behtar hai (code saaf, alag alag).
 
 ## Cache / naya version (hard refresh nahi chahiye)
 
-**Maujooda version: v20261226.14** — ye number board par neeche left
+**Maujooda version: v20261226.15** — ye number board par neeche left
 zoom bar me bhi dikhta hai.
 
 User ko hard refresh (Ctrl+F5) karne ki zaroorat nahi. Sirf refresh
 karo ya site band karke dobara kholo, naya code khud load hoga:
 
 - `index.html` me saare CSS/JS links par version query hai
-  (`css/style.css?v=20261226.14`, `js/app.js?v=20261226.14` waghera) —
+  (`css/style.css?v=20261226.15`, `js/app.js?v=20261226.15` waghera) —
   version badalte hi browser purana cached CSS/JS nahi uthata.
 - `index.html` me `Cache-Control: no-cache, no-store` meta lines aur
   `app-version` meta hai.
