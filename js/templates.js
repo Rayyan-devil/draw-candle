@@ -1974,6 +1974,33 @@ function runSelfTest(){
    markDragRows[1].amountText.includes('RR 1:2.50')&&
    tradeMarkingHint(markDrag).includes('TP 4525.00 (+$25.00)')&&
    tradeMarkingHint(markDrag).includes('RR 1:2.50'));
+  /* 11 Position dark chase shade: aakhri candle close tak */
+  const chaseCandle={id:'chase_c1',type:'candle',side:'bull',x:260,
+   bodyTop:160,bodyBottom:190,highY:150,lowY:196,width:30,
+   color:'#10b981'};
+  const chaseLong=tradeChaseShade(tvLong,[chaseCandle]);
+  ok('Position dark chase: LONG profit dark green close tak',
+   chaseLong&&chaseLong.profit&&chaseLong.closeY===160&&
+   chaseLong.top===160&&chaseLong.bottom===200&&
+   chaseLong.x2===275&&Math.abs(chaseLong.amount-10)<1e-9,
+   chaseLong?('close '+chaseLong.closeY+' amount $'+
+    chaseLong.amount.toFixed(2)):'shade nahi');
+  const chaseExtend={...tvLong,tp:80,sl:280};
+  const chaseExtended=tradeChaseShade(chaseExtend,[chaseCandle]);
+  ok('Position dark chase: TP/SL barhane par dark close par rukta hai',
+   chaseExtended.top===160&&chaseExtended.bottom===200&&
+   chaseExtend.tp<chaseExtended.top&&chaseExtend.sl>chaseExtended.bottom);
+  const chaseLossCandle={...chaseCandle,id:'chase_c2',side:'bear',
+   bodyTop:205,bodyBottom:220,color:'#ef4444'};
+  const chaseLoss=tradeChaseShade(tvLong,[chaseLossCandle]);
+  const chaseShortCandle={...chaseLossCandle,id:'chase_c3',
+   bodyTop:215,bodyBottom:240};
+  const chaseShort=tradeChaseShade(tvShort,[chaseShortCandle]);
+  ok('Position dark chase: LONG loss dark red, SHORT profit dark green',
+   chaseLoss&&!chaseLoss.profit&&chaseLoss.top===200&&
+   chaseLoss.bottom===220&&Math.abs(chaseLoss.amount+5)<1e-9&&
+   chaseShort&&chaseShort.profit&&chaseShort.top===200&&
+   chaseShort.bottom===240&&Math.abs(chaseShort.amount-10)<1e-9);
   draft=tvDraft;mode='create';activeHandle=null;
   ok('Position marking: banate waqt draft par TP line active',
    activeTradeMarkingItems()[0]===tvDraft&&
