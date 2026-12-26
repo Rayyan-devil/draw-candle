@@ -305,6 +305,7 @@ function buildAlignBar(){alignBar.innerHTML='';
  addBtn(alignBar,'⬆ Layer',()=>layerSel(1),'] — ek layer upar');
  addBtn(alignBar,'⬇ Layer',()=>layerSel(-1),'[ — ek layer neeche');
  addBtn(alignBar,'⇄ Reverse',reverseSel,'Buy ↔ Sell convert — select ki hui cheezen ulti ho jayengi');
+ const tradeSetB=addBtn(alignBar,'🎯 Setting',()=>openTradeSettings(),'Position Setting — TP/Entry/SL custom price + lot size (double-click position bhi)');tradeSetB.id='tradeSetBtn';
  const selPngB=addBtn(alignBar,'📸 Selected PNG',exportSelectedPNG,'Sirf select ki hui cheezon ki PNG');selPngB.id='selPngBtn';
  const voiceB=addBtn(alignBar,'▶ Voice',()=>toggleVoicePlay(),'Select ki hui voice note play/pause');voiceB.id='voicePlayBtn';
  const lockB=addBtn(alignBar,'🔒 Lock',toggleLock,'Ctrl+L');lockB.id='lockBtn';
@@ -317,6 +318,7 @@ function refreshAlignBar(){const s=selItems();const sig=s.map(i=>i.id+(i.locked?
  const cnt=$('selCount');if(cnt)cnt.textContent=s.length+' selected';
  alignBar.querySelectorAll('[data-align]').forEach(b=>b.disabled=s.length<2);
  const lb=$('lockBtn');if(lb)lb.textContent=s.length&&s.every(i=>i.locked)?'🔓 Unlock':'🔒 Lock';
+ const tb=$('tradeSetBtn');if(tb)tb.disabled=!s.some(i=>i.type==='trade'&&!i.locked);
  const vb=$('voicePlayBtn');if(vb){const v=s.find(i=>i.type==='voice');
   vb.disabled=!v;vb.textContent=v&&playingVoiceId===v.id?'⏸ Voice':'▶ Voice'}
  /* sliders selected ke hisaab se */
