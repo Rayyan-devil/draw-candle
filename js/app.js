@@ -555,7 +555,7 @@ function drawItem(it,now){
    ctx.moveTo(chase.x1,chase.closeY);ctx.lineTo(chase.x2,chase.closeY);
    ctx.moveTo(chase.x2,chase.top);ctx.lineTo(chase.x2,chase.bottom);
    ctx.stroke();
-   if((x2-x1)>=170)label('Close chase '+
+   if((x2-x1)>=170)label(chase.status+' '+
     (chase.amount>=0?'+$':'-$')+Math.abs(chase.amount).toFixed(2),
     chase.x2-6,chase.closeY+(chase.closeY<it.entry?18:-8),
     chase.lineColor,'right');
@@ -1486,19 +1486,48 @@ function renderTradePanel(it){
    alag saaf pehchane jate hain. Export me bhi labels ate hain;
    Step Play me sirf revealed position ki marking ati hai. */
 function tradeChaseShade(it,list){
- /* Box ke andar (slot kinare समेत) sab se aakhri candle ka close.
-    Bull candle close = bodyTop, bear close = bodyBottom. Close
-    TP/SL se bahar ho to shade box ke andar hi clamp hota hai. */
+ /* TradingView long/short position usool (support doc research):
+    PnL sirf tool AREA ke andar wali bars se banta hai. Is liye
+    candle ka center box ke x1..x2 ke andar hona lazmi hai —
+    bahar wali candle aadha slot qareeb ho tab bhi chase nahi
+    hogi. Box resize karne par andar wali candles badal jati hain.
+    Tartib: pehle kisi andar wali candle ki range Entry ko chhue
+    (position open), phir TP ya SL pehle hit ho to Closed PnL
+    wahi ruk jata hai, warna aakhri andar wali candle ke close
+    par Open PnL. Entry kabhi hit na ho to dark chase nahi. */
  const x1=Math.min(it.x1,it.x2),x2=Math.max(it.x1,it.x2);
  const candles=(list||[]).filter(c=>c&&c.type==='candle'&&!c.vol&&
-  c.x>=x1-CANDLE_SLOT/2&&c.x<=x2+CANDLE_SLOT/2)
-  .sort((a,b)=>a.x-b.x);
+  c.x>=x1&&c.x<=x2).sort((a,b)=>a.x-b.x);
  if(!candles.length)return null;
- const candle=candles[candles.length-1],m=candleM(candle);
- const rawCloseY=candle.side==='bull'?m.bodyTop:m.bodyBottom;
+ const info=tradeInfo(it);
+ let entered=false,last=null,lastM=null,closed=null;
+ for(const candle of candles){
+  const m=candleM(candle);
+  const openY=candle.side==='bull'?m.bodyBottom:m.bodyTop;
+  const closeRawY=candle.side==='bull'?m.bodyTop:m.bodyBottom;
+  if(!entered){
+   if(m.highY<=it.entry&&m.lowY>=it.entry)entered=true;
+   else continue}
+  last=candle;lastM=m;
+  const tpHit=info.long?m.highY<=it.tp:m.lowY>=it.tp;
+  const slHit=info.long?m.lowY>=it.sl:m.highY<=it.sl;
+  if(tpHit||slHit){
+   /* Ek hi candle me dono hit hon to asal tartib candle data se
+      maloom nahi; open se qareebi level pehle mana jata hai. */
+   const key=tpHit&&slHit
+    ?(Math.abs(openY-it.tp)<=Math.abs(openY-it.sl)?'tp':'sl')
+    :(tpHit?'tp':'sl');
+   closed={candle,m,key,y:key==='tp'?it.tp:it.sl};
+   break}
+}
+ if(!entered||!last)return null;
+ const candle=closed?closed.candle:last;
+ const m=closed?closed.m:lastM;
+ const rawCloseY=closed?closed.y
+  :(candle.side==='bull'?m.bodyTop:m.bodyBottom);
  const closeY=clamp(rawCloseY,Math.min(it.tp,it.sl),
   Math.max(it.tp,it.sl));
- const info=tradeInfo(it),closePrice=priceAtY(closeY);
+ const closePrice=priceAtY(closeY);
  /* Andar wala BOLD dark rang hisse ke mutabiq: close TP wale
     green hisse me ho to bold green, SL wale red hisse me ho to
     bold red — LONG/SHORT dono me yahi usool hai. */
@@ -1508,6 +1537,8 @@ function tradeChaseShade(it,list){
   :info.entryPrice-closePrice)*info.qty*100;
  const top=Math.min(it.entry,closeY),bottom=Math.max(it.entry,closeY);
  return{candle,rawCloseY,closeY,closePrice,profit,region,amount,
+  status:closed?'Closed PnL':'Open PnL',closed:!!closed,
+  closedKey:closed?closed.key:null,insideCount:candles.length,
   fill:region==='tp'?'rgba(5,150,105,.62)':'rgba(220,38,38,.62)',
   lineColor:region==='tp'?'#047857':'#b91c1c',
   x1,x2:Math.min(x2,m.x+m.width/2),top,bottom,
