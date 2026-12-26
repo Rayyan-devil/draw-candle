@@ -14,11 +14,12 @@ const $=id=>document.getElementById(id);
    HAR UPDATE par APP_VERSION badlo (index.html ke meta app-version,
    badge aur saare CSS/JS ?v= links ke saath ek hi number rakho).
    Version query ki wajah se browser CSS/JS cache se purana nahi
-   uthata. Purana service worker ho to unregister, apni cache saaf.
+   uthata. PWA service worker network-first hai (sw.js), is liye
+   online naya code, offline aakhri cache — dono kaam saath.
    Hadd: agar browser ne purana index.html hi cache kar rakha hai to
    ye naya code pehli dafa khud nahi aa sakta — ek dafa naya index
    mil jaye to us ke baad ke saare updates fresh ayenge. */
-const APP_VERSION='20261226.15';
+const APP_VERSION='20261226.16';
 /* Theme choice: Light / Dark / System. Default System hai, yani
    device/browser ki active theme auto lagegi aur system theme
    badle to board bhi live badal jayega (listener app.js me hai).
@@ -48,20 +49,37 @@ function appVersionInfo(){try{
 function showAppVersion(){const el=$('appVersion');if(el){
  el.textContent='v'+APP_VERSION;
  el.title='App version v'+APP_VERSION+' — naya update aya ho to ye number badla hoga, hard refresh ki zaroorat nahi'}}
-function clearOldServiceWorkers(){try{
- if(!/^https?:$/.test(location.protocol))return;
- if('serviceWorker' in navigator&&navigator.serviceWorker.getRegistrations)
-  navigator.serviceWorker.getRegistrations().then(regs=>regs.forEach(r=>{
-   try{const scope=new URL(r.scope).pathname;
-    const dir=location.pathname.replace(/[^/]*$/,'');
-    if(dir.startsWith(scope)||scope.startsWith(dir))r.unregister()}catch(e){}
-  })).catch(()=>{});
- if(window.caches&&caches.keys)caches.keys().then(keys=>keys
-  .filter(k=>/whiteboard|twb|draw-candle/i.test(k))
-  .forEach(k=>caches.delete(k))).catch(()=>{});
+/* PWA: service worker (sw.js) network-first hai — online ho to
+   hamesha naya code, offline ho to aakhri cache. Isi liye purana
+   "SW unregister" wala tareeqa hata diya. Sirf https/localhost par
+   register hota hai; file:// (single file) par khamoshi se skip. */
+let deferredInstallPrompt=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();
+ deferredInstallPrompt=e;const b=$('installBtn');if(b)b.style.display=''});
+addEventListener('appinstalled',()=>{deferredInstallPrompt=null;
+ const b=$('installBtn');if(b)b.style.display='none';
+ logEvent('info','pwa_installed','board app ki tarah install ho gaya')});
+function setupInstallButton(){const b=$('installBtn');if(!b)return;
+ b.onclick=async()=>{if(!deferredInstallPrompt)return;
+  deferredInstallPrompt.prompt();
+  try{await deferredInstallPrompt.userChoice}catch(e){}
+  deferredInstallPrompt=null;b.style.display='none'}}
+function registerServiceWorker(){try{
+ if(!('serviceWorker' in navigator))return;
+ const okHost=location.protocol==='https:'||
+  ['localhost','127.0.0.1'].includes(location.hostname);
+ if(!okHost)return;
+ if(!document.querySelector('link[rel="manifest"]'))return;
+ /* Single-file build me sw.js saath nahi hota — wahan register
+    fail hoga, board par koi asar nahi (catch me khamoshi). */
+ navigator.serviceWorker.register('sw.js?v='+APP_VERSION)
+  .then(reg=>{logEvent('info','pwa_sw','offline service worker register ho gaya');
+   reg.addEventListener('updatefound',()=>
+    logEvent('info','pwa_update','naya version mil gaya, refresh par lagega'))})
+  .catch(()=>{});
 }catch(e){}}
 function cacheVersionGuard(){try{
- showAppVersion();clearOldServiceWorkers();
+ showAppVersion();setupInstallButton();registerServiceWorker();
  const info=appVersionInfo();
  /* Mixed purana/naya load ho to ek dafa version query ke saath
     fresh load karo. Flag loop rokta hai. file:// par nahi. */
