@@ -1011,7 +1011,7 @@ function runSelfTest(){
  const checks=[];const ok=(name,cond,detail)=>checks.push({name,pass:!!cond,detail:detail||''});
  const savedItems=items,savedUndo=undoStack.slice(),savedRedo=redoStack.slice(),
   savedSel=new Set(selectedIds),savedTool=tool,savedWaveNext=waveNext,savedSeries=curWaveSeries,
-  savedZoneSel=zoneSel.value;
+  savedZoneSel=zoneSel.value,savedColor=color;
  /* Tag ka takreeban box (font 17 ya detail 13) overlap check ke liye */
  const tagBox=t=>{const fs=t.fs||17,w=(t.text||'').length*fs*.62+14;
   return{x1:t.x-7,y1:t.y-fs-4,x2:t.x-7+w,y2:t.y+7}};
@@ -1546,13 +1546,36 @@ function runSelfTest(){
    applyZoneLabelToSelected('')===1&&items[0].label==='');
   ok('Selected zone par Demand label wapas lag gaya',
    applyZoneLabelToSelected('Demand')===1&&items[0].label==='Demand');
+  /* Selection rang bug (Rayyan): select karne se item ka asal rang
+     nahi badalna chahiye — khaas kar Fib ke har level ka apna rang.
+     Select path sirf syncColorUI chalata hai; rang sirf user ke
+     khud swatch/picker click (applyColor) se badalta hai. */
+  const selTypes=['candle','zone','line','hline','fib','arrow','pen',
+   'text','tag','pool','wave','trade'];
+  items=selTypes.map((t,i)=>({id:'selcol_'+t,type:t,color:'#1234'+(10+i),
+   ...(t==='fib'?{kind:'retr',levels:[{v:0,show:true,color:'#aa0000'},
+    {v:.5,show:true,color:'#00aa00'},{v:1,show:true,color:'#0000aa'}]}:{})}));
+  page().items=items;
+  const beforeSel=JSON.stringify(items.map(i=>[i.color,
+   (i.levels||[]).map(l=>l.color)]));
+  items.forEach(i=>{selectedIds=new Set([i.id]);syncColorUI(i.color)});
+  ok('Select karne se kisi item ka rang nahi badla (Fib levels समेत)',
+   JSON.stringify(items.map(i=>[i.color,
+    (i.levels||[]).map(l=>l.color)]))===beforeSel);
+  const fibSel=items.find(i=>i.type==='fib');
+  selectedIds=new Set([fibSel.id]);syncColorUI(fibSel.color);
+  ok('Fib select par level rang multi hi rahe (sab ek nahi hue)',
+   fibSel.levels.map(l=>l.color).join()=== '#aa0000,#00aa00,#0000aa');
+  applyColor('#f59e0b');
+  ok('User khud rang click kare to selected Fib rang badla',
+   fibSel.color==='#f59e0b'&&fibSel.levels.every(l=>l.color==='#f59e0b'));
  }catch(e){
   ok('Self test chala',false,String(e&&e.message||e));
   logEvent('error','self_test_crash',String(e&&e.message||e));
  }finally{
   items=savedItems;page().items=items;undoStack=savedUndo;redoStack=savedRedo;
   selectedIds=savedSel;lastSelSig='';setTool(savedTool);
-  waveNext=savedWaveNext;curWaveSeries=savedSeries;zoneSel.value=savedZoneSel;save();schedule();
+  waveNext=savedWaveNext;curWaveSeries=savedSeries;zoneSel.value=savedZoneSel;syncColorUI(savedColor);save();schedule();
  }
  const passed=checks.filter(c=>c.pass).length,failed=checks.filter(c=>!c.pass);
  logEvent(failed.length?'warn':'info','self_test',passed+'/'+checks.length+' PASS'+
