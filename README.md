@@ -5,6 +5,13 @@ HTML ka code HTML file me, CSS ka code CSS file me, JS ka code JS files me.
 Koi feature nahi toota — 25 templates, volume bars, Fib settings, Self Test,
 autosave backup, sab waisa hi hai.
 
+- **📱 PWA / Offline (v20261226.16):** GitHub Pages wala version app ki
+  tarah install hota hai (manifest + icons + service worker,
+  network-first: online naya code, offline aakhri cache).
+  Architecture ka faisla `docs/ARCHITECTURE.md` me hai — React
+  canvas ke liye nahi, Rust/WASM bhari hisaab ke liye jab need
+  bane, TypeScript types `js/types.d.ts` me bina build ke.
+
 ## Folder structure
 
 ```
@@ -192,7 +199,7 @@ kaam karna ho to ye folder wala project behtar hai (code saaf, alag alag).
 
 ## Cache / naya version (hard refresh nahi chahiye)
 
-**Maujooda version: v20261226.15** — ye number board par neeche left
+**Maujooda version: v20261226.16** — ye number board par neeche left
 zoom bar me bhi dikhta hai.
 
 User ko hard refresh (Ctrl+F5) karne ki zaroorat nahi. Sirf refresh
