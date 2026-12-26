@@ -37,7 +37,7 @@ const TOOLS=[
  ['bos','BOS',''],['choch','ChoCH',''],['mss','MSS',''],['pool','💧 Pool',''],['wave','Wave 0-5',''],
  ['trade','🎯 Entry/SL/TP',''],['measure','📏 Measure','M'],['crop','✂ Crop','C'],['eraser','🧹 Eraser','E']];
 const TOOLNAME={};TOOLS.forEach(t=>{if(t[0]!=='|')TOOLNAME[t[0]]=t[1].replace(/<[^>]+>/g,'').trim()});
-const HINTS={select:'Select: drag karo. Shift+click ya khaali jagah drag-box = multi-select. Candle: hara/laal bare handle=wick, neela=body.',hand:'Hand: drag karke board hilao — chhoro ge to inertia se smooth rukega. Wheel/pinch zoom.',bull:'Bull candle: board par drag karo. 🧲 Snap level/grid par chipkayega.',bear:'Bear candle: board par drag karo.',zone:'Zone (OB/FVG/Supply/Demand/Zone/None): drag karke box banao. None chuno to box par kuch likha nahi hoga. Purana zone select karke None chuno to us ka label hat jayega.',line:'Trendline: drag karo, kinare bare handle se theek karo.',hline:'Horizontal Level: click karo, poori line banegi. Drag se upar/neeche.',fib:'Fibonacci: swing ke ek kinare se doosre tak drag karo. Right panel se level show/hide, number edit (1.620 jaisa), rang, add/delete karo.',fibtrend:'Trend Fib: 3 click — A (shuru), B (impulse end), C (retracement end). Extension C se aage lagegi. Setting right panel me hai.',arrow:'Arrow: drag karo, direction dikhao.',pen:'Pen: freehand likho/draw karo.',candlepen:'🕯️ Candle Pen: board par drag karo — neeche se upar kheenchoge to BUY (hari) candle real time me banegi, neeche ki taraf kheenchoge to SELL (laal) candle. Body width fix hai, sideways drag se nahi badlegi. Chhoro ge to candle fix ho jayegi, phir Select se hilao/resize karo.',text:'Text: click karo aur label likho, Enter = pakka.',bos:'BOS label: jahan structure toota wahan click karo.',choch:'ChoCH label: sirf tab lagao jab candle confirm HL/LH ke paar CLOSE kare — sirf wick paar jana ChoCH nahi.',mss:'MSS label: sirf tab lagao jab dusari candle bhi confirm Level 2 ke paar close kar chuki ho. Level 2 tab confirm hota hai jab retracement ke baad high/low break close ho. Pehli close = sirf watch, MSS nahi.',pool:'Liquidity Pool: click karo, stops wali jagah mark hogi.',wave:'Wave: pehla click (0) origin par lagao, phir (1),(2),(3),(4),(5) khud lagega aur neeli line 0→1→2→3→4→5 connect hogi. Purani 1-5 series load par khud 0 se renumber ho jati hai. Nayi series ke liye Wave button dobara dabao.',trade:'Entry/SL/TP: drag karo. Entry beech me, TP upar, SL neeche. RR khud ayega.',measure:'📏 Measure: ek point se doosre tak drag karo — Δ units, pips aur % ayega. Units/Pip + Price upar bar me set karo.',crop:'✂ Crop: jis hisse ki screenshot chahiye wahan drag karo, PNG download ho jayegi.',eraser:'Eraser: jis cheez par drag karo wo mit jayegi (locked nahi mitegi).'};
+const HINTS={select:'Select: drag karo. Shift+click ya khaali jagah drag-box = multi-select. Candle: hara/laal bare handle=wick, neela=body.',hand:'Hand: drag karke board hilao — chhoro ge to inertia se smooth rukega. Wheel/pinch zoom.',bull:'Bull candle: board par drag karo. 🧲 Snap level/grid par chipkayega.',bear:'Bear candle: board par drag karo.',zone:'Zone (OB/FVG/Supply/Demand/Zone/None): drag karke box banao. None chuno to box par kuch likha nahi hoga. Purana zone select karke None chuno to us ka label hat jayega.',line:'Trendline: drag karo, kinare bare handle se theek karo.',hline:'Horizontal Level: click karo, poori line banegi. Drag se upar/neeche.',fib:'Fibonacci: swing ke ek kinare se doosre tak drag karo. Right panel se level show/hide, number edit (1.620 jaisa), rang, add/delete karo.',fibtrend:'Trend Fib: 3 click — A (shuru), B (impulse end), C (retracement end). Extension C se aage lagegi. Setting right panel me hai.',arrow:'Arrow: drag karo, direction dikhao.',pen:'Pen: freehand likho/draw karo.',candlepen:'🕯️ Candle Pen: ⏭ Auto Next ON ho to agli candle dashed Next nishan wali jagah se khud shuru hogi. Board par drag karo — neeche se upar kheenchoge to BUY (hari) candle real time me banegi, neeche ki taraf kheenchoge to SELL (laal) candle. Body width fix hai, sideways drag se nahi badlegi. Chhoro ge to candle fix ho jayegi, phir Select se hilao/resize karo.',text:'Text: click karo aur label likho, Enter = pakka.',bos:'BOS label: jahan structure toota wahan click karo.',choch:'ChoCH label: sirf tab lagao jab candle confirm HL/LH ke paar CLOSE kare — sirf wick paar jana ChoCH nahi.',mss:'MSS label: sirf tab lagao jab dusari candle bhi confirm Level 2 ke paar close kar chuki ho. Level 2 tab confirm hota hai jab retracement ke baad high/low break close ho. Pehli close = sirf watch, MSS nahi.',pool:'Liquidity Pool: click karo, stops wali jagah mark hogi.',wave:'Wave: pehla click (0) origin par lagao, phir (1),(2),(3),(4),(5) khud lagega aur neeli line 0→1→2→3→4→5 connect hogi. Purani 1-5 series load par khud 0 se renumber ho jati hai. Nayi series ke liye Wave button dobara dabao.',trade:'Entry/SL/TP: drag karo. Entry beech me, TP upar, SL neeche. RR khud ayega.',measure:'📏 Measure: ek point se doosre tak drag karo — Δ units, pips aur % ayega. Units/Pip + Price upar bar me set karo.',crop:'✂ Crop: jis hisse ki screenshot chahiye wahan drag karo, PNG download ho jayegi.',eraser:'Eraser: jis cheez par drag karo wo mit jayegi (locked nahi mitegi).'};
 
 
 /* ---------- 🕯️ Candle Pen (Rayyan) ----------
@@ -293,6 +293,8 @@ function buildAlignBar(){alignBar.innerHTML='';
  addBtn(alignBar,'⬆ Layer',()=>layerSel(1),'] — ek layer upar');
  addBtn(alignBar,'⬇ Layer',()=>layerSel(-1),'[ — ek layer neeche');
  addBtn(alignBar,'⇄ Reverse',reverseSel,'Buy ↔ Sell convert — select ki hui cheezen ulti ho jayengi');
+ const selPngB=addBtn(alignBar,'📸 Selected PNG',exportSelectedPNG,'Sirf select ki hui cheezon ki PNG');selPngB.id='selPngBtn';
+ const voiceB=addBtn(alignBar,'▶ Voice',()=>toggleVoicePlay(),'Select ki hui voice note play/pause');voiceB.id='voicePlayBtn';
  const lockB=addBtn(alignBar,'🔒 Lock',toggleLock,'Ctrl+L');lockB.id='lockBtn';
  addBtn(alignBar,'⧉ Copy',copySel,'Ctrl+C');addBtn(alignBar,'⎘ Paste',pasteSel,'Ctrl+V');
  addBtn(alignBar,'🗑',delSel,'Delete');}
@@ -303,6 +305,8 @@ function refreshAlignBar(){const s=selItems();const sig=s.map(i=>i.id+(i.locked?
  const cnt=$('selCount');if(cnt)cnt.textContent=s.length+' selected';
  alignBar.querySelectorAll('[data-align]').forEach(b=>b.disabled=s.length<2);
  const lb=$('lockBtn');if(lb)lb.textContent=s.length&&s.every(i=>i.locked)?'🔓 Unlock':'🔒 Lock';
+ const vb=$('voicePlayBtn');if(vb){const v=s.find(i=>i.type==='voice');
+  vb.disabled=!v;vb.textContent=v&&playingVoiceId===v.id?'⏸ Voice':'▶ Voice'}
  /* sliders selected ke hisaab se */
  const f=s[0];if(f){if(typeof f.lw==='number'){thickness=f.lw;thickCtl.inp.value=f.lw;thickCtl.out.textContent=thickCtl.fmt(f.lw)}
   opacityVal=typeof f.opacity==='number'?f.opacity:1;opCtl.inp.value=opacityVal*100;opCtl.out.textContent=opCtl.fmt(opacityVal*100)}}
@@ -344,6 +348,8 @@ function delSel(){const s=selItems();if(!s.length)return;
  if(locked.length===s.length){hint.textContent='🔒 Locked hai — pehle Ctrl+L se unlock karo.';return}
  pushUndo();const ids=new Set(s.filter(i=>!i.locked).map(i=>i.id));
  items=items.filter(i=>!ids.has(i.id));page().items=items;
+ if(typeof stopVoicePlayback==='function'&&playingVoiceId&&
+  !items.some(i=>i.id===playingVoiceId))stopVoicePlayback();
  selectedIds=new Set([...selectedIds].filter(id=>!ids.has(id)));lastSelSig='';save();schedule()}
 function duplicate(){const s=selItems();if(!s.length)return;pushUndo();const newIds=[],seriesMap=new Map();
  s.forEach(it=>{const c=JSON.parse(JSON.stringify(ser(it)));c.id=uid();c.locked=false;
@@ -452,6 +458,7 @@ function reverseItems(list){
    case 'pen':it.points=it.points.map(p=>({x:p.x,y:my(p.y)}));
     it.color=reverseColor(it.color);break;
    case 'image':it.y=my(it.y+it.h);it.flipY=!it.flipY;break;
+   case 'voice':it.y=my(it.y+(it.h||54));it.text=reverseText(it.text||'Voice note');break;
    case 'text':case 'tag':
     it.text=reverseText(it.text);it.color=reverseColor(it.color);
     if(!reverseKeepPlace(it,axis))it.y=my(it.y)+((it.fs||17)-3);
