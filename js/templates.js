@@ -1976,7 +1976,7 @@ function runSelfTest(){
    tradeMarkingHint(markDrag).includes('RR 1:2.50'));
   /* 11 Position dark chase shade: aakhri candle close tak */
   const chaseCandle={id:'chase_c1',type:'candle',side:'bull',x:260,
-   bodyTop:160,bodyBottom:190,highY:150,lowY:196,width:30,
+   bodyTop:160,bodyBottom:190,highY:150,lowY:204,width:30,
    color:'#10b981'};
   const chaseLong=tradeChaseShade(tvLong,[chaseCandle]);
   ok('Position dark chase: LONG profit dark green close tak',
@@ -1991,16 +1991,61 @@ function runSelfTest(){
    chaseExtended.top===160&&chaseExtended.bottom===200&&
    chaseExtend.tp<chaseExtended.top&&chaseExtend.sl>chaseExtended.bottom);
   const chaseLossCandle={...chaseCandle,id:'chase_c2',side:'bear',
-   bodyTop:205,bodyBottom:220,color:'#ef4444'};
+   bodyTop:205,bodyBottom:220,highY:198,lowY:226,color:'#ef4444'};
   const chaseLoss=tradeChaseShade(tvLong,[chaseLossCandle]);
   const chaseShortCandle={...chaseLossCandle,id:'chase_c3',
-   bodyTop:215,bodyBottom:240};
+   bodyTop:215,bodyBottom:240,highY:196,lowY:246};
   const chaseShort=tradeChaseShade(tvShort,[chaseShortCandle]);
   ok('Position dark chase: LONG loss dark red, SHORT profit dark green',
    chaseLoss&&!chaseLoss.profit&&chaseLoss.top===200&&
    chaseLoss.bottom===220&&Math.abs(chaseLoss.amount+5)<1e-9&&
    chaseShort&&chaseShort.profit&&chaseShort.top===200&&
    chaseShort.bottom===240&&Math.abs(chaseShort.amount-10)<1e-9);
+  /* 11b Chase sirf box ke ANDAR wali candles (TradingView area):
+     bahar wali candle aadha slot qareeb ho tab bhi chase nahi,
+     box resize par andar wali badal jati hai, Entry hit na ho to
+     chase nahi, TP/SL hit par Closed PnL wahi ruk jata hai. */
+  const chaseOutsideR={...chaseCandle,id:'chase_out_r',x:326,
+   bodyTop:130,bodyBottom:150,highY:126,lowY:204};
+  const chaseOutsideL={...chaseCandle,id:'chase_out_l',x:-26,
+   bodyTop:130,bodyBottom:150,highY:126,lowY:204};
+  const chaseInsideOnly=tradeChaseShade(tvLong,
+   [chaseOutsideL,chaseCandle,chaseOutsideR]);
+  ok('Position chase: bahar wali candles chase nahi, sirf andar wali',
+   chaseInsideOnly&&chaseInsideOnly.candle.id==='chase_c1'&&
+   chaseInsideOnly.closeY===160&&chaseInsideOnly.insideCount===1&&
+   tradeChaseShade(tvLong,[chaseOutsideL,chaseOutsideR])===null);
+  const chaseNarrow=tradeChaseShade({...tvLong,x2:240},
+   [chaseCandle]);
+  const chaseWide=tradeChaseShade({...tvLong,x2:340},
+   [chaseCandle,chaseOutsideR]);
+  ok('Position chase: box resize par andar wali candle badal jati hai',
+   chaseNarrow===null&&chaseWide&&
+   chaseWide.candle.id==='chase_out_r'&&chaseWide.x2<=340);
+  const chaseNoEntry={...chaseCandle,id:'chase_noentry',
+   bodyTop:150,bodyBottom:170,highY:146,lowY:174};
+  ok('Position chase: Entry hit na ho to dark chase nahi',
+   tradeChaseShade(tvLong,[chaseNoEntry])===null);
+  const chaseTpCandle={...chaseCandle,id:'chase_tp',x:208,
+   bodyTop:118,bodyBottom:190,highY:114,lowY:204};
+  const chaseAfterTp={...chaseLossCandle,id:'chase_after_tp',x:260,
+   highY:150,lowY:230};
+  const chaseClosedTp=tradeChaseShade(tvLong,
+   [chaseTpCandle,chaseAfterTp]);
+  ok('Position chase: TP hit par Closed PnL rukta hai, baad wali nahi',
+   chaseClosedTp&&chaseClosedTp.closed&&
+   chaseClosedTp.closedKey==='tp'&&
+   chaseClosedTp.candle.id==='chase_tp'&&
+   chaseClosedTp.closeY===tvLong.tp&&
+   Math.abs(chaseClosedTp.amount-20)<1e-9);
+  const chaseSlCandle={...chaseLossCandle,id:'chase_sl',x:208,
+   bodyTop:190,bodyBottom:244,highY:186,lowY:248};
+  const chaseClosedSl=tradeChaseShade(tvLong,
+   [chaseSlCandle,chaseCandle]);
+  ok('Position chase: SL hit par Closed PnL rukta hai, baad wali nahi',
+   chaseClosedSl&&chaseClosedSl.closed&&
+   chaseClosedSl.closedKey==='sl'&&chaseClosedSl.closeY===tvLong.sl&&
+   Math.abs(chaseClosedSl.amount+10)<1e-9);
   draft=tvDraft;mode='create';activeHandle=null;
   ok('Position marking: banate waqt draft par TP line active',
    activeTradeMarkingItems().includes(tvDraft)&&
