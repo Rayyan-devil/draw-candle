@@ -1067,7 +1067,8 @@ function runSelfTest(){
   savedAutoNext=candlePenAutoNext,savedNextPos=nextCandlePos,
   savedPriceScaleOn=priceScaleOn,savedPriceBase=priceBase,
   savedPriceAnchorY=priceAnchorY,savedDollarsPerUnit=dollarsPerUnit,
-  savedSplitOn=splitOn,savedMyTplRaw=localStorage.getItem(MY_TPL_KEY);
+  savedSplitOn=splitOn,savedTvMode=tvMode,savedTradeQty=tradeQty,
+  savedCrosshair=crosshairPos,savedMyTplRaw=localStorage.getItem(MY_TPL_KEY);
  /* Tag ka takreeban box (font 17 ya detail 13) overlap check ke liye */
  const tagBox=t=>{const fs=t.fs||17,w=(t.text||'').length*fs*.62+14;
   return{x1:t.x-7,y1:t.y-fs-4,x2:t.x-7+w,y2:t.y+7}};
@@ -1890,6 +1891,62 @@ function runSelfTest(){
    typeof toggleVoicePlay==='function'&&
    document.querySelector('meta[http-equiv="Content-Security-Policy"]')
     .getAttribute('content').includes('media-src'));
+  /* 9 TV Chart mode: candle slot, time label, crosshair, position */
+  ok('TV Chart: candle slot area 52, snap slot par',
+   CANDLE_SLOT===52&&snapCandleSlot(100)===104&&
+   snapCandleSlot(130)===156&&snapCandleSlot(-30)===-52);
+  ok('TV Chart: time scale label 5m slot hisaab',
+   candleSlotTimeLabel(0)==='09:00'&&
+   candleSlotTimeLabel(52*12)==='10:00'&&
+   candleSlotTimeLabel(-52)==='08:55');
+  priceBase=4500;priceAnchorY=200;dollarsPerUnit=.25;tradeQty=.01;
+  const tvLong={id:'tv_long',type:'trade',x1:0,x2:300,entry:200,
+   tp:120,sl:240,qty:.01,color:'#2563eb'};
+  const tvInfo=tradeInfo(tvLong);
+  ok('Position LONG: Target/Stop price, amount, RR real hisaab',
+   tvInfo.long&&tvInfo.entryPrice===4500&&tvInfo.tpPrice===4520&&
+   tvInfo.slPrice===4490&&Math.abs(tvInfo.rr-2)<1e-9&&
+   Math.abs(tvInfo.targetAmount-20)<1e-9&&
+   Math.abs(tvInfo.stopAmount+10)<1e-9,
+   'RR 1:'+tvInfo.rr.toFixed(2)+' Target +$'+tvInfo.targetAmount);
+  const tvShort={...tvLong,id:'tv_short',tp:280,sl:160};
+  const tvSInfo=tradeInfo(tvShort);
+  ok('Position SHORT: mirror hisaab sahi',
+   !tvSInfo.long&&tvSInfo.tpPrice===4480&&tvSInfo.slPrice===4510&&
+   Math.abs(tvSInfo.rr-2)<1e-9&&Math.abs(tvSInfo.targetAmount-20)<1e-9);
+  const tvHandles=handles(tvLong);
+  ok('Position handles: Target/Entry/Stop right kinare alag',
+   tvHandles.find(h=>h.n==='tp').x===300&&
+   tvHandles.find(h=>h.n==='entry').x===300&&
+   tvHandles.find(h=>h.n==='sl').x===300&&
+   tvHandles.find(h=>h.n==='tp').y===120);
+  const tvDrag={...tvLong};
+  applyTradeHandle(tvDrag,'tp',{x:300,y:260});
+  applyTradeHandle(tvDrag,'sl',{x:300,y:100});
+  applyTradeHandle(tvDrag,'entry',{x:300,y:500});
+  ok('Position drag: tartib nahi toot ti, RR hamesha sahi',
+   tvDrag.tp<tvDrag.entry&&tvDrag.entry<tvDrag.sl&&
+   tradeInfo(tvDrag).rr>0,
+   'tp '+tvDrag.tp+' entry '+tvDrag.entry+' sl '+tvDrag.sl);
+  const tvDraft=makeTradeDraft({id:'tv_d',lw:1,opacity:1},{x:100,y:200});
+  updateTradeDraft(tvDraft,{x:430,y:110});
+  ok('Position create: upar drag LONG Target wahan, Stop peeche',
+   tvDraft.entry===200&&tvDraft.tp===110&&tvDraft.sl===260&&
+   tvDraft.x2===430&&Math.abs(tradeInfo(tvDraft).rr-1.5)<1e-9);
+  updateTradeDraft(tvDraft,{x:430,y:290});
+  ok('Position create: neeche drag SHORT Target wahan',
+   tvDraft.tp===290&&tvDraft.sl===140&&!tradeInfo(tvDraft).long);
+  items=[tvLong];page().items=items;drawItem(tvLong,performance.now());
+  tvMode=true;crosshairPos={sx:200,sy:200,x:100,y:200};
+  drawTvChart();
+  ok('TV Chart: crosshair + price/time scale draw, toolbar/search me hai',
+   tvMode&&!!crosshairPos&&
+   featureBtnText.includes('TV Chart')&&
+   ACTIONS.some(a=>a[0].includes('TV Chart'))&&
+   typeof setTvMode==='function');
+  setTvMode(false);
+  ok('TV Chart OFF: crosshair saaf, purana board wapas',
+   !tvMode&&crosshairPos===null);
   ok('Reverse: right-click menu + search me option hai',
    typeof reverseSel==='function'&&
    ACTIONS.some(a=>a[0].includes('Reverse')));
@@ -1904,6 +1961,7 @@ function runSelfTest(){
   priceScaleOn=savedPriceScaleOn;priceBase=savedPriceBase;
   priceAnchorY=savedPriceAnchorY;dollarsPerUnit=savedDollarsPerUnit;
   splitOn=savedSplitOn;compareCacheKey='';
+  tvMode=savedTvMode;tradeQty=savedTradeQty;crosshairPos=savedCrosshair;
   if(savedMyTplRaw===null)localStorage.removeItem(MY_TPL_KEY);
   else localStorage.setItem(MY_TPL_KEY,savedMyTplRaw);
   syncFeatureUI();renderMyTplPanel();
