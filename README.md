@@ -135,6 +135,12 @@ par right-click → "Open with Live Server" chal jayega.
   red**, saath Close chase amount label. TP/SL jitna barhao, dark
   hissa close ko chase karke wahi rukta hai aur aage halka rang
   rehta hai; box chaura karne par agli candle ka close chase hota hai
+- **🎯 Position marking normal bhi (v20261226.13):** har position
+  par bina select kiye bhi dark chase shade, TP/Entry/SL dashed
+  lines, right price labels aur amount/RR labels hamesha dikhte
+  hain. Select karne par sirf handles/outline extra ate hain.
+  PNG/WebP/Crop/Selected PNG export me bhi position labels aur
+  dark chase ate hain
 - **Naye features (v20261226.9):** ⏭ **Auto Next** (Candle Pen ki agli
   candle dashed Next nishan wali jagah se khud shuru), 📸 **Selected PNG**
   (sirf select ki hui cheezon ki tasveer), ▶ **Step Play** (template/board
@@ -149,7 +155,7 @@ par right-click → "Open with Live Server" chal jayega.
   lamba ho sakta hai aur kuch apps kaat sakti hain — wahan JSON behtar
   hai), 🎙 **Voice Note** (mic permission se record, board par pill,
   double-click/right-click play-pause, Delete se hatao; max 2 minute)
-- **🩺 Self Test** button templates ki geometry + label overlap check chalata hai (891 checks — saare templates ke saare examples समेत, Accumulation/Distribution ke chaar type ki geometry समेत),
+- **🩺 Self Test** button templates ki geometry + label overlap check chalata hai (894 checks — saare templates ke saare examples समेत, Accumulation/Distribution ke chaar type ki geometry समेत),
   **📜 Log** me structured error log dikhta hai
 
 ## Security (CSP)
@@ -167,14 +173,14 @@ kaam karna ho to ye folder wala project behtar hai (code saaf, alag alag).
 
 ## Cache / naya version (hard refresh nahi chahiye)
 
-**Maujooda version: v20261226.12** — ye number board par neeche left
+**Maujooda version: v20261226.13** — ye number board par neeche left
 zoom bar me bhi dikhta hai.
 
 User ko hard refresh (Ctrl+F5) karne ki zaroorat nahi. Sirf refresh
 karo ya site band karke dobara kholo, naya code khud load hoga:
 
 - `index.html` me saare CSS/JS links par version query hai
-  (`css/style.css?v=20261226.12`, `js/app.js?v=20261226.12` waghera) —
+  (`css/style.css?v=20261226.13`, `js/app.js?v=20261226.13` waghera) —
   version badalte hi browser purana cached CSS/JS nahi uthata.
 - `index.html` me `Cache-Control: no-cache, no-store` meta lines aur
   `app-version` meta hai.
