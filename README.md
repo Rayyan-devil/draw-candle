@@ -141,6 +141,18 @@ par right-click → "Open with Live Server" chal jayega.
   hain. Select karne par sirf handles/outline extra ate hain.
   PNG/WebP/Crop/Selected PNG export me bhi position labels aur
   dark chase ate hain
+- **🎯 Position Setting (v20261226.14):** position par
+  **double-click** karo (ya right-click / Align panel / Ctrl+K se
+  **🎯 Position Setting**) to setting khulti hai — **TP, Entry aur
+  SL ki custom price aur lot size** apne hisaab se rakho, LONG/SHORT
+  bhi badlo (TP/SL mirror ho jayenge). **Profit, loss aur RR likhte
+  hi live** hisaab ata hai (gold 1 lot = 100 oz). Galat tartib ho
+  (LONG me TP > Entry > SL nahi, SHORT me TP < Entry < SL nahi) to
+  **warning ati hai aur Save band** rehta hai — galat position save
+  nahi hoti. Save par ek Undo step banta hai, Cancel par kuch nahi
+  badalta, locked position ki setting nahi khulti. Andar wala
+  **bold dark rang hisse ke mutabiq** hai — green (TP) hisse me
+  bold green, red (SL) hisse me bold red
 - **Naye features (v20261226.9):** ⏭ **Auto Next** (Candle Pen ki agli
   candle dashed Next nishan wali jagah se khud shuru), 📸 **Selected PNG**
   (sirf select ki hui cheezon ki tasveer), ▶ **Step Play** (template/board
@@ -155,7 +167,7 @@ par right-click → "Open with Live Server" chal jayega.
   lamba ho sakta hai aur kuch apps kaat sakti hain — wahan JSON behtar
   hai), 🎙 **Voice Note** (mic permission se record, board par pill,
   double-click/right-click play-pause, Delete se hatao; max 2 minute)
-- **🩺 Self Test** button templates ki geometry + label overlap check chalata hai (894 checks — saare templates ke saare examples समेत, Accumulation/Distribution ke chaar type ki geometry समेत),
+- **🩺 Self Test** button templates ki geometry + label overlap check chalata hai (903 checks — saare templates ke saare examples समेत, Accumulation/Distribution ke chaar type ki geometry समेत),
   **📜 Log** me structured error log dikhta hai
 
 ## Security (CSP)
@@ -173,14 +185,14 @@ kaam karna ho to ye folder wala project behtar hai (code saaf, alag alag).
 
 ## Cache / naya version (hard refresh nahi chahiye)
 
-**Maujooda version: v20261226.13** — ye number board par neeche left
+**Maujooda version: v20261226.14** — ye number board par neeche left
 zoom bar me bhi dikhta hai.
 
 User ko hard refresh (Ctrl+F5) karne ki zaroorat nahi. Sirf refresh
 karo ya site band karke dobara kholo, naya code khud load hoga:
 
 - `index.html` me saare CSS/JS links par version query hai
-  (`css/style.css?v=20261226.13`, `js/app.js?v=20261226.13` waghera) —
+  (`css/style.css?v=20261226.14`, `js/app.js?v=20261226.14` waghera) —
   version badalte hi browser purana cached CSS/JS nahi uthata.
 - `index.html` me `Cache-Control: no-cache, no-store` meta lines aur
   `app-version` meta hai.
