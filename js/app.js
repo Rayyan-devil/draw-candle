@@ -282,7 +282,7 @@ const ACTIONS=[
  ['⬇ JSON save',exportJSON],['🖼 Image lagao',()=>{$('fileInput').accept='image/*';$('fileInput').click()}],
  ['🧲 Snap ON/OFF',()=>setSnap(!snapOn)],['▦ Grid ON/OFF',()=>setGrid(!gridOn)],['📊 Volume ON/OFF',()=>setVolume(!volumeOn)],
  ['☀️ Theme: Light',()=>setThemeMode('light')],['🌙 Theme: Dark',()=>setThemeMode('dark')],['🖥️ Theme: System',()=>setThemeMode('system')],['⧉ Duplicate',duplicate],['⎘ Paste',pasteSel],
- ['🔒 Lock / Unlock',toggleLock],['⬆ Layer upar',()=>layerSel(1)],['⬇ Layer neeche',()=>layerSel(-1)],
+ ['🔒 Lock / Unlock',toggleLock],['⇄ Reverse selected (Buy ↔ Sell)',reverseSel],['⬆ Layer upar',()=>layerSel(1)],['⬇ Layer neeche',()=>layerSel(-1)],
  ['↶ Undo',undo],['↷ Redo',redo],['⚙ Fib Setting',openFibPanel],['╱ Trend Fib (A-B-C)',()=>setTool('fibtrend')],['❓ Shortcuts / Madad',()=>$('help').style.display='flex']];
 let searchSelIdx=0,searchResults=[];
 function openSearch(){$('searchOverlay').style.display='flex';$('searchInput').value='';
@@ -420,7 +420,10 @@ function drawItem(it,now){
  if(it.vol&&!volumeOn)return;
  ctx.save();const c=it.color||'#2563eb',lw=typeof it.lw==='number'?it.lw:1;
  ctx.globalAlpha=typeof it.opacity==='number'?it.opacity:1;
- if(it.type==='image'&&it.img)ctx.drawImage(it.img,it.x,it.y,it.w,it.h);
+ if(it.type==='image'&&it.img){
+  if(it.flipY){ctx.translate(0,2*it.y+it.h);ctx.scale(1,-1);
+   ctx.drawImage(it.img,it.x,it.y,it.w,it.h)}
+  else ctx.drawImage(it.img,it.x,it.y,it.w,it.h)}
  else if(it.type==='candle'){const m=candleM(it);ctx.strokeStyle=c;ctx.fillStyle=c;ctx.lineWidth=2.4*lw;
   ctx.beginPath();ctx.moveTo(m.x,m.highY);ctx.lineTo(m.x,m.bodyTop);ctx.moveTo(m.x,m.bodyBottom);ctx.lineTo(m.x,m.lowY);ctx.stroke();
   ctx.beginPath();ctx.roundRect(m.x-m.width/2,m.bodyTop,m.width,Math.max(6,m.bodyBottom-m.bodyTop),3);ctx.fill();ctx.stroke();}
@@ -754,7 +757,8 @@ function showCtx(x,y){const s=selItems(),multi=s.length>1,any=s.length>0;
  const locked=s.length&&s.every(i=>i.locked);
  const rows=[
   ['⧉ Duplicate','Ctrl+D',duplicate,!any],['⎘ Copy','Ctrl+C',copySel,!any],
-  ['⎘ Paste','Ctrl+V',pasteSel,!clipboard.length],['sep'],
+  ['⎘ Paste','Ctrl+V',pasteSel,!clipboard.length],
+  ['⇄ Reverse (Buy ↔ Sell)','',reverseSel,!any],['sep'],
   ['⬆ Layer upar',']',()=>layerSel(1),!any],['⬇ Layer neeche','[',()=>layerSel(-1),!any],
   ['⏫ Sab se aage','Shift+]',()=>layerSel(1,true),!any],['⏬ Sab se peeche','Shift+[',()=>layerSel(-1,true),!any],['sep'],
   ['⇤ Left align','',()=>alignSel('left'),!multi],['⇔ Center align','',()=>alignSel('cx'),!multi],
