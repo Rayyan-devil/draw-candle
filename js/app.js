@@ -627,7 +627,7 @@ canvas.addEventListener('pointerdown',e=>{
    if(e.shiftKey){selectedIds.has(found.id)?selectedIds.delete(found.id):selectedIds.add(found.id);
     lastSelSig='';schedule();return}
    if(!selectedIds.has(found.id)){selectedIds=new Set([found.id]);lastSelSig='';
-    if(found.color)applyColor(found.color)}
+    if(found.color)syncColorUI(found.color)}
    if(found.locked){hint.textContent='🔒 Locked hai — Ctrl+L ya right-click se unlock karo.';schedule();return}
    pushUndo();mode='move';dragW=raw;
    snapshots=new Map(selItems().filter(i=>!i.locked).map(i=>[i.id,JSON.parse(JSON.stringify(ser(i)))]));
@@ -772,7 +772,7 @@ function showCtx(x,y){const s=selItems(),multi=s.length>1,any=s.length>0;
 canvas.addEventListener('contextmenu',e=>{e.preventDefault();
  const w=s2w(e.clientX,e.clientY);
  const found=[...items].reverse().find(i=>hit(i,w.x,w.y));
- if(found&&!selectedIds.has(found.id)){selectedIds=new Set([found.id]);lastSelSig='';schedule()}
+ if(found&&!selectedIds.has(found.id)){selectedIds=new Set([found.id]);lastSelSig='';if(found.color)syncColorUI(found.color);schedule()}
  showCtx(e.clientX,e.clientY)});
 addEventListener('pointerdown',e=>{if(!ctxMenu.contains(e.target))hideCtx()});
 
@@ -803,7 +803,7 @@ textInput.addEventListener('keydown',e=>{e.stopPropagation();
  if(e.key==='Escape'){textInput.dataset.cancel='1';textInput.style.display='none';editingId=null}});
 canvas.addEventListener('dblclick',e=>{const w=s2w(e.clientX,e.clientY);
  const t=[...items].reverse().find(i=>['text','tag','wave'].includes(i.type)&&hit(i,w.x,w.y));
- if(t&&!t.locked){selectedIds=new Set([t.id]);lastSelSig='';openText(e.clientX,e.clientY,t.x,t.y-6,t)}});
+ if(t&&!t.locked){selectedIds=new Set([t.id]);lastSelSig='';if(t.color)syncColorUI(t.color);openText(e.clientX,e.clientY,t.x,t.y-6,t)}});
 
 
 /* ---------- Export / import ---------- */
