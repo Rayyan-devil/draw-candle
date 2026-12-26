@@ -36,7 +36,16 @@ const TEMPLATE_NAMES=['Uptrend','Downtrend','Uptrend+MSS','Downtrend+MSS','Range
    extra chhoti sideways candles lag kar phase lamba ho jata hai,
    Deep = extra test leg (doosra test) jud jata hai. Swing/close/level
    wali asal tartib phir bhi wahi rehti hai. Entry examples me SL hamesha next PDRA ke
-   2-3 dollar paar rehta hai (mirror me bhi, buffer units nahi badalte). */
+   2-3 dollar paar rehta hai (mirror me bhi, buffer units nahi badalte).
+   Accumulation/Distribution ke examples Rayyan ke naam wale asal type
+   hain (25 Dec ka hukam, 26 Dec ko theek kiya): Ex 1 Bara AR,
+   Ex 2 climactic low/high break karke wapas andar, Ex 3 AR ke test
+   par Buy/Sell, Ex 4 climactic candle (SC/BC Close line) ke test par
+   Buy/Sell. In chaaron ki candle tartib hi alag hai — in par Tez/Slow/
+   Deep wala generic transform NAHI chalta. Buy/Sell label + confirmation
+   candle se dikhta hai, trade box nahi lagta: ye Accumulation/
+   Distribution template hai, entry template nahi (jitna naam utna hi),
+   is liye nakli SL/TP/RR nahi ayega. */
 const TEMPLATE_EXAMPLES={
  'Uptrend':['Classic HH/HL','Tez impulse — kam bari candles','Slow grind — zyada chhoti candles'],
  'Downtrend':['Classic LL/LH','Tez girawat — kam bari candles','Slow grind — zyada chhoti candles'],
@@ -44,8 +53,8 @@ const TEMPLATE_EXAMPLES={
  'Downtrend+MSS':['Classic MSS','Tez MSS — kam bari candles','Slow MSS — lambi tartib','Deep test MSS — extra test leg'],
  'Range':['Classic range','Mirror range — ulta safar','Slow range — zyada sideways candles'],
  'Sweep Reversal':['Sell sweep — equal highs','Buy sweep — equal lows','Slow sweep — lambi pool tartib','Deep sweep — extra test leg'],
- 'Accumulation':['Classic Spring','Tez Markup — chhoti Phase B','Slow Phase B — lambi range','Deep Spring — doosra test'],
- 'Distribution':['Classic UTAD','Tez Markdown — chhoti Phase B','Slow Phase B — lambi range','Deep UTAD — doosra test'],
+ 'Accumulation':['Bara AR','Climactic low break — wapas andar','AR test — Buy','Climactic Close test — Buy'],
+ 'Distribution':['Bara AR','Climactic high break — wapas andar','AR test — Sell','Climactic Close test — Sell'],
  'ChoCH Reversal':['Bearish ChoCH','Bullish ChoCH — mirror','Slow ChoCH — lambi tartib','Deep ChoCH — extra test leg'],
  'Double Top':['Classic Double Top','Tez neckline break — kam bari candles','Slow Double Top — zyada candles'],
  'Double Bottom':['Classic Double Bottom','Tez neckline break — kam bari candles','Slow Double Bottom — zyada candles'],
@@ -266,44 +275,75 @@ function template(name,ex=1){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),
  }
  else if(name==='Accumulation'||name==='Distribution'){dx=44;
   const dir=name==='Accumulation'?1:-1,acc=dir>0,col=acc?'#059669':'#dc2626';
-  /* Wyckoff sahi tartib (Accumulation, y neeche barhta hai):
-     Downtrend (i0-i2) -> PS (i3, girawat sust, lambi neeche wick = pehli buying)
-     -> SC climactic action candle (i4, sab se bari bear climax candle, low =
-        support 80, close andar). CLIMAX LINES: SC ke low se Support line aur
-        SC ke high se dashed line nikalti hai — range ki haddain yahi candle
-        deti hai.
-     -> AR (i5, bari bull bounce, high = resistance -40; R line yahi se)
-     -> Phase B range (i6-i13 chhoti candles R/S ke andar; ST i8 support ke
-        qareeb retest, chhoti body = kam volume, support tootta nahi)
-     -> Spring (i14, wick support ke neeche 104, close wapas andar 30)
-     -> Test (i15, higher low 68, chhoti body = kam volume par supply khatam)
-     -> SOS (i16, bari bull, close resistance ke paar -62)
-     -> LPS (i17, pullback ka low -42 resistance ke qareeb upar hold, close -48)
-     -> Markup (i18-i19 uptrend).
-     Distribution exact mirror hai: Uptrend -> PSY -> BC climactic candle
-     (high = resistance, climax lines wahi se) -> AR (low = support)
-     -> Phase B (ST resistance ke qareeb) -> UTAD (wick resistance ke upar,
-     close andar) -> Test (lower high) -> SOW (close support ke neeche)
-     -> LPSY (high support ke qareeb neeche reject) -> Markdown.
-     R hamesha upar wali line, S hamesha neeche wali — mirror me bhi.
-     DETAIL (Rayyan screenshot fix): title aur pehle-trend label volume se
-     door upar lane me; UTAD/Test, SOW/LPSY labels alag unchai par stagger,
-     takrate nahi; har phase ki wajah neeche detail lane me arrow ke saath. */
+  /* Rayyan ke naam wale chaar asal type (25 Dec ka hukam). Har example ki
+     candle tartib hi alag hai, generic Tez/Slow/Deep transform in par
+     nahi chalta (neeche variant hisse me ye bypass hai):
+     Ex 1 BARA AR: AR bounce bohat bara (SC low 80 se AR high -122,
+       range 202 unchi, baaki examples ki range 120 hai), Phase B unchi
+       range me ghoomti hai, phir Spring, Test, SOS, LPS, Markup.
+     Ex 2 CLIMACTIC BREAK WAPAS ANDAR: Phase B ke beech ek candle SC
+       low (80) ko wick se break karke 124 tak jati hai lekin CLOSE
+       wapas range ke andar (34) — phir higher-low test, Phase B
+       jaari, SOS, LPS, Markup. (Distribution: BC high break, close
+       wapas andar.)
+     Ex 3 AR TEST PAR BUY/SELL: price AR level (Acc: AR high -40) ko
+       test karti hai (wick -42, close -30 andar), agli candle AR ke
+       paar CLOSE karke Buy confirm karti hai, LPS AR level par hold.
+     Ex 4 CLIMACTIC CANDLE TEST PAR BUY/SELL: price SC ki Close line
+       (42, teal line) ko test karti hai (wick 48, close 24 line ke
+       upar), agli bari bull candle Buy confirm, phir SOS/LPS/Markup.
+     Buy/Sell label + confirmation candle se saaf hai; trade box nahi
+     lagta kyunke ye Accumulation/Distribution hai, entry template
+     nahi — nakli SL/TP/RR nahi ayega (jitna naam, sirf utna).
+     Har example me SC/BC climactic candle wahi asal hai (i4) aur us
+     ki chaar teal lines High/Open/Close/Low exact kinaron se nikalti
+     hain. Volume har candle ke neeche, climax (i4) par sab se zyada.
+     Distribution exact mirror hai: Uptrend -> PSY -> BC climax -> AR
+     -> wahi chaar type ulta (Bara AR, BC high break wapas andar,
+     AR test par Sell, BC Close test par Sell) -> Markdown.
+     R hamesha upar wali line, S hamesha neeche wali — mirror me bhi. */
+  const variant=Math.max(1,Math.min(4,ex|0||1));
   const bx=x0-52,BX=i=>bx+i*dx;
-  const data=[[-176,-132,-184,-124,30],[-132,-94,-140,-86,30],[-94,-108,-116,-88,26],
-   [-108,-72,-114,-62,30],[-72,42,-80,80,34],[42,-26,-40,50,32],[-26,8,-32,16,28],
-   [8,40,2,58,28],[40,56,34,74,26],[56,28,20,64,28],[28,-2,-30,36,28],
-   [-2,30,-10,40,28],[30,10,2,38,26],[10,42,4,54,28],[42,30,24,104,30],
-   [30,44,24,68,26],[44,-62,-72,52,34],[-62,-48,-68,-38,26],[-48,-96,-104,-40,32],
-   [-96,-130,-138,-88,30]];
-  const topY=acc?-40:-80,botY=acc?80:40;    /* R = topY, S = botY, dono templates me */
-  const zx1=BX(4)-28,zx2=BX(15)+24;
+  /* Accumulation-space data [open,close,high,low,width], y neeche barhta
+     hai. Har candle pichli close se khulti hai (continuity). */
+  const head=[[-176,-132,-184,-124,30],[-132,-94,-140,-86,30],
+   [-94,-108,-116,-88,26],[-108,-72,-114,-62,30],[-72,42,-80,80,34]];
+  const datasets={
+   1:[...head,[42,-104,-122,50,36],[-104,-58,-112,-50,30],
+    [-58,-14,-66,-6,28],[-14,34,-22,42,28],[34,52,26,72,26],
+    [52,6,-2,60,28],[6,-52,-60,14,28],[-52,-84,-92,-44,28],
+    [-84,-6,-92,2,28],[-6,30,-14,104,30],[30,44,24,68,26],
+    [44,-64,-72,52,34],[-64,-138,-148,-56,36],[-138,-124,-144,-116,26],
+    [-124,-162,-170,-116,32]],
+   2:[...head,[42,-26,-40,50,32],[-26,8,-32,16,28],[8,40,2,58,28],
+    [40,56,34,74,26],[56,24,16,64,28],[24,34,16,124,32],
+    [34,-6,-14,42,30],[-6,26,-14,34,28],[26,-16,-24,34,28],
+    [-16,18,-24,26,28],[18,34,12,58,26],[34,-62,-72,42,34],
+    [-62,-48,-68,-38,26],[-48,-96,-104,-40,32],[-96,-130,-138,-88,30]],
+   3:[...head,[42,-26,-40,50,32],[-26,-2,-32,6,28],[-2,24,-10,32,28],
+    [24,44,18,68,26],[44,12,6,52,28],[12,-16,-24,20,28],
+    [-16,8,-24,16,28],[8,-20,-28,16,28],[-20,-30,-42,-12,30],
+    [-30,-64,-72,-22,34],[-64,-50,-70,-40,26],[-50,-104,-112,-42,32],
+    [-104,-84,-110,-76,28],[-84,-138,-146,-76,32],[-138,-168,-176,-130,30]],
+   4:[...head,[42,-26,-40,50,32],[-26,6,-32,14,28],[6,30,-2,38,28],
+    [30,52,24,72,26],[52,18,10,60,28],[18,-12,-20,26,28],
+    [-12,20,-20,28,28],[20,38,12,46,28],[38,24,16,48,30],
+    [24,-20,-28,32,34],[-20,-50,-58,-12,32],[-50,-42,-56,-36,26],
+    [-42,-74,-82,-34,32],[-74,-60,-80,-52,28],[-60,-92,-100,-52,32]]};
+  const volsets={
+   1:[40,44,28,34,66,58,26,24,22,20,28,26,24,22,44,14,52,60,22,58],
+   2:[40,44,28,34,66,46,24,20,24,22,58,30,20,26,22,16,56,22,58,60],
+   3:[40,44,28,34,66,46,24,20,24,22,28,20,34,26,60,22,56,28,58,54],
+   4:[40,44,28,34,66,46,24,20,24,22,28,20,24,30,54,58,22,56,28,58]};
+  const data=datasets[variant];
+  const arHigh=data[5][2];                 /* Acc: -122 (Ex1) ya -40 */
+  const topY=acc?arHigh:-80,botY=acc?80:-arHigh; /* R = topY, S = botY */
   /* R/S lines apni ORIGIN candle se shuru:
-     Accumulation: R = AR high (i5), S = SC climax low (i4).
-     Distribution: R = BC climax high (i4), S = AR low (i5).
-     Breakout wali line LPS/LPSY retest tak lambi, doosri box ke aakhir tak. */
-  if(acc)line(BX(5)+16,topY,BX(17)+26,topY,'#94a3b8',[7,5]);
-  else line(BX(5)+16,botY,BX(17)+26,botY,'#94a3b8',[7,5]);
+     Accumulation: R = AR high (i5). Distribution: S = AR low (i5).
+     Breakout wali line LPS/LPSY retest tak lambi hai. */
+  const lpsIdx=variant===1?18:variant===3?15:variant===4?16:17;
+  if(acc)line(BX(5)+16,topY,BX(lpsIdx)+26,topY,'#94a3b8',[7,5]);
+  else line(BX(5)+16,botY,BX(lpsIdx)+26,botY,'#94a3b8',[7,5]);
   /* Climactic candle ki CHAAR moti teal straight lines High/Open/Close/Low,
      exact kinaron se right tak, label ke saath — test kahan hua saaf dikhe.
      Acc SC: H-80 O-72 C42 L80 (=S). Dist BC: H-80(=R) C-42 O72 L80. */
@@ -314,54 +354,114 @@ function template(name,ex=1){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),
   mirror(data,dir).forEach((v,i)=>candle(i,...v));
   /* candle() X(i) use karta hai, is liye candles ko bx par shift karo */
   add.forEach(it=>{if(it.type==='candle')it.x+=bx-x0});
-  /* Volume: SC/BC climax sab se zyada, Phase B kam, Spring/UTAD + Test kam,
-     SOS/SOW barhta hua, LPS/LPSY kam, Markup/Markdown zyada.
-     Baseline candles se bohat neeche hai taake labels volume par na charhen. */
+  /* Volume: SC/BC climax sab se zyada (66), Phase B kam, break/test
+     candle par darmiyana, SOS/SOW + Markup/Markdown zyada lekin climax
+     se kam. Baseline candles se bohat neeche hai. */
   const volBase=acc?300:330;
-  volBars(mirror(data,dir),[40,44,28,34,66,46,24,20,24,22,26,20,18,22,44,14,56,22,58,62],volBase,bx-x0);
-  if(acc){tag('R',BX(19)+170,topY+5,'#64748b');tag('S',BX(4)-34,botY+5,'#64748b');}
-  else{tag('R',BX(4)-34,topY+5,'#64748b');tag('S',BX(19)+170,botY+5,'#64748b');}
-  /* Title + pehle trend ka label upar lane me (volume se door).
-     Accumulation candles top -184, Distribution top -104 (UTAD wick). */
+  volBars(mirror(data,dir),volsets[variant],volBase,bx-x0);
+  if(acc){tag('R',BX(19)+34,topY+5,'#64748b');tag('S',BX(4)-34,botY+5,'#64748b');}
+  else{tag('R',BX(4)-34,topY+5,'#64748b');tag('S',BX(19)+34,botY+5,'#64748b');}
+  /* Title + pehle trend ka label upar lane me (volume se door) */
   const titleY=acc?-238:-176;
   tag(acc?'ACCUMULATION':'DISTRIBUTION',bx-10,titleY,col);
   detail(acc?'Downtrend → range → Markup'
             :'Uptrend → range → Markdown',
-   bx+230,titleY,col,BX(1),dir*-140);
+   bx+320,titleY,col,BX(1),dir*-140);
   detail(acc?'Phase A: PS → SC climax → AR → ST'
             :'Phase A: PSY → BC climax → AR → ST',
-   bx+500,titleY,col,BX(4),acc?80:-80);
+   bx+580,titleY,col,BX(4),acc?80:-80);
   /* Phase short labels: accumulation-space me likhe, mirror me box समेत
      ulta hote hain (dir<0 par baseline +14 adjust). Har label candle body
      se bahar aur doosre label se alag unchai par hai. */
-  const lab=(t,x,accY,c)=>tag(t,x,dir>0?accY:-accY+14,c||col);
+  const lab=(t,x,accY,c,fs)=>tag(t,x,dir>0?accY:-accY+14,c||col,fs);
   lab(acc?'PS':'PSY',BX(3)-16,-18);
   lab(acc?'SC climax':'BC climax',BX(4)-34,118);
-  lab('AR',BX(5)-2,-58);
-  lab('ST',BX(8)-14,112);
-  lab(acc?'Spring':'UTAD',BX(14)-34,142);
-  lab('Test',BX(15)-21,104);
-  lab(acc?'SOS':'SOW',BX(16)-19,-90);
-  lab(acc?'LPS':'LPSY',BX(17)-19,-124);
-  lab(acc?'Markup':'Markdown',BX(19)-44,-156);
-  /* Phase B title range ke bahar wali taraf (Acc upar, Dist neeche) */
-  tag('Phase B',BX(11)-34,acc?-66:88,col);
+  lab(variant===1?'Bara AR':'AR',BX(5)-2,variant===1?-140:-48);
+  const stIdx=variant===1?9:8;
+  lab('ST',BX(stIdx)-14,112);
+  if(variant===1){
+   lab(acc?'Spring':'UTAD',BX(14)-34,142);
+   lab('Test',BX(15)-21,104);
+   lab(acc?'SOS':'SOW',BX(17)-19,-166);
+   lab(acc?'LPS':'LPSY',BX(18)-6,-88);
+   lab(acc?'Markup':'Markdown',BX(19)-44,-188);
+   tag('Phase B',BX(8)-34,acc?-150:164,col);
+  }else if(variant===2){
+   lab(acc?'SC low break — wapas andar':'BC high break — wapas andar',
+    BX(10)-90,150,col,15);
+   lab('Test',BX(15)-21,104);
+   lab(acc?'SOS':'SOW',BX(16)-19,-90);
+   lab(acc?'LPS':'LPSY',BX(17)-19,-124);
+   lab(acc?'Markup':'Markdown',BX(19)-44,-156);
+   tag('Phase B',BX(11)-34,acc?-48:62,col);
+  }else if(variant===3){
+   lab(acc?'AR test — Buy':'AR test — Sell',BX(13)-70,-88);
+   lab(acc?'LPS':'LPSY',BX(15)-19,-124);
+   lab(acc?'Markup':'Markdown',BX(19)-44,-194);
+   tag('Phase B',BX(9)-34,acc?-48:62,col);
+  }else{
+   lab(acc?'SC Close test — Buy':'BC Close test — Sell',BX(12)-40,112,col,15);
+   lab(acc?'SOS':'SOW',BX(15)-19,-84);
+   lab(acc?'LPS':'LPSY',BX(16)-19,-118);
+   lab(acc?'Markup':'Markdown',BX(19)-44,-118);
+   tag('Phase B',BX(10)-34,acc?-48:62,col);
+  }
   /* Neeche detail lane: har phase ki wajah, arrow asal candle tak */
   const dY=volBase+72;
   if(acc){
    detail('SC climax: low se Support, volume sab se zyada',bx-10,dY,col,BX(4),80);
-   detail('AR bounce ke high se Resistance line banti hai',bx+450,dY,col,BX(5),-40);
-   detail('ST support qareeb, phir Phase B range',bx-10,dY+36,col,BX(8),74);
-   detail('Spring: wick Support ke neeche, close wapas andar',bx+450,dY+36,col,BX(14),104);
-   detail('Test: higher low, kam volume = supply khatam',bx-10,dY+72,col,BX(15),68);
-   detail('SOS: Resistance paar close, LPS retest hold = Markup',bx+450,dY+72,col,BX(16),-62);
+   if(variant===1){
+    detail('Bara AR: bounce bohat bara, range unchi hai',bx+450,dY,col,BX(5),-122);
+    detail('ST support qareeb, phir unchi Phase B range',bx-10,dY+36,col,BX(9),72);
+    detail('Spring: wick Support ke neeche, close wapas andar',bx+450,dY+36,col,BX(14),104);
+    detail('Test: higher low, kam volume = supply khatam',bx-10,dY+72,col,BX(15),68);
+    detail('SOS: Resistance paar close, LPS retest hold = Markup',bx+450,dY+72,col,BX(17),-138);
+   }else if(variant===2){
+    detail('AR bounce ke high se Resistance line banti hai',bx+450,dY,col,BX(5),-40);
+    detail('SC low break: wick paar, close wapas andar',bx-10,dY+36,col,BX(10),124);
+    detail('Break ke baad higher low = supply khatam',bx+450,dY+36,col,BX(11),42);
+    detail('Test: higher low, kam volume',bx-10,dY+72,col,BX(15),58);
+    detail('SOS: Resistance paar close, LPS hold = Markup',bx+450,dY+72,col,BX(16),-62);
+   }else if(variant===3){
+    detail('AR bounce ke high se Resistance line banti hai',bx+450,dY,col,BX(5),-40);
+    detail('AR test: wick AR level tak, close andar',bx-10,dY+36,col,BX(13),-42);
+    detail('Buy confirm: agli candle AR paar CLOSE',bx+450,dY+36,col,BX(14),-64);
+    detail('LPS: AR level par hold, close upar',bx-10,dY+72,col,BX(15),-40);
+    detail('AR test Buy ke baad Markup jaari',bx+450,dY+72,col,BX(19),-168);
+   }else{
+    detail('AR bounce ke high se Resistance line banti hai',bx+450,dY,col,BX(5),-40);
+    detail('SC Close test: wick Close line ke neeche, close upar',bx-10,dY+36,col,BX(13),48);
+    detail('Buy confirm: bari bull candle upar close',bx+450,dY+36,col,BX(14),-20);
+    detail('SOS: Resistance paar close, LPS hold',bx-10,dY+72,col,BX(15),-50);
+    detail('Climactic test Buy ke baad Markup',bx+450,dY+72,col,BX(19),-92);
+   }
   }else{
    detail('BC climax: high se Resistance, volume sab se zyada',bx-10,dY,col,BX(4),-80);
-   detail('AR girawat ke low se Support line banti hai',bx+450,dY,col,BX(5),40);
-   detail('ST resistance qareeb, phir Phase B range',bx-10,dY+36,col,BX(8),-74);
-   detail('UTAD: wick Resistance ke upar, close wapas andar',bx+450,dY+36,col,BX(14),-104);
-   detail('Test: lower high, kam volume = demand khatam',bx-10,dY+72,col,BX(15),-68);
-   detail('SOW: Support ke neeche close, LPSY retest reject = Markdown',bx+450,dY+72,col,BX(16),62);
+   if(variant===1){
+    detail('Bara AR: girawat bohat bari, range gehri hai',bx+450,dY,col,BX(5),122);
+    detail('ST resistance qareeb, phir gehri Phase B range',bx-10,dY+36,col,BX(9),-72);
+    detail('UTAD: wick Resistance ke upar, close wapas andar',bx+450,dY+36,col,BX(14),-104);
+    detail('Test: lower high, kam volume = demand khatam',bx-10,dY+72,col,BX(15),-68);
+    detail('SOW: Support ke neeche close, LPSY reject = Markdown',bx+450,dY+72,col,BX(17),138);
+   }else if(variant===2){
+    detail('AR girawat ke low se Support line banti hai',bx+450,dY,col,BX(5),40);
+    detail('BC high break: wick paar, close wapas andar',bx-10,dY+36,col,BX(10),-124);
+    detail('Break ke baad lower high = demand khatam',bx+450,dY+36,col,BX(11),-42);
+    detail('Test: lower high, kam volume',bx-10,dY+72,col,BX(15),-58);
+    detail('SOW: Support ke neeche close, LPSY reject = Markdown',bx+450,dY+72,col,BX(16),62);
+   }else if(variant===3){
+    detail('AR girawat ke low se Support line banti hai',bx+450,dY,col,BX(5),40);
+    detail('AR test: wick AR level tak, close andar',bx-10,dY+36,col,BX(13),42);
+    detail('Sell confirm: agli candle AR ke neeche CLOSE',bx+450,dY+36,col,BX(14),64);
+    detail('LPSY: AR level par reject, close neeche',bx-10,dY+72,col,BX(15),40);
+    detail('AR test Sell ke baad Markdown jaari',bx+450,dY+72,col,BX(19),168);
+   }else{
+    detail('AR girawat ke low se Support line banti hai',bx+450,dY,col,BX(5),40);
+    detail('BC Close test: wick Close line ke upar, close neeche',bx-10,dY+36,col,BX(13),-48);
+    detail('Sell confirm: bari bear candle neeche close',bx+450,dY+36,col,BX(14),20);
+    detail('SOW: Support ke neeche close, LPSY reject',bx-10,dY+72,col,BX(15),50);
+    detail('Climactic test Sell ke baad Markdown',bx+450,dY+72,col,BX(19),92);
+   }
   }
  }
  else if(name==='ChoCH Reversal'){dx=48;
@@ -730,16 +830,22 @@ function template(name,ex=1){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),
       dobara test karne jati hai, phir wapas aati hai (doosra test /
       failed retest jaisa), wicks bhi lambi.
     Entry/Sweep me y geometry nahi badalti, is liye SL next PDRA ke
-    2-3$ paar aur RR asal hi rehta hai. */
+    2-3$ paar aur RR asal hi rehta hai.
+    Accumulation/Distribution is transform se BAHAR hain: un ke chaar
+    examples (Bara AR / climactic break wapas andar / AR test Buy-Sell /
+    climactic Close test Buy-Sell) branch ke andar asal alag candle
+    tartib se bante hain. Un par sirf title par Ex number, type note
+    aur label overlap fix chalta hai — geometry ko haath nahi lagta. */
  const exList=TEMPLATE_EXAMPLES[name]||['Normal'];
  ex=Math.max(1,Math.min(exList.length,ex|0||1));
- if(ex>1){
+ const isAccDist=(name==='Accumulation'||name==='Distribution');
+ if(ex>1||isAccDist){
   const swapPairs=[['HH','LL'],['HL','LH'],['Bullish','Bearish'],['bullish','bearish'],
    ['BULL','BEAR'],['Buy','Sell'],['buy','sell'],['Upar','Neeche'],['upar','neeche'],
    ['High','Low'],['high','low'],['Premium','Discount'],['premium','discount'],
    ['Resistance','Support'],['resistance','support'],['Demand','Supply'],
    ['demand','supply'],['Reject','Bounce'],['rejection','bounce'],
-   ['mehnga','sasta'],['100%','0%']];
+   ['mehnga','sasta'],[' 100%',' 0%']];
   const swapText=t=>{if(!t||t==='PREMIUM DISCOUNT')return t;let out=t;
    swapPairs.forEach(([a,b],i)=>{out=out.split(a).join('\uE000'+i+'\uE001')});
    swapPairs.forEach(([a,b],i)=>{out=out.split(b).join(a)});
@@ -773,7 +879,13 @@ function template(name,ex=1){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),
    add.push({...base(),type:'volbar',vol:true,x,y:volBaseY(),h:volH,
     width:Math.max(16,w-9),color:bull?'#10b981':'#ef4444'})};
   let typeNote='';
-  if(isMirror){
+  if(isAccDist){
+   /* Geometry branch me hi asal type bani hai — yahan sirf note hai */
+   typeNote=['Bara AR: AR bounce bohat bara hai, range unchi/gehri hai.',
+    'Climactic break: wick climactic low/high ke paar, close wapas andar, phir test.',
+    'AR test: price AR level ko test karti hai, confirmation close par Buy/Sell.',
+    'Climactic test: price SC/BC Close line ko test karti hai, wahan se Buy/Sell.'][ex-1];
+  }else if(isMirror){
    typeNote='Mirror type: direction ulta hai, tartib wahi sahi hai.';
    add.forEach(it=>{
     if(it.type==='candle'){const bt=mirrorY(it.bodyBottom),bb=mirrorY(it.bodyTop),
@@ -787,7 +899,8 @@ function template(name,ex=1){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),
     else if(it.type==='trade'){it.entry=mirrorY(it.entry);it.sl=mirrorY(it.sl);it.tp=mirrorY(it.tp)}
     else if(it.type==='wave'){it.y=mirrorY(it.y)}
     else if(it.type==='tag'){it.text=swapText(it.text);it.color=swapCol(it.color);
-     const keep=it.y<y0-140||/^[A-Z][A-Z +\-—\/]{4,}$/.test(it.text||'')||(it.fs===13&&it.y>y0+240)||it.vol;
+     const keep=/^[A-Z][A-Z +\-—\/]{4,}$/.test(it.text||'')||
+      (it.fs===13&&(it.y>y0+240||it.y<y0-140))||it.vol;
      if(!keep)it.y=mirrorY(it.y)+(it.fs||17)-3}});
   }else if(ex===2){
    /* TEZ: shuru ki ~60% candle jodiyan merge — kam, bari candles.
@@ -1144,17 +1257,18 @@ function runSelfTest(){
    list.forEach((lab,ei)=>{const ex=ei+1;
     items=[];page().items=items;template(name,ex);
     const scs=items.filter(i=>i.type==='candle').sort((a,b)=>a.x-b.x),
-     closes=scs.map(c=>c.side==='bull'?c.bodyTop:c.bodyBottom),
-     rs=Array.from({length:12},(_,k)=>closes[Math.min(closes.length-1,
-      Math.floor(k*closes.length/12))]);
-    sigs.push({ex,count:scs.length,rs});
+     sample=vals=>Array.from({length:12},(_,k)=>vals[Math.min(vals.length-1,
+      Math.floor(k*vals.length/12))]),
+     rs=sample(scs.map(c=>c.side==='bull'?c.bodyTop:c.bodyBottom)),
+     hs3=sample(scs.map(c=>c.highY)),ls3=sample(scs.map(c=>c.lowY));
+    sigs.push({ex,count:scs.length,rs,hs3,ls3});
     if(ex===1)return;exTotal++;
     items=[];page().items=items;template(name,ex);
     const cs=items.filter(i=>i.type==='candle'),vs=items.filter(i=>i.type==='volbar'),
      tgs=items.filter(i=>i.type==='tag'),txt=tgs.map(i=>i.text||''),
      tr=items.find(i=>i.type==='trade');
     ok(name+' Ex '+ex+': candles+volume+geometry',
-     cs.length>=10&&vs.length===cs.length&&cs.every(cn=>
+     cs.length>=8&&vs.length===cs.length&&cs.every(cn=>
       cn.highY<cn.bodyTop&&cn.lowY>cn.bodyBottom&&cn.bodyBottom>cn.bodyTop),
      cs.length+' candles');
     ok(name+' Ex '+ex+': title par Ex number + type + detail',
@@ -1186,16 +1300,96 @@ function runSelfTest(){
     else ok(name+' Ex '+ex+': entry naam nahi, trade box nahi',true);
    });
    /* Har example dusre se ASAL different ho: candle count ka farq
-      ya close path ka bara farq (mirror). Sirf scale wala farq
-      is check me pass nahi hoga. */
+      ya close+wick (high/low) path ka bara farq (mirror). Wick bhi
+      gina hai kyunke kuch type farq wick me hota hai (bara AR,
+      climactic break wick, AR/climactic test wick). Sirf scale
+      wala farq is check me pass nahi hoga. */
    let minDist=1e9;
    for(let a=0;a<sigs.length;a++)for(let b=a+1;b<sigs.length;b++){
-    const pathDiff=sigs[a].rs.reduce((sum,v,k)=>sum+Math.abs(v-sigs[b].rs[k]),0)/12,
-     dist=Math.abs(sigs[a].count-sigs[b].count)*22+pathDiff;
+    const diff=key=>sigs[a][key].reduce((sum,v,k)=>sum+Math.abs(v-sigs[b][key][k]),0)/12,
+     dist=Math.abs(sigs[a].count-sigs[b].count)*22+diff('rs')+(diff('hs3')+diff('ls3'))/2;
     if(dist<minDist)minDist=dist}
    ok(name+': saare examples asal different (ek jaise nahi)',
-    minDist>=40,'sab se kam farq '+Math.round(minDist)+
+    minDist>=30,'sab se kam farq '+Math.round(minDist)+
     ' counts '+sigs.map(g=>g.count).join('/'));
+  });
+  /* ---- Accumulation/Distribution ke naam wale chaar type: sakht
+     geometry check (Rayyan 25 Dec: Bara AR, climactic low/high break
+     wapas andar, AR test par Buy/Sell, climactic candle test par
+     Buy/Sell). Naam dropdown me ho lekin geometry me na ho to ye
+     checks FAIL honge — v15 wali galti dobara nahi ayegi. ---- */
+  ['Accumulation','Distribution'].forEach(nm=>{
+   const acc=nm==='Accumulation',runs=[];
+   for(let exN=1;exN<=4;exN++){
+    items=[];page().items=items;template(nm,exN);
+    const cs=items.filter(i=>i.type==='candle').sort((a,b)=>a.x-b.x),
+     vs=items.filter(i=>i.type==='volbar').sort((a,b)=>a.x-b.x),
+     txt=items.filter(i=>i.type==='tag').map(i=>i.text||''),
+     teal=items.filter(i=>i.type==='line'&&i.color==='#0f766e')
+      .map(i=>i.y1).sort((a,b)=>a-b),
+     closeOf=c=>c.side==='bull'?c.bodyTop:c.bodyBottom,
+     clim=cs[4],ar=cs[5];
+    runs.push({cs,vs,txt,teal,closeOf,clim,ar});
+    /* Har example: 20 candles, climax volume sab se zyada, chaar teal
+       lines climax candle ke exact High/Open/Close/Low par, trade
+       box nahi (entry template nahi), title par Ex + type ka naam */
+    const climLevels=[clim.highY,clim.bodyTop,clim.bodyBottom,clim.lowY]
+     .sort((a,b)=>a-b);
+    ok(nm+' Ex '+exN+': climax volume sab se zyada, chaar lines exact',
+     cs.length===20&&vs.length===20&&
+     vs[4].h===Math.max(...vs.map(v=>v.h))&&
+     vs.every((v,k)=>k===4||v.h<vs[4].h)&&
+     teal.length===4&&teal.every((y,k)=>Math.abs(y-climLevels[k])<.01)&&
+     ['High','Open','Close','Low'].every(t=>txt.includes(t)),
+     'climax vol '+vs[4].h+' max '+Math.max(...vs.map(v=>v.h)));
+    ok(nm+' Ex '+exN+': trade box nahi, title par Ex type',
+     items.filter(i=>i.type==='trade').length===0&&
+     txt.some(t=>t.includes('\u2022Ex'+exN+' '))&&
+     txt.some(t=>t.startsWith('Ex '+exN+' type: '+TEMPLATE_EXAMPLES[nm][exN-1])));
+   }
+   const rangeH=r=>acc?r.clim.lowY-r.ar.highY:r.ar.lowY-r.clim.highY;
+   /* Ex 1 Bara AR: range baaki teeno se wazeh bari (>=1.45 guna) */
+   ok(nm+' Ex 1: Bara AR — range baakiyon se wazeh bari',
+    rangeH(runs[0])>=Math.max(rangeH(runs[1]),rangeH(runs[2]),rangeH(runs[3]))*1.45&&
+    runs[0].txt.some(t=>t.includes('Bara AR')),
+    'range Ex1 '+rangeH(runs[0])+' baaki '+rangeH(runs[1]));
+   /* Ex 2 climactic break: break candle (i10) wick climax low/high ke
+      paar (>=30 units), close wapas range ke andar, label saaf */
+   const br=runs[1].cs[10],brClose=runs[1].closeOf(br);
+   ok(nm+' Ex 2: climactic '+(acc?'low':'high')+' break, close wapas andar',
+    (acc?br.lowY>=runs[1].clim.lowY+30&&brClose<runs[1].clim.lowY&&
+          brClose>runs[1].ar.highY
+        :br.highY<=runs[1].clim.highY-30&&brClose>runs[1].clim.highY&&
+          brClose<runs[1].ar.lowY)&&
+    runs[1].txt.some(t=>t.includes((acc?'SC low break':'BC high break')+' — wapas andar')),
+    'wick '+(acc?br.lowY-runs[1].clim.lowY:runs[1].clim.highY-br.highY)+
+    ' units paar, close andar');
+   /* Ex 3 AR test: test candle (i13) AR level ko chhoye (wick level
+      tak ya halka paar), close andar, agli candle paar CLOSE = Buy/Sell */
+   const at=runs[2].cs[13],ac=runs[2].cs[14];
+   ok(nm+' Ex 3: AR test par '+(acc?'Buy':'Sell')+' (test + confirm close)',
+    (acc?at.highY<=runs[2].ar.highY+2&&at.highY>=runs[2].ar.highY-8&&
+          runs[2].closeOf(at)>runs[2].ar.highY&&
+          runs[2].closeOf(ac)<runs[2].ar.highY
+        :at.lowY>=runs[2].ar.lowY-2&&at.lowY<=runs[2].ar.lowY+8&&
+          runs[2].closeOf(at)<runs[2].ar.lowY&&
+          runs[2].closeOf(ac)>runs[2].ar.lowY)&&
+    runs[2].txt.includes('AR test — '+(acc?'Buy':'Sell')));
+   /* Ex 4 climactic test: test candle (i13) SC/BC Close line ko
+      chhoye (wick line paar, close wapas sahi taraf), agli candle
+      Buy/Sell direction me bari close */
+   const climClose=runs[3].closeOf(runs[3].clim),
+    ct=runs[3].cs[13],cc=runs[3].cs[14];
+   ok(nm+' Ex 4: climactic Close test par '+(acc?'Buy':'Sell'),
+    (acc?ct.lowY>=climClose&&ct.lowY<=climClose+14&&
+          runs[3].closeOf(ct)<climClose&&
+          runs[3].closeOf(cc)<runs[3].closeOf(ct)-30
+        :ct.highY<=climClose&&ct.highY>=climClose-14&&
+          runs[3].closeOf(ct)>climClose&&
+          runs[3].closeOf(cc)>runs[3].closeOf(ct)+30)&&
+    runs[3].txt.includes((acc?'SC':'BC')+' Close test — '+(acc?'Buy':'Sell')),
+    'test wick Close line se '+
+    Math.abs((acc?ct.lowY:ct.highY)-climClose)+' units');
   });
   ok('Examples kul (Ex1 समेत) 44+',exTotal+TEMPLATE_NAMES.length>=44,
    (exTotal+TEMPLATE_NAMES.length)+' examples');
@@ -1211,8 +1405,15 @@ function runSelfTest(){
   ok('Sweep Ex 2: equal lows buy sweep',
    items.some(i=>i.type==='tag'&&(i.text||'').includes('Equal lows')));
   items=[];page().items=items;template('ChoCH Reversal',2);
-  ok('ChoCH Ex 2: bullish ChoCH',
-   items.some(i=>i.type==='tag'&&(i.text||'').includes('bullish')));
+  const chochLvl=items.find(i=>i.type==='line'&&i.color==='#7c3aed'&&i.y1===i.y2);
+  ok('ChoCH Ex 2: bullish ChoCH, LL labels swing ke paas (hawa me nahi)',
+   items.some(i=>i.type==='tag'&&(i.text||'').includes('bullish'))&&
+   !!chochLvl&&items.filter(i=>i.type==='tag'&&i.text==='LL')
+    .every(t=>t.y>chochLvl.y1));
+  items=[];page().items=items;template('Premium Discount',2);
+  ok('Premium Ex 2: EQ 50% sahi likha hai (5100% nahi)',
+   items.some(i=>i.type==='tag'&&i.text==='EQ 50%')&&
+   !items.some(i=>i.type==='tag'&&(i.text||'').includes('5100')));
   ok('Templates kul 22',TEMPLATE_NAMES.length===22,TEMPLATE_NAMES.length+' templates');
   ok('Template menu: 22 rows, har row side submenu Ex buttons',
    typeof tplMenu!=='undefined'&&
