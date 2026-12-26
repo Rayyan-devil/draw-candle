@@ -116,7 +116,13 @@ function renderRecent(){const bar=$('recentBar');bar.innerHTML='';
  const h=document.createElement('div');h.className='rTitle';h.textContent='RECENT';bar.appendChild(h);
  recentTools.forEach(t=>{const b=document.createElement('button');b.className='btn'+(t===tool?' active':'');
   b.innerHTML=TOOLS.find(x=>x[0]===t)?.[1]||t;b.title=TOOLNAME[t];b.onclick=()=>setTool(t);bar.appendChild(b)});}
-function applyColor(c,custom){color=c;picker.value=c;
+/* Sirf toolbar ka rang sync karo — select karne se item ka asal
+   rang KABHI nahi badalna chahiye (Fib ke har level ka apna rang
+   hota hai, select karte hi sab ek rang ho jata tha — Rayyan bug).
+   Item ka rang sirf tab badle jab user khud swatch/picker click
+   kare, wo kaam applyColor karta hai. */
+function syncColorUI(c){if(!c)return;color=c;picker.value=c;renderColors()}
+function applyColor(c,custom){syncColorUI(c);
  if(custom){recentColors=[c,...recentColors.filter(x=>x!==c)].slice(0,4)}
  renderColors();
  const s=selItems().filter(i=>i.type!=='image'&&(i.color!==c||i.type==='fib'));
