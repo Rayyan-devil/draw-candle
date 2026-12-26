@@ -36,6 +36,7 @@ let fibDefaultOpts={retr:{showArea:true,showLabels:true,extendLines:false},trend
 
 let mode=null,draft=null,snapshot=null,snapshots=null,activeHandle=null,dragW={x:0,y:0},dragS={x:0,y:0},dragPan={x:0,y:0},penPts=[],editingId=null;
 let marquee=null,cropRect=null,snapGuides={x:null,y:null},exporting=false,dirty=true,panVel={x:0,y:0},lastPanT=0,lastPanPos=null,zoomSavePending=false;
+let chaseContextItems=null; /* Selected PNG me dark chase asal board candles se */
 const pointers=new Map();let pinch=null;
 const uid=()=>'el_'+Math.random().toString(36).slice(2,10);
 const page=()=>pages[pageIdx];
@@ -535,13 +536,14 @@ function drawItem(it,now){
      labels andar; chhota template box ho to compact TP/SL/RR. */
   ctx.fillStyle='rgba(16,185,129,.20)';ctx.fillRect(x1,Math.min(it.entry,it.tp),x2-x1,Math.abs(it.tp-it.entry));
   ctx.fillStyle='rgba(239,68,68,.20)';ctx.fillRect(x1,Math.min(it.entry,it.sl),x2-x1,Math.abs(it.sl-it.entry));
-  /* Dark chase shade (TradingView video jaisa): select/drag par
-     box ke andar aakhri candle ke CLOSE tak gehra rang bharta hai.
-     TP/SL jitna bhi barhao, dark hissa close ko chase karke wahi
-     rukta hai; us se aage halka rang rehta hai. Profit = dark
-     green, loss = dark red. */
-  const chase=activeTradeMarkingItems().includes(it)
-   ?tradeChaseShade(it,items):null;
+  /* Dark chase shade (TradingView video jaisa): NORMAL haalat me
+     bhi har position par hamesha dikhta hai, select karna lazmi
+     nahi. Box ke andar aakhri candle ke CLOSE tak gehra rang
+     bharta hai. TP/SL jitna bhi barhao, dark hissa close ko chase
+     karke wahi rukta hai; us se aage halka rang rehta hai.
+     Profit = dark green, loss = dark red. Select par sirf
+     handles/outline extra ate hain. */
+  const chase=tradeChaseShade(it,chaseContextItems||items);
   if(chase&&chase.height>0){
    ctx.fillStyle=chase.profit?'rgba(5,150,105,.52)'
     :'rgba(220,38,38,.52)';
@@ -644,9 +646,10 @@ function draw(now){
  drawList.forEach(it=>{if(isVisible(it))drawItem(it,now)}); /* lazy render: screen se bahar wale skip */
  if((priceScaleOn||tvMode)&&!playState)drawSelectedCandlePrice();
  if(draft)drawItem(draft,now);ctx.restore();
- if(!exporting){drawNextCandleMarker();if(tvMode)drawTvChart();else if(priceScaleOn)drawPriceScale();
-  drawTradeMarkings();
-  if(splitOn)drawCompare(now)}
+ if(!exporting){drawNextCandleMarker();if(tvMode)drawTvChart();else if(priceScaleOn)drawPriceScale()}
+ /* Position marking normal + export dono me hamesha. */
+ drawTradeMarkings();
+ if(!exporting&&splitOn)drawCompare(now)
  /* Empty state guide — board khaali ho tabhi */
  const emptyEl=$('emptyState');
  if(emptyEl)emptyEl.classList.toggle('show',!exporting&&items.length===0&&!draft);
@@ -1107,9 +1110,11 @@ function renderItemsCanvas(list,pad=26){
  cv.width=Math.max(20,Math.round((b.w+pad*2)*factor));
  cv.height=Math.max(20,Math.round((b.h+pad*2)*factor));
  const mainCtx=ctx,savedItems=items,savedView=viewRect,
-  savedExporting=exporting,savedSel=selectedIds;
+  savedExporting=exporting,savedSel=selectedIds,
+  savedChaseContext=chaseContextItems;
  try{
-  ctx=cv.getContext('2d');items=list;viewRect=null;suppressPlayFilter=true;
+  ctx=cv.getContext('2d');items=list;chaseContextItems=savedItems;
+  viewRect=null;suppressPlayFilter=true;
   exporting=true;selectedIds=new Set();
   ctx.fillStyle=dark?'#0f172a':'#ffffff';ctx.fillRect(0,0,cv.width,cv.height);
   if(gridOn){ctx.fillStyle=dark?'#334155':'#cbd5e1';ctx.beginPath();
@@ -1124,7 +1129,8 @@ function renderItemsCanvas(list,pad=26){
   list.forEach(it=>drawItem(it,performance.now()));
   ctx.restore();
  }finally{
-  ctx=mainCtx;items=savedItems;viewRect=savedView;suppressPlayFilter=false;
+  ctx=mainCtx;items=savedItems;chaseContextItems=savedChaseContext;
+  viewRect=savedView;suppressPlayFilter=false;
   exporting=savedExporting;selectedIds=savedSel}
  return cv}
 async function exportSelectedPNG(){
@@ -1312,13 +1318,15 @@ function applyTradeHandle(it,handle,w){
   it.entry=clamp(w.y,lo,hi)}
  return it}
 /* ---------- 🎯 Position TP/SL real-time marking ----------
-   TradingView video jaisa: position select ho, ban rahi ho ya
-   TP/Entry/SL handle drag ho raha ho to teeno level ki rang wali
-   dashed line poori chart width par, right price scale par usi
-   rang ka price label, aur scale se pehle amount/RR label.
-   Drag ke har frame me price, amount aur RR live badalta hai.
-   Crosshair halki grey hai, marking moti rang wali — dono alag
-   saaf pehchane jate hain. Export/Step Play me marking nahi ati. */
+   TradingView video jaisa: HAR position par NORMAL haalat me bhi
+   hamesha marking dikhti hai — select karna lazmi nahi. Teeno
+   level ki rang wali dashed line poori chart width par, right
+   price scale par usi rang ka price label, aur scale se pehle
+   amount/RR label. Drag ke har frame me price, amount aur RR
+   live badalta hai; select par sirf handles/outline extra ate
+   hain. Crosshair halki grey hai, marking moti rang wali — dono
+   alag saaf pehchane jate hain. Export me bhi labels ate hain;
+   Step Play me sirf revealed position ki marking ati hai. */
 function tradeChaseShade(it,list){
  /* Box ke andar (slot kinare समेत) sab se aakhri candle ka close.
     Bull candle close = bodyTop, bear close = bodyBottom. Close
@@ -1367,14 +1375,15 @@ function tradeMarkingHint(it){
   info.slPrice.toFixed(2)+' (-$'+Math.abs(info.stopAmount).toFixed(2)+
   ') • RR 1:'+info.rr.toFixed(2)}
 function activeTradeMarkingItems(){
- if(exporting||playState)return[];
- if(draft&&draft.type==='trade')return[draft];
- const trades=selItems().filter(i=>i.type==='trade');
- if(!trades.length)return[];
- /* TV/Price Scale ON ho to select par marking; dono OFF hon to
-    sirf drag/move ke doran — saaf board idle haalat me saaf rahe */
- return(tvMode||priceScaleOn||mode==='handle'||mode==='move')
-  ?trades:[]}
+ /* Rayyan: normal bhi aisa hi show ho. Is liye selection, TV mode
+    ya drag shart nahi — board ki har position hamesha marking
+    degi. Draft bhi shamil hai; Step Play me sirf revealed wali. */
+ const visible=playState&&!suppressPlayFilter
+  ?items.filter(i=>playState.revealed.has(i.id)):items;
+ const trades=visible.filter(i=>i.type==='trade');
+ if(draft&&draft.type==='trade'&&!trades.includes(draft))
+  trades.push(draft);
+ return trades}
 function drawTradeMarkings(){
  const trades=activeTradeMarkingItems();
  if(!trades.length)return 0;
