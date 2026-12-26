@@ -33,11 +33,57 @@ function fibLevelY(it,v){return it.kind==='trend'?it.y3+(it.y2-it.y1)*v:it.y1+(i
 const TOOLS=[
  ['select','↖ Select','V'],['hand','✋ Hand','H'],['|'],['bull','<span class="ci" style="color:#10b981"></span> Bull','B'],
  ['bear','<span class="ci" style="color:#ef4444"></span> Bear','S'],['|'],['zone','▭ Zone','R'],['line','╱ Trendline','L'],
- ['hline','─ Level',''],['fib','Fib','I'],['fibtrend','╱ Trend Fib','Shift+I'],['arrow','➜ Arrow',''],['pen','✎ Pen','P'],['text','T Text','T'],
+ ['hline','─ Level',''],['fib','Fib','I'],['fibtrend','╱ Trend Fib','Shift+I'],['arrow','➜ Arrow',''],['pen','✎ Pen','P'],['candlepen','🕯️ Candle Pen','Shift+P'],['text','T Text','T'],
  ['bos','BOS',''],['choch','ChoCH',''],['mss','MSS',''],['pool','💧 Pool',''],['wave','Wave 0-5',''],
  ['trade','🎯 Entry/SL/TP',''],['measure','📏 Measure','M'],['crop','✂ Crop','C'],['eraser','🧹 Eraser','E']];
 const TOOLNAME={};TOOLS.forEach(t=>{if(t[0]!=='|')TOOLNAME[t[0]]=t[1].replace(/<[^>]+>/g,'').trim()});
-const HINTS={select:'Select: drag karo. Shift+click ya khaali jagah drag-box = multi-select. Candle: hara/laal bare handle=wick, neela=body.',hand:'Hand: drag karke board hilao — chhoro ge to inertia se smooth rukega. Wheel/pinch zoom.',bull:'Bull candle: board par drag karo. 🧲 Snap level/grid par chipkayega.',bear:'Bear candle: board par drag karo.',zone:'Zone (OB/FVG/Supply/Demand/Zone/None): drag karke box banao. None chuno to box par kuch likha nahi hoga. Purana zone select karke None chuno to us ka label hat jayega.',line:'Trendline: drag karo, kinare bare handle se theek karo.',hline:'Horizontal Level: click karo, poori line banegi. Drag se upar/neeche.',fib:'Fibonacci: swing ke ek kinare se doosre tak drag karo. Right panel se level show/hide, number edit (1.620 jaisa), rang, add/delete karo.',fibtrend:'Trend Fib: 3 click — A (shuru), B (impulse end), C (retracement end). Extension C se aage lagegi. Setting right panel me hai.',arrow:'Arrow: drag karo, direction dikhao.',pen:'Pen: freehand likho/draw karo.',text:'Text: click karo aur label likho, Enter = pakka.',bos:'BOS label: jahan structure toota wahan click karo.',choch:'ChoCH label: sirf tab lagao jab candle confirm HL/LH ke paar CLOSE kare — sirf wick paar jana ChoCH nahi.',mss:'MSS label: sirf tab lagao jab dusari candle bhi confirm Level 2 ke paar close kar chuki ho. Level 2 tab confirm hota hai jab retracement ke baad high/low break close ho. Pehli close = sirf watch, MSS nahi.',pool:'Liquidity Pool: click karo, stops wali jagah mark hogi.',wave:'Wave: pehla click (0) origin par lagao, phir (1),(2),(3),(4),(5) khud lagega aur neeli line 0→1→2→3→4→5 connect hogi. Purani 1-5 series load par khud 0 se renumber ho jati hai. Nayi series ke liye Wave button dobara dabao.',trade:'Entry/SL/TP: drag karo. Entry beech me, TP upar, SL neeche. RR khud ayega.',measure:'📏 Measure: ek point se doosre tak drag karo — Δ units, pips aur % ayega. Units/Pip + Price upar bar me set karo.',crop:'✂ Crop: jis hisse ki screenshot chahiye wahan drag karo, PNG download ho jayegi.',eraser:'Eraser: jis cheez par drag karo wo mit jayegi (locked nahi mitegi).'};
+const HINTS={select:'Select: drag karo. Shift+click ya khaali jagah drag-box = multi-select. Candle: hara/laal bare handle=wick, neela=body.',hand:'Hand: drag karke board hilao — chhoro ge to inertia se smooth rukega. Wheel/pinch zoom.',bull:'Bull candle: board par drag karo. 🧲 Snap level/grid par chipkayega.',bear:'Bear candle: board par drag karo.',zone:'Zone (OB/FVG/Supply/Demand/Zone/None): drag karke box banao. None chuno to box par kuch likha nahi hoga. Purana zone select karke None chuno to us ka label hat jayega.',line:'Trendline: drag karo, kinare bare handle se theek karo.',hline:'Horizontal Level: click karo, poori line banegi. Drag se upar/neeche.',fib:'Fibonacci: swing ke ek kinare se doosre tak drag karo. Right panel se level show/hide, number edit (1.620 jaisa), rang, add/delete karo.',fibtrend:'Trend Fib: 3 click — A (shuru), B (impulse end), C (retracement end). Extension C se aage lagegi. Setting right panel me hai.',arrow:'Arrow: drag karo, direction dikhao.',pen:'Pen: freehand likho/draw karo.',candlepen:'🕯️ Candle Pen: board par drag karo — neeche se upar kheenchoge to BUY (hari) candle real time me banegi, neeche ki taraf kheenchoge to SELL (laal) candle. Chhoro ge to candle fix ho jayegi, phir Select se hilao/resize karo.',text:'Text: click karo aur label likho, Enter = pakka.',bos:'BOS label: jahan structure toota wahan click karo.',choch:'ChoCH label: sirf tab lagao jab candle confirm HL/LH ke paar CLOSE kare — sirf wick paar jana ChoCH nahi.',mss:'MSS label: sirf tab lagao jab dusari candle bhi confirm Level 2 ke paar close kar chuki ho. Level 2 tab confirm hota hai jab retracement ke baad high/low break close ho. Pehli close = sirf watch, MSS nahi.',pool:'Liquidity Pool: click karo, stops wali jagah mark hogi.',wave:'Wave: pehla click (0) origin par lagao, phir (1),(2),(3),(4),(5) khud lagega aur neeli line 0→1→2→3→4→5 connect hogi. Purani 1-5 series load par khud 0 se renumber ho jati hai. Nayi series ke liye Wave button dobara dabao.',trade:'Entry/SL/TP: drag karo. Entry beech me, TP upar, SL neeche. RR khud ayega.',measure:'📏 Measure: ek point se doosre tak drag karo — Δ units, pips aur % ayega. Units/Pip + Price upar bar me set karo.',crop:'✂ Crop: jis hisse ki screenshot chahiye wahan drag karo, PNG download ho jayegi.',eraser:'Eraser: jis cheez par drag karo wo mit jayegi (locked nahi mitegi).'};
+
+
+/* ---------- 🕯️ Candle Pen (Rayyan) ----------
+   Pen se jis side line kheenchoge, usi side real time me candle
+   banti hai: neeche se upar drag = BUY (hari, open neeche close
+   upar), neeche ki taraf drag = SELL (laal, open upar close
+   neeche). Drag ke doran jo sab se uncha/neeche point gaya wahi
+   wick ka high/low hai, is liye wapas palatne par wick banta hai.
+   Chhorne par aam candle item fix ho jata hai (select/move/
+   resize/undo sab waisa hi). Sirf click (bina drag) = koi candle
+   nahi, kyunke direction hi nahi bani. */
+function makeCandlePenDraft(base,start){
+ return {...base,type:'candle',side:'bull',x:start.x,
+  bodyTop:start.y,bodyBottom:start.y,highY:start.y,lowY:start.y,
+  width:30,color:'#10b981',_penStart:{x:start.x,y:start.y},
+  _penMinY:start.y,_penMaxY:start.y,_penMoved:false}}
+function updateCandlePen(draft,cur){
+ if(!draft||draft.type!=='candle'||!draft._penStart)return draft;
+ const s=draft._penStart;
+ draft._penMinY=Math.min(draft._penMinY,cur.y);
+ draft._penMaxY=Math.max(draft._penMaxY,cur.y);
+ const dy=cur.y-s.y;
+ if(Math.abs(dy)>=2)draft._penMoved=true;
+ const bull=dy<=0;
+ draft.side=bull?'bull':'bear';
+ draft.color=bull?'#10b981':'#ef4444';
+ /* Body: open = shuru wala point, close = jahan pen ab hai */
+ draft.bodyTop=Math.min(s.y,cur.y);
+ draft.bodyBottom=Math.max(s.y,cur.y);
+ /* Wick: drag ka asal high/low (palatne par wick reh jata hai),
+    kam az kam chhoti si wick dono taraf taake candle saaf lage */
+ draft.highY=Math.min(draft.bodyTop,draft._penMinY);
+ draft.lowY=Math.max(draft.bodyBottom,draft._penMaxY);
+ if(draft.highY>=draft.bodyTop)draft.highY=draft.bodyTop-6;
+ if(draft.lowY<=draft.bodyBottom)draft.lowY=draft.bodyBottom+6;
+ /* Sideways kheenchne se candle chauri hoti hai, center shuru par */
+ const dw=Math.abs(cur.x-s.x)*2;
+ if(dw>18)draft.width=Math.max(12,Math.min(130,dw));
+ return draft}
+function finishCandlePen(draft){
+ if(!draft||draft.type!=='candle'||!draft._penStart)return null;
+ const body=Math.abs(draft.bodyBottom-draft.bodyTop);
+ if(!draft._penMoved||body<8)return null; /* sirf click = kuch nahi */
+ delete draft._penStart;delete draft._penMinY;
+ delete draft._penMaxY;delete draft._penMoved;
+ return draft}
 
 function addBtn(bar,label,fn,title){const b=document.createElement('button');b.className='btn';b.innerHTML=label;b.title=title||label.replace(/<[^>]+>/g,'');b.onclick=fn;bar.appendChild(b);return b}
 function addDiv(bar){const d=document.createElement('div');d.className='div';bar.appendChild(d)}
