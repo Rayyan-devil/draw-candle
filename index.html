@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="app-version" content="20261226.8">
+<meta name="app-version" content="20261226.9">
 <!-- Cache: naya version khud aye, user ko hard refresh na karna pare.
      Meta cache wali lines madad karti hain lekin asal kaam neeche
      CSS/JS links par ?v= version query hai. HAR UPDATE par version
@@ -16,21 +16,25 @@
 <!-- CSP: bahar se kuch load nahi hoga. script/style sirf isi folder se
      ('self' = local server, file: = double-click file:// ke liye).
      connect-src 'none' = koi network call nahi. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src data:; worker-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src data: blob:; media-src data: blob:; connect-src 'none'; font-src data:; worker-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Trading Whiteboard Pro — Smooth &amp; Better</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%88%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=20261226.8">
+<link rel="stylesheet" href="css/style.css?v=20261226.9">
 </head>
 <body>
 <div id="skeleton" aria-hidden="true"><div class="skelBar"></div><div class="skelBar short"></div><div class="skelBoard"></div></div>
 <div id="topBars"><div class="bar ui" id="toolbar"></div>
 <div class="bar ui" id="bar2"></div></div>
 <div id="recentBar" class="ui"></div>
-<div id="zoombar" class="ui"><button class="btn" id="zOut">−</button><b id="zLab" style="min-width:48px;text-align:center">100%</b><button class="btn" id="zIn">+</button><button class="btn" id="zReset">Reset</button><span id="saveStatus" title="Autosave haalat">Saved ✓</span><span id="appVersion" title="App version — naya update aya ho to ye number badla hoga, hard refresh ki zaroorat nahi">v20261226.8</span></div>
+<div id="zoombar" class="ui"><button class="btn" id="zOut">−</button><b id="zLab" style="min-width:48px;text-align:center">100%</b><button class="btn" id="zIn">+</button><button class="btn" id="zReset">Reset</button><span id="saveStatus" title="Autosave haalat">Saved ✓</span><span id="appVersion" title="App version — naya update aya ho to ye number badla hoga, hard refresh ki zaroorat nahi">v20261226.9</span></div>
 <div id="pagesBar" class="ui"></div>
 <div id="alignBar" class="ui"></div>
 <div id="fibPanel" class="ui"></div>
 <canvas id="canvas"></canvas>
+<canvas id="compareCanvas" aria-label="Compare board — right side"></canvas>
+<div id="compareLabel" class="ui"></div>
+<div id="playBar" class="ui" aria-label="Template step play controls"></div>
+<div id="myTplPanel" class="ui" aria-label="Mere templates"></div>
 <!-- Empty welcome (Excalidraw jaisi): board par kuch draw na ho to
      beech me naam + save note + Open/Help/Template. Kuch draw karte
      hi ghayab (app.js draw() me show toggle), board khaali karne par
@@ -77,8 +81,9 @@ is liye <b>JSON file</b> me bhi save kar liya karo.</p>
 <li><b>MSS (real):</b> pehli candle confirm Level 2 ke paar close kare to sirf <b>watch</b> — MSS nahi. <b>Dusari candle bhi</b> Level 2 ke paar close kare tab <b>MSS confirm</b>. Uptrend+MSS / Downtrend+MSS aur Sweep Reversal templates me yehi dikhaya hai. Sirf Uptrend / Downtrend template me MSS nahi hota — jitna naam, sirf utna.</li>
 <li><b>Zone None:</b> upar zone dropdown me <b>None</b> chuno to box par kuch likha nahi hoga. Purana zone select karke None chuno to us ka label bhi hat jayega.</li>
 <li><b>Wave 0-5</b> lagao — pehla point <b>(0) origin</b>, phir (1),(2),(3),(4),(5) chhote khaali circle aur neeli line 0→1→2→3→4→5 khud connect hogi, point hilao ge to line saath hilegi. 5 ke baad nayi series (0) se khud shuru. Purani 1-5 wali series load par khud 0 se renumber ho jayegi.</li>
+<li><b>Naye features:</b> <b>⏭ Auto Next</b> ON karo to Candle Pen ki agli candle khud agli jagah (dashed Next nishan) se shuru hogi. <b>📸 Selected PNG</b> sirf select ki hui cheezon ki tasveer dega. Template lagane ke baad <b>▶ Step Play</b> se candle ek ek karke ayegi (Play/Pause, Prev, Next). <b>◧ Split Compare</b> right side doosra page, warna Reverse mirror dikhayega — buy/sell compare ke liye. <b>💲 Price Scale</b> right side dollar scale hai; Base price aur $/unit set karo, ⚓ Anchor se maujooda center ko base banao, candle select karne par O/H/L/C dollar hisaab ayega. <b>⭐ Mere Templates</b> me apna board naam se save karo, baad me lagao ya delete karo. <b>🔗 Share Link</b> poora board link me encode karke copy karega — <b>hadd:</b> bara board, image ya voice note ho to link bohat lamba ho sakta hai, kuch apps itna lamba link kaat sakti hain; wahan JSON file behtar hai. <b>🎙 Voice Note</b> browser permission se record hoga, board par pill lagega; double-click ya right-click se play/pause, Delete se hatao.</li>
 <li><b>Production polish:</b> board khud save hota hai do backup slots me (ek kharab ho to doosra kaam ayega), image compress hokar lagti hai, <b>🖼 WebP</b> export chhoti file deta hai, <b>🩺 Self Test</b> templates check chalata hai aur <b>📜 Log</b> me ghaltiyan dikhti hain. Pagination yahan nahi lagti — board ek hi canvas hai, pages/slides pehle se hain.</li>
-<li><b>Naya version khud ayega:</b> neeche left <b>v20261226.8</b> version number dikhta hai. Update ke baad sirf refresh karo ya site band karke dobara kholo — naya code khud load hoga, <b>hard refresh (Ctrl+F5) karne ki zaroorat nahi</b>. Version number badla dikhe to samjho naya code aa gaya.</li>
+<li><b>Naya version khud ayega:</b> neeche left <b>v20261226.9</b> version number dikhta hai. Update ke baad sirf refresh karo ya site band karke dobara kholo — naya code khud load hoga, <b>hard refresh (Ctrl+F5) karne ki zaroorat nahi</b>. Version number badla dikhe to samjho naya code aa gaya.</li>
 <li><b>Khaali board par welcome:</b> jab kuch draw na ho to beech me <b>Trading Whiteboard</b> welcome ayega — wahan se <b>📂 Open</b> (JSON file, <kbd>Ctrl+O</kbd>), <b>❓ Help</b> ya <b>📐 Template chuno…</b> (upar toolbar ki taraf ishara) use karo. Kuch draw karte hi welcome ghayab, board khaali karne par wapas.</li>
 <li><b>Ctrl+K</b> = tool search. Right-click = menu. Toolbar screen ke andar wrap hota hai; <b>Compact</b> button se aur chhota kar sakte ho. Kaam khud save hota hai.</li></ul>
 <button class="btn big" id="guideClose">Samajh gaya — Shuru karo ▶</button>
@@ -100,6 +105,7 @@ is liye <b>JSON file</b> me bhi save kar liya karo.</p>
 <li><b>Fib setting:</b> <kbd>I</kbd> Fib, <kbd>Shift+I</kbd> Trend Fib (A→B→C 3 click). Fib select karo ya tool chuno, right panel se level show/hide (checkbox), number edit (1.620 jaisa apna), rang, add/delete. Koi Fib select na ho to panel <b>default</b> setting hai jo naye Fib par lagegi; select ho to sirf usi par. Setting khud save hoti hai.</li>
 <li><b>Wave 0-5:</b> pehla click (0) origin par, phir (1) se (5) tak lagate jao, neeli line 0→1→2→3→4→5 khud connect hogi. Beech me nayi series chahiye to Wave button dobara dabao, phir (0) se shuru hogi.</li>
 <li>Toolbar cut ho to fikar nahi — wo wrap ho kar agli line me aa jata hai. <b>Compact</b> button se buttons chhote ho jate hain.</li>
+<li><b>Naye features:</b> ⏭ Auto Next (Candle Pen agli jagah), 📸 Selected PNG, ▶ Step Play (template candle ek ek), ◧ Split Compare (buy/sell side by side), 💲 Price Scale (right dollar scale), ⭐ Mere Templates (naam se save/apply/delete), 🔗 Share Link (board URL me; bara board = lamba link), 🎙 Voice Note (record, double-click play).</li>
 <li>Measure: upar bar me <b>Units/Pip</b> aur <b>Price</b> set karo — pips aur % usi hisaab se ayega (gold: 1 pip = 0.1 price).</li></ul>
 <button class="btn big" id="helpClose">Band karo</button>
 </div></div>
@@ -124,9 +130,9 @@ is liye <b>JSON file</b> me bhi save kar liya karo.</p>
      Module hota to file:// par CORS ki wajah se band ho jata.
      ?v= version query: HAR UPDATE par ye number badlo taake browser
      purana cached JS na uthaye (meta app-version + APP_VERSION bhi). -->
-<script src="js/storage.js?v=20261226.8"></script>
-<script src="js/templates.js?v=20261226.8"></script>
-<script src="js/tools.js?v=20261226.8"></script>
-<script src="js/app.js?v=20261226.8"></script>
+<script src="js/storage.js?v=20261226.9"></script>
+<script src="js/templates.js?v=20261226.9"></script>
+<script src="js/tools.js?v=20261226.9"></script>
+<script src="js/app.js?v=20261226.9"></script>
 </body>
 </html>
