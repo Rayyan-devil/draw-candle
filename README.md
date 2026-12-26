@@ -107,6 +107,18 @@ par right-click → "Open with Live Server" chal jayega.
   aur 📐 Template chuno (toolbar ki taraf arrow ishara). Kuch draw
   karte hi ghayab, board khaali karne par wapas, dark/light dono me.
 - **Autosave do backup slots me** — ek kharab ho to doosra load ho jata hai
+- **📈 TV Chart mode (v20261226.10, default ON):** TradingView jaisa
+  chart — crosshair dashed horizontal/vertical lines mouse ke saath,
+  right price scale par crosshair price label, neeche time scale
+  (har candle slot = 5m, slot 0 = 09:00), har candle ka apna slot
+  area (52 units = body 30 + gap 22, agli candle ek slot baad, nayi
+  candle slot par snap). Wheel = cursor par smooth zoom,
+  Shift+wheel = left/right scroll. **🎯 Position tool advance:**
+  entry se upar drag = LONG Target, neeche drag = SHORT Target;
+  Target/Entry/Stop right handles alag drag; box me Stop/Target
+  price + amount, Qty (lot, gold 1 lot = 100 oz) aur RR real time.
+  Tartib drag se nahi toot ti (LONG me Target upar, Stop neeche).
+  TV Chart OFF karne par purana saaf whiteboard wapas
 - **Naye features (v20261226.9):** ⏭ **Auto Next** (Candle Pen ki agli
   candle dashed Next nishan wali jagah se khud shuru), 📸 **Selected PNG**
   (sirf select ki hui cheezon ki tasveer), ▶ **Step Play** (template/board
@@ -121,7 +133,7 @@ par right-click → "Open with Live Server" chal jayega.
   lamba ho sakta hai aur kuch apps kaat sakti hain — wahan JSON behtar
   hai), 🎙 **Voice Note** (mic permission se record, board par pill,
   double-click/right-click play-pause, Delete se hatao; max 2 minute)
-- **🩺 Self Test** button templates ki geometry + label overlap check chalata hai (873 checks — saare templates ke saare examples समेत, Accumulation/Distribution ke chaar type ki geometry समेत),
+- **🩺 Self Test** button templates ki geometry + label overlap check chalata hai (883 checks — saare templates ke saare examples समेत, Accumulation/Distribution ke chaar type ki geometry समेत),
   **📜 Log** me structured error log dikhta hai
 
 ## Security (CSP)
@@ -139,14 +151,14 @@ kaam karna ho to ye folder wala project behtar hai (code saaf, alag alag).
 
 ## Cache / naya version (hard refresh nahi chahiye)
 
-**Maujooda version: v20261226.9** — ye number board par neeche left
+**Maujooda version: v20261226.10** — ye number board par neeche left
 zoom bar me bhi dikhta hai.
 
 User ko hard refresh (Ctrl+F5) karne ki zaroorat nahi. Sirf refresh
 karo ya site band karke dobara kholo, naya code khud load hoga:
 
 - `index.html` me saare CSS/JS links par version query hai
-  (`css/style.css?v=20261226.9`, `js/app.js?v=20261226.9` waghera) —
+  (`css/style.css?v=20261226.10`, `js/app.js?v=20261226.10` waghera) —
   version badalte hi browser purana cached CSS/JS nahi uthata.
 - `index.html` me `Cache-Control: no-cache, no-store` meta lines aur
   `app-version` meta hai.
