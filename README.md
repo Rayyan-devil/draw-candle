@@ -5,6 +5,12 @@ HTML ka code HTML file me, CSS ka code CSS file me, JS ka code JS files me.
 Koi feature nahi toota — 25 templates, volume bars, Fib settings, Self Test,
 autosave backup, sab waisa hi hai.
 
+- **🎯 PDRA sirf Level 1/2 ke saamne (v20261227.9):** Auto Detect
+  me FVG har jagah nahi dikhega. Jo PDRA (FVG/OB/Supply/Demand)
+  Level 1 ya Level 2 ke saamne hai sirf wahi dikhega, har level
+  ke liye ek sab se qareebi, label me LVL1/LVL2 samne likha
+  ayega. Baaki FVG/zone gayab, mitigated PDRA bhi gayab, Level
+  1/2 na ho to koi PDRA nahi. MT5 bot v3.47 me bhi yahi rule.
 - **🤖 Auto Detect AI marking (v20261227.8, default OFF):**
   upar 🤖 Auto Detect button ON karo to candle draw karte hi
   har candle par khud marking lagegi jaisa MT5 bot dekhta hai:
@@ -267,7 +273,7 @@ kaam karna ho to ye folder wala project behtar hai (code saaf, alag alag).
 
 ## Cache / naya version (hard refresh nahi chahiye)
 
-**Maujooda version: v20261227.8** — ye number board par neeche left
+**Maujooda version: v20261227.9** — ye number board par neeche left
 zoom bar me bhi dikhta hai.
 
 User ko hard refresh (Ctrl+F5) karne ki zaroorat nahi. Sirf refresh
