@@ -5,6 +5,14 @@ HTML ka code HTML file me, CSS ka code CSS file me, JS ka code JS files me.
 Koi feature nahi toota — 25 templates, volume bars, Fib settings, Self Test,
 autosave backup, sab waisa hi hai.
 
+- **🚫 Jhoota BOS/ChoCH/MSS label gayab (v20261227.2):** Uptrend
+  Ex2 Tez ka pehla BOS tha hi nahi (Rayyan pic 1/2) — ab sirf
+  doosra BOS line par hai. Rule har template/example par hai:
+  label sirf tab jab us ki line ke hisse ke andar asal saboot
+  ho — origin swing ke baad kam az kam 2 candles line ke andar
+  (retracement tartib), phir BOS/ChoCH 1 candle CLOSE paar,
+  MSS 2 closes paar. Saboot na ho to label aur line dono gayab.
+  Self Test me is ka sakht audit check bhi hai.
 - **🏷️ BOS/ChoCH/MSS marking line par (v20261227.1):** BOS label
   dashed line ke upar saaf line par hai (Rayyan pic 2), pehle line
   ke neeche candle ke saath chipka tha. ChoCH aur MSS labels bhi
@@ -206,7 +214,7 @@ kaam karna ho to ye folder wala project behtar hai (code saaf, alag alag).
 
 ## Cache / naya version (hard refresh nahi chahiye)
 
-**Maujooda version: v20261227.1** — ye number board par neeche left
+**Maujooda version: v20261227.2** — ye number board par neeche left
 zoom bar me bhi dikhta hai.
 
 User ko hard refresh (Ctrl+F5) karne ki zaroorat nahi. Sirf refresh
