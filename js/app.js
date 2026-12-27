@@ -641,8 +641,11 @@ function drawItem(it,now){
    khud marking lagata hai — BOS line+label, HH/HL/LH/LL sirf
    confirm par, latest Level 2, MSS (pehli close Watch, dusari
    MSS confirm), ChoCH (bara move, LH ke baad 1 close, wave
-   0-5), Sweep, Liquidity Pool, FVG, OB, Supply/Demand zone,
-   trendline, MSS ke baad estimated retest. Rules sakht hain: swing confirm =
+   0-5), Sweep, Liquidity Pool, trendline, MSS ke baad estimated
+   retest. PDRA (FVG/OB/Supply/Demand) HAR JAGAH nahi dikhega:
+   sirf jo Level 1 ya Level 2 ke SAAMNE hai, har level ke liye
+   ek sab se qareebi PDRA, baaki sab gayab (Rayyan fix).
+   Rules sakht hain: swing confirm =
    retracement + CLOSE break, wick kabhi saboot nahi, jhoota
    label nahi aur confirm wala missing bhi nahi.
    Marks alag layer hain — items me nahi jate, save nahi hote,
@@ -667,7 +670,7 @@ function autoCandles(list){
  out.forEach((c,i)=>c.i=i);return out}
 function autoDetectMarks(list){
  const cs=autoCandles(list),marks=[];
- const res={marks,trend:'range',summary:'🤖 Auto: candle draw karo',bos:0,mss:false,watch:false,choch:false,level2:null,zones:[]};
+ const res={marks,trend:'range',summary:'🤖 Auto: candle draw karo',bos:0,mss:false,watch:false,choch:false,level1:null,level2:null,zones:[],pdra:[]};
  if(cs.length<3)return res;
  const ranges=cs.map(c=>Math.max(4,c.h-c.l)).sort((a,b)=>a-b);
  const med=ranges[Math.floor(ranges.length/2)]||40;
@@ -768,27 +771,49 @@ function autoDetectMarks(list){
   if(b.i>a.i)marks.push({kind:'line',x1:a.x,y1:a.y,x2:cs[cs.length-1].x,
    y2:b.y+(b.y-a.y)/Math.max(1,b.x-a.x)*(cs[cs.length-1].x-b.x),
    color:lastBos.dir>0?'#10b981':'#ef4444',text:''})}
- /* --- OB: aakhri BOS se pehle wali aakhri opposite candle --- */
+ /* --- PDRA sirf Level 1 / Level 2 ke SAAMNE wala (Rayyan fix):
+    FVG har jagah nahi dikhega. Pehle saare PDRA candidates
+    (OB, FVG, Supply/Demand) jama karo, phir har level ke liye
+    sirf EK sab se qareebi PDRA chuno jo level ko contain kare
+    ya us ke bilkul saamne (qareeb) ho. Jo PDRA kisi level ke
+    saamne nahi, wo gayab. Level 1 = BOS origin swing (bot pt1),
+    Level 2 = latest confirm HL/LH (bot pt2). MSS/ChoCH flip ke
+    baad Level 1 = toota hua Level 2, Level 2 = purana extreme
+    (bot tartib pt1=old pt2, pt2=old pt3). Mitigated PDRA
+    (far side paar CLOSE) ab PDRA nahi, wo bhi nahi dikhega.
+    Direction bhi trend wali hi: uptrend me buy PDRA, down me
+    sell PDRA — opposite zone saamne ho tab bhi entry PDRA nahi. --- */
+ const pdraCands=[];
+ const addPdra=(mark,dir,top,bot,prio)=>{mark.pdraDir=dir;mark.pdraPrio=prio||1;
+  mark.pdraTop=Math.max(top,bot);mark.pdraBot=Math.min(top,bot);
+  pdraCands.push(mark)};
+ /* OB candidate: aakhri BOS se pehle wali aakhri opposite candle */
  if(lastBos){const bc=cs[lastBos.breakI];
   for(let k=lastBos.breakI-1;k>=lastBos.org.i;k--){const c=cs[k];
    if(lastBos.dir>0?!c.bull:c.bull){
-    marks.push({kind:'zone',x1:c.x-c.w/2,y1:-c.h,x2:bc.x+slot*2.2,y2:-c.l,
-     color:lastBos.dir>0?'#10b981':'#ef4444',text:'OB'});break}}}
- /* --- FVG: candle1 aur candle3 ke darmiyan gap (aakhri 4) --- */
- const fvgs=[];
+    const dead=cs.slice(k+1).some(x=>lastBos.dir>0?x.c<c.l:x.c>c.h);
+    if(!dead)addPdra({kind:'zone',x1:c.x-c.w/2,y1:-c.h,
+     x2:bc.x+slot*2.2,y2:-c.l,
+     color:lastBos.dir>0?'#10b981':'#ef4444',text:'OB'},
+     lastBos.dir,c.h,c.l,1);
+    break}}}
+ /* FVG candidates: candle1 aur candle3 ke darmiyan asal gap,
+    mitigated (close gap ke paar) wala candidate hi nahi */
  for(let k=1;k+1<cs.length;k++){const a=cs[k-1],b=cs[k+1];
-  if(b.l>a.h+Math.max(6,med*.15))fvgs.push({dir:1,k,y1:-b.l,y2:-a.h});
-  else if(b.h<a.l-Math.max(6,med*.15))fvgs.push({dir:-1,k,y1:-a.l,y2:-b.h})}
- fvgs.slice(-3).forEach(f=>{const c=cs[f.k];
-  marks.push({kind:'zone',x1:c.x-c.w/2,y1:f.y1,
-   x2:Math.min(cs[cs.length-1].x,c.x+slot*5),y2:f.y2,
-   color:f.dir>0?'#06b6d4':'#f59e0b',text:'FVG'})});
- /* --- Supply / Demand zone: 2-4 chhoti base candles ke baad
-    displacement close base ke paar. Ek opposite candle OB hai,
-    Supply/Demand us se alag base zone hai. Box origin base se
-    lamba right tak jata hai; price wapas zone test kare to
-    halka, far side ke paar CLOSE ho jaye to mitigated halka
-    dashed — purana zone fresh jaisa nahi dikhega. --- */
+  let f=null;
+  if(b.l>a.h+Math.max(6,med*.15))f={dir:1,top:b.l,bot:a.h};
+  else if(b.h<a.l-Math.max(6,med*.15))f={dir:-1,top:a.l,bot:b.h};
+  if(!f)continue;
+  if(cs.slice(k+2).some(x=>f.dir>0?x.c<f.bot:x.c>f.top))continue;
+  const c=cs[k];
+  addPdra({kind:'zone',x1:c.x-c.w/2,y1:-f.top,
+   x2:Math.min(cs[cs.length-1].x,c.x+slot*5),y2:-f.bot,
+   color:f.dir>0?'#06b6d4':'#f59e0b',text:'FVG'},f.dir,f.top,f.bot,2)}
+ /* --- Supply / Demand candidates: 2-4 chhoti base candles ke
+    baad displacement close base ke paar. Ek opposite candle OB
+    hai, Supply/Demand us se alag base zone hai. Box origin base
+    se lamba right tak jata hai; price zone test kare to halka.
+    Mitigated zone PDRA nahi raha, candidate nahi banega. --- */
  const sdCandidates=[];
  for(let d=2;d<cs.length;d++){const disp=cs[d],dispBody=Math.abs(disp.c-disp.o);
   if(dispBody<med*.62)continue;
@@ -808,29 +833,58 @@ function autoDetectMarks(list){
     dispI:d,baseHigh,baseLow,proximal:zoneDir>0?proximalUp:proximalDown,
     distal:zoneDir>0?baseLow:baseHigh,strength:dispBody});
    break}}
- const sdLatest={};
- sdCandidates.forEach(z=>{const old=sdLatest[z.dir];
-  if(!old||z.dispI>=old.dispI)sdLatest[z.dir]=z});
- [sdLatest[1],sdLatest[-1]].filter(Boolean).forEach(z=>{
-  let mitigated=false,tested=false,mitI=null;
+ const sdSeen=new Map();
+ sdCandidates.forEach(z=>{const key=z.dir+':'+z.baseStart+':'+z.baseEnd;
+  const old=sdSeen.get(key);
+  if(!old||z.dispI>=old.dispI)sdSeen.set(key,z)});
+ [...sdSeen.values()].forEach(z=>{
+  let mitigated=false,tested=false;
   for(let k=z.dispI+1;k<cs.length;k++){const c=cs[k];
-   if(z.dir>0?c.c<z.distal:c.c>z.distal){mitigated=true;mitI=k;break}
+   if(z.dir>0?c.c<z.distal:c.c>z.distal){mitigated=true;break}
    if(z.dir>0?c.l<=z.proximal&&c.c>=z.distal:
       c.h>=z.proximal&&c.c<=z.distal)tested=true}
+  if(mitigated)return; /* mitigated = PDRA khatam, nahi dikhega */
   const name=z.dir>0?'Demand':'Supply';
-  const text=name+(mitigated?' mitigated':tested?' tested':'');
+  const text=name+(tested?' tested':'');
   const origin=cs[z.baseStart];
   const x1=origin.x-origin.w/2;
-  const x2=mitigated?Math.max(x1+slot*2.2,cs[mitI].x+slot*.4)
-   :Math.max(cs[cs.length-1].x+slot*2.2,x1+slot*4);
-  const mark={kind:'zone',zoneType:name.toLowerCase(),originI:z.baseStart,
-   baseEndI:z.baseEnd,dispI:z.dispI,mitigated,tested,
+  const x2=Math.max(cs[cs.length-1].x+slot*2.2,x1+slot*4);
+  addPdra({kind:'zone',zoneType:name.toLowerCase(),originI:z.baseStart,
+   baseEndI:z.baseEnd,dispI:z.dispI,mitigated:false,tested,
    x1,y1:z.dir>0?-z.proximal:-z.distal,x2,
    y2:z.dir>0?-z.distal:-z.proximal,
    color:z.dir>0?'#10b981':'#ef4444',text,
-   alpha:mitigated?.045:tested?.09:.16,dashed:mitigated||tested,
-   labelInside:true};
-  marks.push(mark);res.zones.push(mark)});
+   alpha:tested?.09:.16,dashed:tested,labelInside:true},
+   z.dir,Math.max(z.proximal,z.distal),Math.min(z.proximal,z.distal),3)});
+ /* --- Level 1 / Level 2 aur har level ke saamne EK PDRA --- */
+ let lvl1=null,lvl2pdra=null;
+ if(lastBos){lvl1={n:1,price:lastBos.org.price,x:lastBos.org.x,y:lastBos.org.y};
+  const l2=lvlCandidate(lastBos.dir>0,lastBos,cs.length);
+  lvl2pdra={n:2,price:l2.price,x:l2.x,y:l2.y}}
+ else if(flip){lvl1={n:1,price:flip.lvl.price,x:flip.lvl.x,y:flip.lvl.y};
+  const ext=swings.filter(sw=>sw.i<flip.closes[0]&&
+    sw.type===(flip.up?'H':'L'))
+   .sort((a,b)=>flip.up?b.price-a.price:a.price-b.price)[0];
+  if(ext)lvl2pdra={n:2,price:ext.price,x:ext.x,y:ext.y}}
+ if(lvl1)res.level1={x:lvl1.x,y:lvl1.y,price:lvl1.price};
+ const pdraNear=Math.max(thr,med*.6),chosenPdra=new Map();
+ [lvl1,lvl2pdra].filter(Boolean).forEach(lv=>{
+  let best=null,bestDist=Infinity;
+  pdraCands.forEach(m=>{
+   if(trendDir&&m.pdraDir!==trendDir)return;
+   const dist=lv.price>m.pdraTop?lv.price-m.pdraTop
+    :lv.price<m.pdraBot?m.pdraBot-lv.price:0;
+   /* Barabar qareeb hon to bara base zone (Demand/Supply) pehle,
+      phir FVG, phir akeli OB candle — ek hi PDRA area hai */
+   if(dist<=pdraNear&&(dist<bestDist-2||
+    (Math.abs(dist-bestDist)<=2&&best&&m.pdraPrio>best.pdraPrio)))
+    {best=m;bestDist=Math.min(bestDist,dist)}});
+  if(best){if(!chosenPdra.has(best))chosenPdra.set(best,[]);
+   chosenPdra.get(best).push(lv.n)}});
+ chosenPdra.forEach((lvls,m)=>{m.pdraLevels=lvls;
+  m.text=m.text+' \u2022 LVL'+lvls.join('+LVL')+' samne';
+  marks.push(m);if(m.zoneType)res.zones.push(m);
+  res.pdra.push({text:m.text,levels:lvls})});
  /* --- Liquidity pool: barabar highs/lows --- */
  const poolDone=new Set();
  for(let s=0;s<swings.length;s++)for(let t=s+2;t<swings.length;t++){
@@ -889,7 +943,10 @@ function autoDetectMarks(list){
    summaryParts.push('1st close Level 2 paar — sirf Watch, MSS nahi');
   }else summaryParts.push('Level 2 latest wala laga hai');
  }
- res.zones.forEach(z=>summaryParts.push(z.text+' zone'));
+ if(res.pdra.length)summaryParts.push('PDRA sirf '+
+  res.pdra.map(p=>p.text).join(', '));
+ else if(lvl1||lvl2pdra)summaryParts.push(
+  'koi PDRA LVL1/LVL2 samne nahi — FVG/zone nahi dikhaya');
  res.summary='🤖 Auto: '+(res.trend==='up'?'Uptrend':res.trend==='down'?
   'Downtrend':'Range / structure ban raha hai')+
   (res.bos?' • BOS ×'+res.bos:'')+
