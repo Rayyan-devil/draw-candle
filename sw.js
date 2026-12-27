@@ -1,4 +1,4 @@
-/* Trading Whiteboard Pro — PWA service worker (v20261227.8)
+/* Trading Whiteboard Pro — PWA service worker (v20261227.9)
    Strategy: NETWORK-FIRST har cheez ke liye.
    - Online: hamesha naya code (Rayyan ko hard refresh na karna pare)
    - Offline: aakhri cache se board khul jata hai
@@ -6,7 +6,7 @@
    hi purani twb caches saaf ho jati hain. Sirf apni origin ki
    GET requests cache hoti hain, bahar ki koi cheez nahi. */
 'use strict';
-const VERSION='20261227.8';
+const VERSION='20261227.9';
 const CACHE='twb-'+VERSION;
 const CORE=['./','index.html','manifest.webmanifest',
  'css/style.css?v='+VERSION,
