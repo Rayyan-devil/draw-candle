@@ -1350,7 +1350,7 @@ function runSelfTest(){
   savedAutoNext=candlePenAutoNext,savedNextPos=nextCandlePos,
   savedPriceScaleOn=priceScaleOn,savedPriceBase=priceBase,
   savedPriceAnchorY=priceAnchorY,savedDollarsPerUnit=dollarsPerUnit,
-  savedSplitOn=splitOn,savedTvMode=tvMode,savedTradeQty=tradeQty,
+  savedSplitOn=splitOn,savedTvMode=tvMode,savedTradeQty=tradeQty,savedAutoDetectOn=autoDetectOn,
   savedCrosshair=crosshairPos,savedMode=mode,savedDraft=draft,
   savedActiveHandle=activeHandle,savedPanX=panX,savedPanY=panY,
   savedScale=scale,
@@ -2649,6 +2649,54 @@ function runSelfTest(){
   setTvMode(false);
   ok('TV Chart OFF: crosshair saaf, purana board wapas',
    !tvMode&&crosshairPos===null);
+  /* 🤖 Auto Detect AI marking checks */
+  const adC=(arr)=>arr.map((a,i)=>({id:'ad'+i,type:'candle',
+   side:a[1]>=a[0]?'bull':'bear',x:100+i*52,width:30,
+   bodyTop:-Math.max(a[0],a[1]),bodyBottom:-Math.min(a[0],a[1]),
+   highY:-a[2],lowY:-a[3]}));
+  const adUp=adC([[0,40,45,0],[40,80,85,35],[80,120,125,75],
+   [120,95,122,90],[95,70,98,65],[70,110,115,68],[110,150,155,105]]);
+  const adRes=autoDetectMarks(adUp);
+  ok('Auto Detect: BOS line+label, HH/HL confirm, latest Level 2',
+   adRes.trend==='up'&&adRes.bos===1&&adRes.level2.price===65&&
+   adRes.marks.some(m=>m.text==='BOS')&&
+   adRes.marks.some(m=>m.text==='HH')&&
+   adRes.marks.some(m=>m.text==='HL')&&
+   adRes.marks.some(m=>m.text==='OB'));
+  const adWick=autoDetectMarks(adC([[0,40,45,0],[40,80,85,35],
+   [80,120,125,75],[120,95,122,90],[95,70,98,65],[70,110,115,68],
+   [110,118,140,105]]));
+  ok('Auto Detect: wick paar BOS nahi, Sweep mark hai',
+   adWick.bos===0&&!adWick.marks.some(m=>m.text==='BOS')&&
+   adWick.marks.some(m=>m.text==='Sweep'));
+  const adMssBase=[[0,40,45,0],[40,80,85,35],[80,120,125,75],
+   [120,95,122,90],[95,70,98,65],[70,110,115,68],[110,150,155,105],
+   [150,185,190,145],[185,140,188,135],[140,95,145,90],[95,55,100,50]];
+  const adWatch=autoDetectMarks(adC(adMssBase));
+  const adMss=autoDetectMarks(adC([...adMssBase,[55,30,60,25]]));
+  ok('Auto Detect: pehli close Watch, dusari MSS confirm',
+   adWatch.watch&&!adWatch.mss&&adWatch.trend==='up'&&
+   adMss.mss&&adMss.trend==='down'&&
+   adMss.marks.some(m=>m.text==='MSS \u2713')&&
+   adMss.marks.some(m=>m.text==='Est. Retest'));
+  const adChoch=autoDetectMarks(adC([[0,40,45,0],[40,80,85,35],
+   [80,120,125,75],[120,95,122,90],[95,70,98,65],[70,110,115,68],
+   [110,150,155,105],[150,125,152,120],[125,105,128,100],
+   [105,145,150,102],[145,190,195,140],[190,150,192,145],
+   [150,120,155,115],[120,160,165,118],[160,175,180,155],
+   [175,140,178,135],[140,110,145,105],[110,135,140,108],
+   [135,90,138,85]]));
+  ok('Auto Detect: bara move + LH ke baad 1 close ChoCH + wave',
+   adChoch.choch&&adChoch.marks.some(m=>m.text==='ChoCH')&&
+   adChoch.marks.some(m=>m.kind==='wave'));
+  const adItemsBefore=items.length;
+  autoDetectOn=true;items=adUp;page().items=items;
+  const adDrawn=drawAutoDetect(items);
+  autoDetectOn=false;const adOffDrawn=drawAutoDetect(items);
+  ok('Auto Detect: ON marking, OFF saaf, user drawing nahi miti',
+   adDrawn>0&&adOffDrawn===0&&items.length===adUp.length&&
+   typeof setAutoDetect==='function'&&
+   ACTIONS.some(a=>a[0].includes('Auto Detect'))&&!!autoDetectBtn);
   ok('Reverse: right-click menu + search me option hai',
    typeof reverseSel==='function'&&
    ACTIONS.some(a=>a[0].includes('Reverse')));
@@ -2663,7 +2711,7 @@ function runSelfTest(){
   priceScaleOn=savedPriceScaleOn;priceBase=savedPriceBase;
   priceAnchorY=savedPriceAnchorY;dollarsPerUnit=savedDollarsPerUnit;
   splitOn=savedSplitOn;compareCacheKey='';
-  tvMode=savedTvMode;tradeQty=savedTradeQty;crosshairPos=savedCrosshair;
+  tvMode=savedTvMode;tradeQty=savedTradeQty;crosshairPos=savedCrosshair;autoDetectOn=savedAutoDetectOn;autoDetectCache={key:'',res:null};
   mode=savedMode;draft=savedDraft;activeHandle=savedActiveHandle;
   panX=savedPanX;panY=savedPanY;scale=savedScale;
   if(savedMyTplRaw===null)localStorage.removeItem(MY_TPL_KEY);
