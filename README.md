@@ -5,6 +5,17 @@ HTML ka code HTML file me, CSS ka code CSS file me, JS ka code JS files me.
 Koi feature nahi toota — 25 templates, volume bars, Fib settings, Self Test,
 autosave backup, sab waisa hi hai.
 
+- **🤖 Auto Detect AI marking (v20261227.7, default OFF):**
+  upar 🤖 Auto Detect button ON karo to candle draw karte hi
+  har candle par khud marking lagegi jaisa MT5 bot dekhta hai:
+  BOS line+label, HH/HL/LH/LL sirf confirm par (retracement +
+  CLOSE break, wick saboot nahi), latest Level 2, pehli close
+  paar = Watch, dusari close = MSS ✓, bara move + LH ke baad
+  1 close = ChoCH + wave 0-5, Sweep, Liquidity Pool, FVG, OB,
+  trendline, MSS ke baad Est. Retest. Marks alag layer hain —
+  items/save me nahi jate, user drawing kabhi nahi mit ti,
+  OFF par saaf. Candle badlo/drag karo to marking real time
+  update hoti hai.
 - **🏷️ Level 2 latest wala (v20261227.6):** jo latest wala
   Level 2 hoga wahi lena hai (Rayyan pic 1/2) — Deep leg ke
   baad naya HL/LH confirm ho jaye to Level 2 line purane
@@ -251,7 +262,7 @@ kaam karna ho to ye folder wala project behtar hai (code saaf, alag alag).
 
 ## Cache / naya version (hard refresh nahi chahiye)
 
-**Maujooda version: v20261227.6** — ye number board par neeche left
+**Maujooda version: v20261227.7** — ye number board par neeche left
 zoom bar me bhi dikhta hai.
 
 User ko hard refresh (Ctrl+F5) karne ki zaroorat nahi. Sirf refresh
