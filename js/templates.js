@@ -1024,12 +1024,17 @@ function template(name,ex=1){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),
      .sort((a,b)=>Math.abs(a.y1-cy)-Math.abs(b.y1-cy))[0];
    let valid=false;
    if(cand){const up=cy<cand.y1,need=t.text.startsWith('MSS')?2:1,
+     /* MSS me Level 2 latest confirm HL/LH se shuru hota hai,
+        us ke baad HH/LL leg ki sirf 1 candle line ke andar hoti
+        hai — retracement tartib pehle hi confirm ho chuki hoti
+        hai, MSS ka asal saboot 2 closes paar hai (pic 2). */
+     insideNeed=t.text.startsWith('MSS')?1:2,
      x1=Math.min(cand.x1,cand.x2),x2=Math.max(cand.x1,cand.x2),
      beyond=c=>up?closeY(c)<cand.y1:closeY(c)>cand.y1;
     let inside=0,qual=0;
     cs.filter(c=>c.x>x1+1&&c.x<=x2+2).forEach(c=>{
      if(!beyond(c)){if(qual===0)inside++}
-     else if(inside>=2)qual++});
+     else if(inside>=insideNeed)qual++});
     valid=qual>=need}
    if(!valid){add.splice(add.indexOf(t),1);
     if(cand&&!(t.text.startsWith('MSS')&&
@@ -1088,6 +1093,55 @@ function template(name,ex=1){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),
    for(let x=lo;x<=hi;x+=6){const n=bad(x),d=Math.abs(x-t.x);
     if(n<bestBad||(n===bestBad&&d<bestDist)){bestX=x;bestBad=n;bestDist=d}}
    t.x=bestX;t.y=ny});
+ };
+ /* LATEST Level 2 (Rayyan pic 1/2, 27 Dec): jo latest wala
+    Level 2 hoga wahi lena hai. Deep leg ke baad naya HL/LH
+    confirm ho jaye to Level 2 purane HL/LH par lambi line
+    nahi rahegi — line latest confirm HL/LH candle se shuru
+    hokar aakhri hisse tak chhoti rahegi, MSS/Watch arrows bhi
+    usi latest line / pehli close wali candle ko point karenge.
+    Saare MSS templates (+MSS aur Sweep) par yehi rule hai:
+    Level 2 hamesha sab se latest confirm HL/LH se, purana nahi.
+    Sweep me qareebi pullback confirm nahi hota, is liye wahan
+    latest confirm HL wahi purana asal wala rehta hai. */
+ const fixLatestLevel2=()=>{
+  if(!(name.includes('+MSS')||name==='Sweep Reversal'))return;
+  const swingTags=add.filter(i=>i.type==='tag'&&
+   (i.text==='HL'||i.text==='LH'));
+  if(!swingTags.length)return;
+  const latest=swingTags.slice().sort((a,b)=>b.x-a.x)[0],
+   up=latest.text==='HL',dir=up?1:-1,
+   cs=add.filter(i=>i.type==='candle').sort((a,b)=>a.x-b.x),
+   swingC=cs.slice().sort((a,b)=>
+    Math.abs(a.x-(latest.x+15))-Math.abs(b.x-(latest.x+15)))[0],
+   lvl=add.find(i=>i.type==='line'&&!i.vol&&i.dash&&
+    i.y1===i.y2&&i.color==='#7c3aed');
+  if(!swingC||!lvl)return;
+  const levelY=up?swingC.lowY:swingC.highY,
+   moved=Math.abs(lvl.y1-levelY)>.01||Math.abs(lvl.x1-swingC.x)>.01;
+  lvl.x1=swingC.x;lvl.y1=levelY;lvl.y2=levelY;
+  lvl.x2=Math.max(lvl.x2,cs[cs.length-1].x+34);
+  if(!moved)return;
+  /* Pehli close latest Level 2 ke paar = Watch candle,
+     dusari close = MSS confirm — arrows inhi ko point karen */
+  const closeY=c=>c.side==='bull'?c.bodyTop:c.bodyBottom,
+   beyond=c=>up?closeY(c)>levelY:closeY(c)<levelY,
+   watchC=cs.find(c=>c.x>swingC.x&&beyond(c));
+  add.filter(i=>i.type==='arrow'&&i.color==='#7c3aed').forEach(a=>{
+   a.y2=levelY+dir*4;
+   if(a.x2<lvl.x1)a.x2=lvl.x1+29});
+  const mssTag=add.find(i=>i.type==='tag'&&
+   (i.text||'').startsWith('MSS \u2713')),
+   mssArrow=add.filter(i=>i.type==='arrow'&&
+    i.color==='#7c3aed').sort((a,b)=>b.x1-a.x1)[0];
+  if(mssTag&&name.includes('+MSS')){
+   mssTag.y=levelY+dir*80;
+   if(mssArrow)mssArrow.y1=mssTag.y-dir*18}
+  const watchArrow=add.find(i=>i.type==='arrow'&&
+   i.color==='#d97706');
+  if(watchArrow&&watchC){
+   watchArrow.x2=watchC.x+29;
+   watchArrow.y2=levelY+dir*2}
  };
  if(ex>1||isAccDist){
   const swapPairs=[['HH','LL'],['HL','LH'],['Bullish','Bearish'],['bullish','bearish'],
@@ -1240,8 +1294,9 @@ function template(name,ex=1){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),
   /* Title par example number + type ka pehla lafz saaf likha aye */
   const titleTag=add.find(i=>i.type==='tag'&&/^[A-Z][A-Z +\-—\/]{4,}$/.test(i.text||''));
   if(titleTag)titleTag.text+=' \u2022Ex'+ex+' '+exList[ex-1].split(' ')[0];
-  pruneFalseBreakLabels(); /* jhoota BOS/ChoCH/MSS pehle hatao */
-  pruneFalseSwingLabels(); /* jhoota HH/HL/LH/LL bhi hatao (pic 2) */
+  pruneFalseSwingLabels(); /* jhoota HH/HL/LH/LL hatao (pic 2) */
+  fixLatestLevel2(); /* Level 2 latest confirm HL/LH se (pic 2) */
+  pruneFalseBreakLabels(); /* jhoota BOS/ChoCH/MSS hatao */
   snapLineLabels(); /* resolver se pehle, warna HH dhakel jata hai */
   /* Label takrao theek karo: title lamba hone ya merge/insert se
      jo tags takrayen, unhe saaf jagah dhakelo (top lane me right,
@@ -1278,8 +1333,8 @@ function template(name,ex=1){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),
    if(b.x1<tb.x2-2&&tb.x1<b.x2-2&&b.y1<tb.y2-2&&tb.y1<b.y2-2)
     t.x=tb.x1-w-2});
  }
- if(!(ex>1||isAccDist)){pruneFalseBreakLabels();
-  pruneFalseSwingLabels();snapLineLabels()}
+ if(!(ex>1||isAccDist)){pruneFalseSwingLabels();
+  fixLatestLevel2();pruneFalseBreakLabels();snapLineLabels()}
  items.push(...add);selectedIds.clear();lastSelSig='';setTool('select');save();schedule();
  hint.textContent=name+' Ex '+ex+' ('+exList[ex-1]+') template lag gaya. ▶ Step Play se candle ek ek karke dekho, ya drag karke badlo.';}
 
@@ -1374,12 +1429,13 @@ function runSelfTest(){
      .sort((a,b2)=>Math.abs(a.y1-cy)-Math.abs(b2.y1-cy))[0];
    if(!cand){n++;return}
    const up=cy<cand.y1,need=t.text.startsWith('MSS')?2:1,
+    insideNeed=t.text.startsWith('MSS')?1:2,
     x1=Math.min(cand.x1,cand.x2),x2=Math.max(cand.x1,cand.x2),
     beyond=c=>up?closeY(c)<cand.y1:closeY(c)>cand.y1;
    let inside=0,qual=0;
    cs2.filter(c=>c.x>x1+1&&c.x<=x2+2).forEach(c=>{
     if(!beyond(c)){if(qual===0)inside++}
-    else if(inside>=2)qual++});
+    else if(inside>=insideNeed)qual++});
    if(qual<need)n++});
   return n};
  /* Jhoota HH/HL/LH/LL audit (Rayyan pic 1/2, 27 Dec): har swing
@@ -1419,6 +1475,43 @@ function runSelfTest(){
     return t.color===l.color&&cx>=x1-12&&cx<=x2+12&&
      gap>=0&&gap<=16});
    if(!has)n++});
+  return n};
+ /* Latest Level 2 audit (Rayyan pic 1/2, 27 Dec): jo latest
+    wala Level 2 hoga wahi lena hai — MSS template me Level 2
+    line sab se latest confirm HL/LH candle se shuru ho, usi
+    ke extreme par ho, purane HL/LH par lambi line na rahe.
+    MSS/Watch arrows bhi latest line / pehli close ko point
+    karen. Deep leg ke baad naya HL confirm ho to purana
+    Level 2 istemal karna galti hai (pic 1). */
+ const latestLevel2Issues=nm=>{
+  if(!(nm.includes('+MSS')||nm==='Sweep Reversal'))return 0;
+  const swingTags=items.filter(i=>i.type==='tag'&&
+   (i.text==='HL'||i.text==='LH'));
+  if(!swingTags.length)return 1;
+  const latest=swingTags.slice().sort((a,b)=>b.x-a.x)[0],
+   up=latest.text==='HL',
+   cs2=items.filter(i=>i.type==='candle').sort((a,b)=>a.x-b.x),
+   swingC=cs2.slice().sort((a,b)=>
+    Math.abs(a.x-(latest.x+15))-Math.abs(b.x-(latest.x+15)))[0],
+   lvl=items.find(i=>i.type==='line'&&!i.vol&&i.dash&&
+    i.y1===i.y2&&i.color==='#7c3aed');
+  if(!swingC||!lvl)return 1;
+  const levelY=up?swingC.lowY:swingC.highY;
+  let n=0;
+  if(Math.abs(lvl.x1-swingC.x)>.01)n++;
+  if(Math.abs(lvl.y1-levelY)>.01)n++;
+  if(lvl.x2<cs2[cs2.length-1].x)n++;
+  const closeY=c=>c.side==='bull'?c.bodyTop:c.bodyBottom,
+   beyond=c=>up?closeY(c)>levelY:closeY(c)<levelY,
+   watchC=cs2.find(c=>c.x>swingC.x&&beyond(c)),
+   closes=cs2.filter(c=>c.x>swingC.x&&beyond(c)).length;
+  if(!watchC||closes<2)n++;
+  if(nm.includes('+MSS')){
+   items.filter(i=>i.type==='arrow'&&i.color==='#7c3aed')
+    .forEach(a=>{if(Math.abs(a.y2-(levelY+(up?4:-4)))>6)n++});
+   const wa=items.find(i=>i.type==='arrow'&&i.color==='#d97706');
+   if(!wa||!watchC||Math.abs(wa.x2-(watchC.x+29))>6||
+    Math.abs(wa.y2-levelY)>6)n++}
   return n};
  try{
   const names=TEMPLATE_NAMES;
@@ -1675,6 +1768,9 @@ function runSelfTest(){
     swingLabelIssues()===0,swingLabelIssues()+' jhoote swing label');
    ok(name+': missing BOS label nahi, retracement + close break par BOS lazmi (pic 2)',
     bosMissingIssues()===0,bosMissingIssues()+' missing BOS');
+   if(name.includes('+MSS')||name==='Sweep Reversal')
+    ok(name+': Level 2 latest confirm HL/LH se, purana nahi (pic 2)',
+     latestLevel2Issues(name)===0,latestLevel2Issues(name)+' issues');
   });
   /* ---- Har template ke saare examples (Ex 2/3/4) bhi check ----
      Har example: candles, volume, geometry, labels overlap nahi,
@@ -1725,6 +1821,9 @@ function runSelfTest(){
      swingLabelIssues()===0,swingLabelIssues()+' jhoote swing label');
     ok(name+' Ex '+ex+': missing BOS label nahi, retracement + close break par BOS lazmi (pic 2)',
      bosMissingIssues()===0,bosMissingIssues()+' missing BOS');
+    if(name.includes('+MSS')||name==='Sweep Reversal')
+     ok(name+' Ex '+ex+': Level 2 latest confirm HL/LH se, purana nahi (pic 2)',
+      latestLevel2Issues(name)===0,latestLevel2Issues(name)+' issues');
     const hs2=vs.map(v=>v.h).sort((a,b)=>a-b);
     ok(name+' Ex '+ex+': volume climax saaf zyada',
      hs2.length&&hs2[hs2.length-1]>=hs2[Math.floor(hs2.length/2)]*1.15&&
@@ -1874,21 +1973,21 @@ function runSelfTest(){
      Level 2/MSS/Watch arrow labels saaf jagah par hain.
      Downtrend mirror me teesra BOS + teesra LH. */
   items=[];page().items=items;template('Uptrend+MSS',4);
-  ok('Uptrend+MSS Ex 4: teesra BOS line par + teesra HL confirm, arrow labels saaf (pic 2)',
+  ok('Uptrend+MSS Ex 4: teesra BOS + teesra HL, Level 2 latest HL se chhoti line, arrow saaf (pic 2)',
    items.filter(i=>i.type==='tag'&&i.text==='BOS').length===3&&
    items.filter(i=>i.type==='tag'&&i.text==='HL').length===3&&
    items.filter(i=>i.type==='arrow').length===3&&
    bosMissingIssues()===0&&breakLabelIssues()===0&&
-   swingLabelIssues()===0,
+   swingLabelIssues()===0&&latestLevel2Issues('Uptrend+MSS')===0,
    items.filter(i=>i.type==='tag'&&i.text==='BOS').length+' BOS, '+
    items.filter(i=>i.type==='tag'&&i.text==='HL').length+' HL');
   items=[];page().items=items;template('Downtrend+MSS',4);
-  ok('Downtrend+MSS Ex 4: teesra BOS line par + teesra LH confirm, arrow labels saaf (pic 2)',
+  ok('Downtrend+MSS Ex 4: teesra BOS + teesra LH, Level 2 latest LH se chhoti line, arrow saaf (pic 2)',
    items.filter(i=>i.type==='tag'&&i.text==='BOS').length===3&&
    items.filter(i=>i.type==='tag'&&i.text==='LH').length===3&&
    items.filter(i=>i.type==='arrow').length===3&&
    bosMissingIssues()===0&&breakLabelIssues()===0&&
-   swingLabelIssues()===0,
+   swingLabelIssues()===0&&latestLevel2Issues('Downtrend+MSS')===0,
    items.filter(i=>i.type==='tag'&&i.text==='BOS').length+' BOS, '+
    items.filter(i=>i.type==='tag'&&i.text==='LH').length+' LH');
   items=[];page().items=items;template('Uptrend+MSS',1);
@@ -2515,7 +2614,7 @@ function runSelfTest(){
   items=[tvLong];page().items=items;selectedIds=new Set([tvLong.id]);
   openTradeSettings(tvLong);
   const findInPanel=id=>{let found=null;
-   const walk=el=>{el.children.forEach(c=>{
+   const walk=el=>{[...el.children].forEach(c=>{
     if(c.id===id)found=c;walk(c)})};
    walk($('tradePanel'));return found};
   const tpInpEl=findInPanel('tradeTpInp'),
