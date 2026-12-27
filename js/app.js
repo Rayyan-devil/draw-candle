@@ -641,8 +641,8 @@ function drawItem(it,now){
    khud marking lagata hai — BOS line+label, HH/HL/LH/LL sirf
    confirm par, latest Level 2, MSS (pehli close Watch, dusari
    MSS confirm), ChoCH (bara move, LH ke baad 1 close, wave
-   0-5), Sweep, Liquidity Pool, FVG, OB, trendline, MSS ke baad
-   estimated retest. Rules sakht hain: swing confirm =
+   0-5), Sweep, Liquidity Pool, FVG, OB, Supply/Demand zone,
+   trendline, MSS ke baad estimated retest. Rules sakht hain: swing confirm =
    retracement + CLOSE break, wick kabhi saboot nahi, jhoota
    label nahi aur confirm wala missing bhi nahi.
    Marks alag layer hain — items me nahi jate, save nahi hote,
@@ -667,7 +667,7 @@ function autoCandles(list){
  out.forEach((c,i)=>c.i=i);return out}
 function autoDetectMarks(list){
  const cs=autoCandles(list),marks=[];
- const res={marks,trend:'range',summary:'🤖 Auto: candle draw karo',bos:0,mss:false,watch:false,choch:false,level2:null};
+ const res={marks,trend:'range',summary:'🤖 Auto: candle draw karo',bos:0,mss:false,watch:false,choch:false,level2:null,zones:[]};
  if(cs.length<3)return res;
  const ranges=cs.map(c=>Math.max(4,c.h-c.l)).sort((a,b)=>a-b);
  const med=ranges[Math.floor(ranges.length/2)]||40;
@@ -783,6 +783,54 @@ function autoDetectMarks(list){
   marks.push({kind:'zone',x1:c.x-c.w/2,y1:f.y1,
    x2:Math.min(cs[cs.length-1].x,c.x+slot*5),y2:f.y2,
    color:f.dir>0?'#06b6d4':'#f59e0b',text:'FVG'})});
+ /* --- Supply / Demand zone: 2-4 chhoti base candles ke baad
+    displacement close base ke paar. Ek opposite candle OB hai,
+    Supply/Demand us se alag base zone hai. Box origin base se
+    lamba right tak jata hai; price wapas zone test kare to
+    halka, far side ke paar CLOSE ho jaye to mitigated halka
+    dashed — purana zone fresh jaisa nahi dikhega. --- */
+ const sdCandidates=[];
+ for(let d=2;d<cs.length;d++){const disp=cs[d],dispBody=Math.abs(disp.c-disp.o);
+  if(dispBody<med*.62)continue;
+  for(let len=4;len>=2;len--){if(d-len<0)continue;
+   const base=cs.slice(d-len,d);
+   const baseHigh=Math.max(...base.map(c=>c.h));
+   const baseLow=Math.min(...base.map(c=>c.l));
+   const proximalUp=Math.max(...base.map(c=>Math.max(c.o,c.c)));
+   const proximalDown=Math.min(...base.map(c=>Math.min(c.o,c.c)));
+   if(baseHigh-baseLow>med*1.3||base.some(c=>
+    Math.abs(c.c-c.o)>Math.max(14,med*.58)||c.h-c.l>med*1.08))continue;
+   let zoneDir=0;
+   if(disp.bull&&disp.c>=baseHigh+thr*.3&&disp.o<=proximalUp+thr)zoneDir=1;
+   else if(!disp.bull&&disp.c<=baseLow-thr*.3&&disp.o>=proximalDown-thr)zoneDir=-1;
+   if(!zoneDir)continue;
+   sdCandidates.push({dir:zoneDir,baseStart:base[0].i,baseEnd:base[base.length-1].i,
+    dispI:d,baseHigh,baseLow,proximal:zoneDir>0?proximalUp:proximalDown,
+    distal:zoneDir>0?baseLow:baseHigh,strength:dispBody});
+   break}}
+ const sdLatest={};
+ sdCandidates.forEach(z=>{const old=sdLatest[z.dir];
+  if(!old||z.dispI>=old.dispI)sdLatest[z.dir]=z});
+ [sdLatest[1],sdLatest[-1]].filter(Boolean).forEach(z=>{
+  let mitigated=false,tested=false,mitI=null;
+  for(let k=z.dispI+1;k<cs.length;k++){const c=cs[k];
+   if(z.dir>0?c.c<z.distal:c.c>z.distal){mitigated=true;mitI=k;break}
+   if(z.dir>0?c.l<=z.proximal&&c.c>=z.distal:
+      c.h>=z.proximal&&c.c<=z.distal)tested=true}
+  const name=z.dir>0?'Demand':'Supply';
+  const text=name+(mitigated?' mitigated':tested?' tested':'');
+  const origin=cs[z.baseStart];
+  const x1=origin.x-origin.w/2;
+  const x2=mitigated?Math.max(x1+slot*2.2,cs[mitI].x+slot*.4)
+   :Math.max(cs[cs.length-1].x+slot*2.2,x1+slot*4);
+  const mark={kind:'zone',zoneType:name.toLowerCase(),originI:z.baseStart,
+   baseEndI:z.baseEnd,dispI:z.dispI,mitigated,tested,
+   x1,y1:z.dir>0?-z.proximal:-z.distal,x2,
+   y2:z.dir>0?-z.distal:-z.proximal,
+   color:z.dir>0?'#10b981':'#ef4444',text,
+   alpha:mitigated?.045:tested?.09:.16,dashed:mitigated||tested,
+   labelInside:true};
+  marks.push(mark);res.zones.push(mark)});
  /* --- Liquidity pool: barabar highs/lows --- */
  const poolDone=new Set();
  for(let s=0;s<swings.length;s++)for(let t=s+2;t<swings.length;t++){
@@ -841,6 +889,7 @@ function autoDetectMarks(list){
    summaryParts.push('1st close Level 2 paar — sirf Watch, MSS nahi');
   }else summaryParts.push('Level 2 latest wala laga hai');
  }
+ res.zones.forEach(z=>summaryParts.push(z.text+' zone'));
  res.summary='🤖 Auto: '+(res.trend==='up'?'Uptrend':res.trend==='down'?
   'Downtrend':'Range / structure ban raha hai')+
   (res.bos?' • BOS ×'+res.bos:'')+
@@ -872,12 +921,16 @@ function drawAutoDetect(list){
    ctx.lineWidth=m.thin?2:2.4;ctx.setLineDash(m.thin?[]:[10,7]);
    ctx.beginPath();ctx.moveTo(m.x1,m.y1);ctx.lineTo(m.x2,m.y2);
    ctx.stroke();ctx.setLineDash([])}
-  else if(m.kind==='zone'){ctx.fillStyle=rgba(m.color,.16);
+  else if(m.kind==='zone'){ctx.fillStyle=rgba(m.color,
+    typeof m.alpha==='number'?m.alpha:.16);
    ctx.strokeStyle=m.color;ctx.lineWidth=1.8;
+   ctx.setLineDash(m.dashed?[7,5]:[]);
    const x=Math.min(m.x1,m.x2),y=Math.min(m.y1,m.y2);
    ctx.beginPath();ctx.roundRect(x,y,Math.abs(m.x2-m.x1),
-    Math.abs(m.y2-m.y1),4);ctx.fill();ctx.stroke();
-   if(m.text)label(m.text,x+5,y-6,m.color)}
+    Math.abs(m.y2-m.y1),4);ctx.fill();ctx.stroke();ctx.setLineDash([]);
+   if(m.text&&m.labelInside)label(m.text,x+Math.abs(m.x2-m.x1)-5,
+    y+Math.min(17,Math.max(12,Math.abs(m.y2-m.y1)/2+5)),m.color,'right');
+   else if(m.text)label(m.text,x+5,y-6,m.color)}
   else if(m.kind==='wave'){ctx.strokeStyle=m.color;ctx.lineWidth=2;
    ctx.fillStyle=dark?'rgba(15,23,42,.9)':'rgba(255,255,255,.92)';
    ctx.beginPath();ctx.arc(m.x,m.y,11,0,Math.PI*2);ctx.fill();ctx.stroke();
