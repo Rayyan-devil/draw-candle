@@ -31,7 +31,7 @@ let playState=null,suppressPlayFilter=false;
 let voiceRecorder=null,voiceChunks=[],voiceStream=null,voiceStartedAt=0,voiceStopTimer=null;
 let voiceAudio=null,playingVoiceId=null;
 let autoNextBtn,splitBtn,priceScaleBtn,voiceBtn,priceBaseInp,priceUnitInp;
-let autoDetectOn=false,autoDetectBtn=null,autoDetectCache={key:'',res:null}; /* 🤖 default OFF */
+let autoDetectOn=false,autoDetectBtn=null,autoDetectCache={key:'',res:null},autoDetectSummary=''; /* 🤖 default OFF */
 
 let fibDefaults={retr:factoryFibLevels('retr'),trend:factoryFibLevels('trend')};
 let fibDefaultOpts={retr:{showArea:true,showLabels:true,extendLines:false},trend:{showArea:true,showLabels:true,extendLines:false}};
@@ -856,6 +856,7 @@ function drawAutoDetect(list){
  const key=cs.map(c=>[c.x,c.bodyTop,c.bodyBottom,c.highY,c.lowY,c.side].join(',')).join('|');
  if(key!==autoDetectCache.key)autoDetectCache={key,res:autoDetectMarks(list)};
  const res=autoDetectCache.res;let drawn=0;
+ if(!exporting&&res.summary!==autoDetectSummary){autoDetectSummary=res.summary;hint.textContent=res.summary+' — OFF karne par marking saaf, drawing waisi hi.'}
  /* Jo label user/template pehle se laga chuka hai wahi dobara nahi */
  const existing=(list||[]).filter(it=>it.type==='tag'||it.type==='text');
  ctx.save();
