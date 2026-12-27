@@ -897,6 +897,46 @@ function template(name,ex=1){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),
  const exList=TEMPLATE_EXAMPLES[name]||['Normal'];
  ex=Math.max(1,Math.min(exList.length,ex|0||1));
  const isAccDist=(name==='Accumulation'||name==='Distribution');
+ /* JHOOTA BOS/ChoCH/MSS label hatao (Rayyan pic 1/2, 27 Dec):
+    Uptrend Ex2 Tez me pehla BOS label aisi jagah tha jahan break
+    close hua hi nahi tha — Tez merge me HH ke baad retracement
+    ek merged doji me simat gayi, swing/retracement tartib saaf
+    nahi bachi. Rule: label sirf tab rahe jab us ki apni dashed
+    line ke hisse ke ANDAR asal saboot ho — origin swing ke baad
+    kam az kam 2 candles line ke andar (retracement tartib), phir
+    BOS/ChoCH ke liye 1 candle CLOSE line ke paar, MSS ke liye
+    2 closes paar. Wick paar jana saboot nahi. Saboot na ho to
+    label BHI gayab aur us ki line BHI gayab (MSS wali Level 2
+    line apne Level 2 label ke saath rehti hai, sirf MSS label
+    jata hai). Ye check har template/example par chalta hai. */
+ const pruneFalseBreakLabels=()=>{
+  const cs=add.filter(i=>i.type==='candle').sort((a,b)=>a.x-b.x),
+   closeY=c=>c.side==='bull'?c.bodyTop:c.bodyBottom;
+  add.filter(i=>i.type==='tag'&&
+   ['BOS','ChoCH','MSS \u2713'].includes(i.text)).forEach(t=>{
+   const fs=t.fs||17,w=(t.text||'').length*fs*.62+14,
+    cx=t.x-7+w/2,cy=t.y-fs/2,
+    lines=add.filter(i=>i.type==='line'&&!i.vol&&i.dash&&
+     i.y1===i.y2&&i.color===t.color),
+    inSeg=lines.filter(i=>cx>=Math.min(i.x1,i.x2)&&
+     cx<=Math.max(i.x1,i.x2)),
+    cand=(inSeg.length?inSeg:lines.filter(i=>
+     cx>=Math.min(i.x1,i.x2)-60&&cx<=Math.max(i.x1,i.x2)+60))
+     .sort((a,b)=>Math.abs(a.y1-cy)-Math.abs(b.y1-cy))[0];
+   let valid=false;
+   if(cand){const up=cy<cand.y1,need=t.text.startsWith('MSS')?2:1,
+     x1=Math.min(cand.x1,cand.x2),x2=Math.max(cand.x1,cand.x2),
+     beyond=c=>up?closeY(c)<cand.y1:closeY(c)>cand.y1;
+    let inside=0,qual=0;
+    cs.filter(c=>c.x>x1+1&&c.x<=x2+2).forEach(c=>{
+     if(!beyond(c)){if(qual===0)inside++}
+     else if(inside>=2)qual++});
+    valid=qual>=need}
+   if(!valid){add.splice(add.indexOf(t),1);
+    if(cand&&!(t.text.startsWith('MSS')&&
+     add.some(i=>i.type==='tag'&&(i.text||'').includes('Level 2'))))
+     add.splice(add.indexOf(cand),1)}});
+ };
  /* BOS/ChoCH/MSS label snap (Rayyan pic 2, 27 Dec) — neeche function hai */
  const snapLineLabels=()=>{
   /* BOS/ChoCH/MSS label snap (Rayyan pic 2, 27 Dec): har example
@@ -1062,6 +1102,7 @@ function template(name,ex=1){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),
   /* Title par example number + type ka pehla lafz saaf likha aye */
   const titleTag=add.find(i=>i.type==='tag'&&/^[A-Z][A-Z +\-—\/]{4,}$/.test(i.text||''));
   if(titleTag)titleTag.text+=' \u2022Ex'+ex+' '+exList[ex-1].split(' ')[0];
+  pruneFalseBreakLabels(); /* jhoota BOS/ChoCH/MSS pehle hatao */
   snapLineLabels(); /* resolver se pehle, warna HH dhakel jata hai */
   /* Label takrao theek karo: title lamba hone ya merge/insert se
      jo tags takrayen, unhe saaf jagah dhakelo (top lane me right,
@@ -1098,7 +1139,7 @@ function template(name,ex=1){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),
    if(b.x1<tb.x2-2&&tb.x1<b.x2-2&&b.y1<tb.y2-2&&tb.y1<b.y2-2)
     t.x=tb.x1-w-2});
  }
- if(!(ex>1||isAccDist))snapLineLabels();
+ if(!(ex>1||isAccDist)){pruneFalseBreakLabels();snapLineLabels()}
  items.push(...add);selectedIds.clear();lastSelSig='';setTool('select');save();schedule();
  hint.textContent=name+' Ex '+ex+' ('+exList[ex-1]+') template lag gaya. ▶ Step Play se candle ek ek karke dekho, ya drag karke badlo.';}
 
@@ -1166,6 +1207,36 @@ function runSelfTest(){
     .map(l=>({l,gap:l.y1<b.y1?b.y1-l.y1:l.y1>b.y2?l.y1-b.y2:-1}))
     .sort((a,b2)=>a.gap-b2.gap);
    if(!cand.length||cand[0].gap<0||cand[0].gap>16)n++});
+  return n};
+ /* Jhoota BOS/ChoCH/MSS audit (Rayyan pic 1/2, 27 Dec): har label
+    ke peeche asal close break saboot lazmi hai — origin swing ke
+    baad kam az kam 2 candles line ke andar (retracement tartib),
+    phir BOS/ChoCH 1 close paar, MSS 2 closes paar, sab line ke
+    hisse ke andar. Uptrend Ex2 Tez ka pehla BOS isi liye gaya:
+    wahan retracement ek merged doji me simat gayi thi, break
+    wali jagah par BOS tha hi nahi. Wick saboot nahi. */
+ const breakLabelIssues=()=>{let n=0;
+  const cs2=items.filter(i=>i.type==='candle').sort((a,b)=>a.x-b.x),
+   closeY=c=>c.side==='bull'?c.bodyTop:c.bodyBottom,
+   ls2=items.filter(i=>i.type==='line'&&!i.vol&&i.dash&&i.y1===i.y2);
+  items.filter(i=>i.type==='tag'&&
+   ['BOS','ChoCH','MSS \u2713'].includes(i.text)).forEach(t=>{
+   const b=tagBox(t),cx=(b.x1+b.x2)/2,cy=(b.y1+b.y2)/2,
+    lines=ls2.filter(l=>l.color===t.color),
+    inSeg=lines.filter(l=>cx>=Math.min(l.x1,l.x2)&&
+     cx<=Math.max(l.x1,l.x2)),
+    cand=(inSeg.length?inSeg:lines.filter(l=>
+     cx>=Math.min(l.x1,l.x2)-60&&cx<=Math.max(l.x1,l.x2)+60))
+     .sort((a,b2)=>Math.abs(a.y1-cy)-Math.abs(b2.y1-cy))[0];
+   if(!cand){n++;return}
+   const up=cy<cand.y1,need=t.text.startsWith('MSS')?2:1,
+    x1=Math.min(cand.x1,cand.x2),x2=Math.max(cand.x1,cand.x2),
+    beyond=c=>up?closeY(c)<cand.y1:closeY(c)>cand.y1;
+   let inside=0,qual=0;
+   cs2.filter(c=>c.x>x1+1&&c.x<=x2+2).forEach(c=>{
+    if(!beyond(c)){if(qual===0)inside++}
+    else if(inside>=2)qual++});
+   if(qual<need)n++});
   return n};
  try{
   const names=TEMPLATE_NAMES;
@@ -1416,6 +1487,8 @@ function runSelfTest(){
     chochLabelIssues()===0,chochLabelIssues()+' issues');
    ok(name+': BOS/ChoCH/MSS label line ke paas saaf (pic 2)',
     lineLabelIssues()===0,lineLabelIssues()+' issues');
+   ok(name+': jhoota BOS/ChoCH/MSS label nahi, har label ke peeche asal close break',
+    breakLabelIssues()===0,breakLabelIssues()+' jhoote label');
   });
   /* ---- Har template ke saare examples (Ex 2/3/4) bhi check ----
      Har example: candles, volume, geometry, labels overlap nahi,
@@ -1460,6 +1533,8 @@ function runSelfTest(){
      chochLabelIssues()===0,chochLabelIssues()+' issues');
     ok(name+' Ex '+ex+': BOS/ChoCH/MSS label line ke paas saaf (pic 2)',
      lineLabelIssues()===0,lineLabelIssues()+' issues');
+    ok(name+' Ex '+ex+': jhoota BOS/ChoCH/MSS label nahi, har label ke peeche asal close break',
+     breakLabelIssues()===0,breakLabelIssues()+' jhoote label');
     const hs2=vs.map(v=>v.h).sort((a,b)=>a-b);
     ok(name+' Ex '+ex+': volume climax saaf zyada',
      hs2.length&&hs2[hs2.length-1]>=hs2[Math.floor(hs2.length/2)]*1.15&&
@@ -1569,6 +1644,14 @@ function runSelfTest(){
   });
   ok('Examples kul (Ex1 समेत) 44+',exTotal+TEMPLATE_NAMES.length>=44,
    (exTotal+TEMPLATE_NAMES.length)+' examples');
+  /* Rayyan pic 1/2 (27 Dec): Uptrend Ex2 Tez me pehla BOS tha hi
+     nahi, sirf doosra BOS line par rahega — ek hi BOS label+line */
+  items=[];page().items=items;template('Uptrend',2);
+  ok('Uptrend Ex 2: sirf doosra BOS, pehla jhoota BOS label+line gayab (pic 2)',
+   items.filter(i=>i.type==='tag'&&i.text==='BOS').length===1&&
+   items.filter(i=>i.type==='line'&&!i.vol&&i.dash&&
+    i.color==='#2563eb').length===1&&breakLabelIssues()===0,
+   items.filter(i=>i.type==='tag'&&i.text==='BOS').length+' BOS label');
   /* Mirror examples asal opposite type hon, sirf naam na badla ho */
   items=[];page().items=items;template('Flag',2);
   ok('Flag Ex 2: BEAR FLAG title',items.some(i=>i.type==='tag'&&(i.text||'').includes('BEAR FLAG')));
