@@ -254,7 +254,15 @@ function template(name,ex=1){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),
      Uptrend me line ke upar, Downtrend mirror me line ke neeche —
      hamesha break wali taraf, khaali jagah me, candle par nahi. */
   tagSide('BOS',X(4)+18,dir*28,flip('above',dir),col);
-  if(!mss)tagSide('BOS',X(7)+34,dir*-8,flip('above',dir),col);
+  /* Doosra BOS bhi lazmi hai (Rayyan pic 1/2, 27 Dec Ex4 Deep):
+     sell ki doosri candle pehli candle ke neeche CLOSE kare to
+     retracement confirm, phir HH ke paar CLOSE ho to HL confirm
+     aur BOS confirm — MSS template me bhi ye label nahi chhupega.
+     Pehle ye sirf Uptrend/Downtrend me tha, MSS me doosri BOS line
+     thi lekin label nahi tha (Ex2 Tez me to BOS hi gayab tha).
+     Jahan retracement + close break na ho wahan prune wala check
+     label+line hata deta hai. */
+  tagSide('BOS',X(7)+34,dir*-8,flip('above',dir),col);
   /* Neeche detail lane: volume label ke baad, do wajahen arrow ke saath */
   const dY=volBase+72;
   detail(up?'BOS: high ke paar CLOSE, sirf wick nahi'
@@ -266,11 +274,18 @@ function template(name,ex=1){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),
    x0-34,dY+36,'#64748b',X(6),volBase-58);
   /* --- Real MSS hissa: sirf Uptrend+MSS / Downtrend+MSS me --- */
   if(mss){
-   tag('Level 2 \u2713',X(9)-24,dir*88+(up?16:-2),'#7c3aed');
-   tag('Watch',X(12)-24,dir*150,'#d97706'); /* MSS label ke liye line paas jagah khaali */
-   /* MSS label Level 2 line ke bilkul paas break wali taraf —
-      pehle aakhri candle ke neeche chipka tha, line se door. */
-   tagSide('MSS \u2713',X(10)+20,dir*88,flip('below',dir),'#7c3aed');
+   /* Level 2 / MSS / Watch labels saaf jagah par arrow ke saath
+      (Rayyan pic 2, 27 Dec): Level 2 label neeche-left khaali
+      jagah me, arrow Level 2 line tak; MSS label line ke neeche
+      saaf, arrow line tak; Watch label right khaali jagah me,
+      arrow watch candle (1st close paar) tak. Pehle Level 2
+      label line par chipka tha. Downtrend mirror me sab ulta. */
+   tag('Level 2 \u2713',X(9)-60,dir*185,'#7c3aed');
+   arrow(X(9)+50,dir*170,X(11),dir*92,'#7c3aed');
+   tag('MSS \u2713',X(11)-20,dir*150,'#7c3aed');
+   arrow(X(11)+22,dir*132,X(11)+29,dir*92,'#7c3aed');
+   tag('Watch',X(13)+110,dir*10,'#d97706');
+   arrow(X(13)+103,dir*2,X(12)+29,dir*90,'#d97706');
    detail(up?'1st close Level 2 ke neeche — sirf watch, MSS nahi'
             :'1st close Level 2 ke upar — sirf watch, MSS nahi',
     x0+360,dY+36,'#d97706',X(12),dir*98);
@@ -348,6 +363,10 @@ function template(name,ex=1){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),
   detail('SWEEP: wick pool ke upar, close wapas neeche',X(9)-40,-172,'#0891b2',X(13),-112);
   tagSide('HL',X(3)-15,80,'below','#059669');
   tagSide('BOS',X(2)+24,32,'above','#2563eb'); /* BOS line ke upar saaf (pic 2) */
+  /* Doosra BOS bhi lazmi (Rayyan 27 Dec): retracement HL 18 ke
+     baad i8 doosre HH -34 ke paar CLOSE karti hai — HL confirm
+     ke saath BOS confirm label bhi line par hoga. */
+  tagSide('BOS',X(6)+24,-34,'above','#2563eb');
   tagSide('HH',X(5)-15,-34,'above','#059669');
   tagSide('HL',X(7)-15,18,'below','#059669');
   tagSide('HH',X(8)-15,-46,'above','#059669');
@@ -1035,7 +1054,10 @@ function template(name,ex=1){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),
      bilkul paas break wali taraf saaf jagah par rahe — line se
      7 units gap, candle/tag/volume/wave par charhe baghair.
      X line ke hisse par sab se qareebi saaf jagah chuni jati hai. */
-  add.filter(i=>i.type==='tag'&&['BOS','ChoCH','MSS \u2713'].includes(i.text))
+  add.filter(i=>i.type==='tag'&&['BOS','ChoCH','MSS \u2713'].includes(i.text)&&
+   /* +MSS me MSS label arrow ke saath saaf jagah par hai
+      (Rayyan pic 2) — use line par snap nahi karna. */
+   !(name.includes('+MSS')&&i.text.startsWith('MSS')))
   .forEach(t=>{const fs=t.fs||17,w=(t.text||'').length*fs*.62+14,
     cx=t.x-7+w/2,cy=t.y-fs/2;
    const lines2=add.filter(i=>i.type==='line'&&!i.vol&&i.dash&&i.y1===i.y2&&
@@ -1173,8 +1195,16 @@ function template(name,ex=1){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),
     p=Math.max(3,Math.floor(cs.length*.72)),
     prev=cs[p-1],next=cs[p],
     upOverall=cClose(cs[cs.length-1])<cClose(cs[0]),
-    sgn=upOverall?1:-1, /* test leg overall direction ke khilaf jati hai */
-    start=cClose(prev),deep=start+sgn*58,back=cOpen(next),nx=next.x;
+    /* +MSS me overall flat hai (reversal aakhir me) — deep leg
+       trend ki taraf jayegi: Uptrend me upar naya HH, Downtrend
+       me neeche naya LL, mirror tartib ek jaisi rahegi. */
+    sgn=name.includes('+MSS')?(name.startsWith('Uptrend')?-1:1)
+     :(upOverall?1:-1), /* test leg overall direction ke khilaf jati hai */
+    /* +MSS me deep extent thoda kam taake aakhri candle deep HH/LL
+       ke paar saaf CLOSE kare — pehle close bilkul HH par rukta
+       tha, BOS confirm saaf nahi tha (Rayyan pic 1/2). */
+    extent=name.includes('+MSS')?46:58,
+    start=cClose(prev),deep=start+sgn*extent,back=cOpen(next),nx=next.x;
    shiftRight(nx-dxc/2,3*dxc);
    addCandleVol(nx,start,deep-sgn*14,Math.min(start,deep)-8,Math.max(start,deep)+10,30,58);
    addCandleVol(nx+dxc,deep-sgn*14,deep-sgn*24,Math.min(deep-sgn*14,deep-sgn*24)-16,
@@ -1185,6 +1215,23 @@ function template(name,ex=1){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),
    sortedCandles().forEach((c,i)=>{if(i%3===0){
     c.highY=c.bodyTop-(c.bodyTop-c.highY)*1.7;
     c.lowY=c.bodyBottom+(c.lowY-c.bodyBottom)*1.7}});
+   if(name.includes('+MSS')){
+    /* Deep leg ki asal tartib (Rayyan pic 2): deep HH/LL, phir
+       sell/buy ki doosri candle pehli candle ke paar CLOSE kare
+       to retracement confirm, phir aakhri candle HH/LL ke paar
+       CLOSE kare to HL/LH confirm aur BOS confirm — teesra BOS
+       line par aur HL/LH label lazmi hai. */
+    const upM=name.startsWith('Uptrend'),cs2=sortedCandles(),
+     deepC=cs2[p],retrC=cs2[p+2],finC=cs2[p+3],
+     lvlY=upM?deepC.highY:deepC.lowY,
+     retrY=upM?retrC.lowY:retrC.highY;
+    add.push({...base(),type:'line',x1:deepC.x,y1:lvlY,
+     x2:finC.x+26,y2:lvlY,color:upM?'#2563eb':'#dc2626',dash:[7,5]});
+    tagSide('BOS',deepC.x+dxc,lvlY-y0,upM?'above':'below',
+     upM?'#2563eb':'#dc2626');
+    tagSide(upM?'HL':'LH',retrC.x-15,retrY-y0,upM?'below':'above',
+     upM?'#059669':'#dc2626');
+   }
   }
   /* Type wali detail note sab se neeche — difference saaf parha jaye */
   const maxTagY=Math.max(...add.filter(i=>i.type==='tag').map(i=>i.y));
@@ -1290,10 +1337,14 @@ function runSelfTest(){
     (pic 1 wali galti), line ke upar/paas saaf (pic 2). Gap
     label box se line tak 16 units se zyada na ho, line label
     box ko kaate bhi nahi, aur label ka x line ke hisse par ho. */
- const lineLabelIssues=()=>{let n=0;
+ const lineLabelIssues=(tplName)=>{let n=0;
   const ls2=items.filter(i=>i.type==='line'&&!i.vol&&i.dash&&i.y1===i.y2);
   items.filter(i=>i.type==='tag'&&
-   ['BOS','ChoCH','MSS \u2713'].includes(i.text)).forEach(t=>{
+   ['BOS','ChoCH','MSS \u2713'].includes(i.text)&&
+   /* +MSS me MSS label arrow ke saath saaf jagah par hai
+      (Rayyan pic 2) — line paas wala rule BOS/ChoCH par hai. */
+   !(tplName&&tplName.includes('+MSS')&&i.text.startsWith('MSS')))
+  .forEach(t=>{
    const b=tagBox(t),cx=(b.x1+b.x2)/2;
    const cand=ls2.filter(l=>l.color===t.color&&
     cx>=Math.min(l.x1,l.x2)-12&&cx<=Math.max(l.x1,l.x2)+12)
@@ -1341,6 +1392,34 @@ function runSelfTest(){
   return items.filter(i=>i.type==='tag'&&
    ['HH','HL','LH','LL'].includes(i.text)&&
    !swingLabelConfirmed(cs2,i)).length};
+ /* Missing BOS audit (Rayyan pic 1/2, 27 Dec Ex4 Deep): jahan
+    retracement confirm ke baad HH/LL ke paar CLOSE break ho
+    wahan BOS label line par lazmi hai — MSS me doosra BOS aur
+    Sweep me doosra BOS isi liye gaya tha. Har neeli/laal dashed
+    BOS line check hoti hai: line ke hisse me kam az kam 2
+    candles andar (retracement), phir 1 close paar, aur BOS
+    label ka center usi hisse par line ke paas (gap 16 tak). */
+ const bosMissingIssues=()=>{let n=0;
+  const cs2=items.filter(i=>i.type==='candle').sort((a,b)=>a.x-b.x),
+   closeY=c=>c.side==='bull'?c.bodyTop:c.bodyBottom,
+   bosTags=items.filter(i=>i.type==='tag'&&i.text==='BOS');
+  items.filter(i=>i.type==='line'&&!i.vol&&i.dash&&i.y1===i.y2&&
+   ['#2563eb','#dc2626'].includes(i.color)).forEach(l=>{
+   const x1=Math.min(l.x1,l.x2),x2=Math.max(l.x1,l.x2);
+   let confirmed=false;
+   [true,false].forEach(upBr=>{let inside=0;
+    cs2.filter(c=>c.x>x1+1&&c.x<=x2+2).forEach(c=>{
+     const beyond=upBr?closeY(c)<l.y1:closeY(c)>l.y1;
+     if(!beyond)inside++;
+     else if(inside>=2)confirmed=true})});
+   if(!confirmed)return;
+   const has=bosTags.some(t=>{const b=tagBox(t),
+     cx=(b.x1+b.x2)/2,
+     gap=l.y1<b.y1?b.y1-l.y1:l.y1>b.y2?l.y1-b.y2:-1;
+    return t.color===l.color&&cx>=x1-12&&cx<=x2+12&&
+     gap>=0&&gap<=16});
+   if(!has)n++});
+  return n};
  try{
   const names=TEMPLATE_NAMES;
   names.forEach(name=>{
@@ -1574,8 +1653,8 @@ function runSelfTest(){
    /* Geometry: har candle ki high body se upar, low body se neeche */
    ok(name+': candle geometry sahi (raw wick)',candles.every(cn=>
     cn.highY<cn.bodyTop&&cn.lowY>cn.bodyBottom&&cn.bodyBottom>cn.bodyTop));
-   ok(name+': detail arrows ki bheed nahi',
-    items.filter(i=>i.type==='arrow').length===0,
+   ok(name+': detail arrows ki bheed nahi (+MSS me sirf Level 2/MSS/Watch ke 3 arrow)',
+    items.filter(i=>i.type==='arrow').length===(name.includes('+MSS')?3:0),
     items.filter(i=>i.type==='arrow').length+' arrows');
    /* Overlap: koi label doosre label, candle body ya volume bar par na charhe */
    let tagTag=0,tagCandle=0,tagVol=0;
@@ -1589,11 +1668,13 @@ function runSelfTest(){
    if(isChoCH(name))ok(name+': ChoCH/HL label line+candle+wave se saaf, wave (0)-(5) nazar',
     chochLabelIssues()===0,chochLabelIssues()+' issues');
    ok(name+': BOS/ChoCH/MSS label line ke paas saaf (pic 2)',
-    lineLabelIssues()===0,lineLabelIssues()+' issues');
+    lineLabelIssues(name)===0,lineLabelIssues(name)+' issues');
    ok(name+': jhoota BOS/ChoCH/MSS label nahi, har label ke peeche asal close break',
     breakLabelIssues()===0,breakLabelIssues()+' jhoote label');
    ok(name+': jhoota HH/HL/LH/LL label nahi, har swing retracement + close break se confirm',
     swingLabelIssues()===0,swingLabelIssues()+' jhoote swing label');
+   ok(name+': missing BOS label nahi, retracement + close break par BOS lazmi (pic 2)',
+    bosMissingIssues()===0,bosMissingIssues()+' missing BOS');
   });
   /* ---- Har template ke saare examples (Ex 2/3/4) bhi check ----
      Har example: candles, volume, geometry, labels overlap nahi,
@@ -1625,8 +1706,8 @@ function runSelfTest(){
      txt.some(t=>t.includes('\u2022Ex'+ex+' '+lab.split(' ')[0]))&&
      txt.some(t=>t.startsWith('Ex '+ex+' type:'))&&
      tgs.filter(t=>t.fs===13).length>=3);
-    ok(name+' Ex '+ex+': arrows bheed nahi',
-     items.filter(i=>i.type==='arrow').length===0);
+    ok(name+' Ex '+ex+': arrows bheed nahi (+MSS me sirf 3 arrow labels)',
+     items.filter(i=>i.type==='arrow').length===(name.includes('+MSS')?3:0));
     let tt=0,tc=0,tv=0;const bx=tgs.map(tagBox);
     bx.forEach((b,i)=>{bx.forEach((o,j)=>{if(j>i&&overlap(b,o))tt++});
      cs.forEach(cn=>{const m=candleM(cn);
@@ -1637,11 +1718,13 @@ function runSelfTest(){
     if(isChoCH(name))ok(name+' Ex '+ex+': ChoCH/HL label line+candle+wave se saaf, wave (0)-(5) nazar',
      chochLabelIssues()===0,chochLabelIssues()+' issues');
     ok(name+' Ex '+ex+': BOS/ChoCH/MSS label line ke paas saaf (pic 2)',
-     lineLabelIssues()===0,lineLabelIssues()+' issues');
+     lineLabelIssues(name)===0,lineLabelIssues(name)+' issues');
     ok(name+' Ex '+ex+': jhoota BOS/ChoCH/MSS label nahi, har label ke peeche asal close break',
      breakLabelIssues()===0,breakLabelIssues()+' jhoote label');
     ok(name+' Ex '+ex+': jhoota HH/HL/LH/LL label nahi, har swing retracement + close break se confirm',
      swingLabelIssues()===0,swingLabelIssues()+' jhoote swing label');
+    ok(name+' Ex '+ex+': missing BOS label nahi, retracement + close break par BOS lazmi (pic 2)',
+     bosMissingIssues()===0,bosMissingIssues()+' missing BOS');
     const hs2=vs.map(v=>v.h).sort((a,b)=>a-b);
     ok(name+' Ex '+ex+': volume climax saaf zyada',
      hs2.length&&hs2[hs2.length-1]>=hs2[Math.floor(hs2.length/2)]*1.15&&
@@ -1784,6 +1867,41 @@ function runSelfTest(){
    swingLabelIssues()===0,
    items.filter(i=>i.type==='tag'&&i.text==='LL').length+' LL, '+
    items.filter(i=>i.type==='tag'&&i.text==='LH').length+' LH');
+  /* Rayyan pic 1/2 (27 Dec Ex4 Deep): sell ki doosri candle
+     pehli candle ke neeche CLOSE kare to retracement confirm,
+     phir HH ke paar CLOSE ho to HL confirm + BOS confirm.
+     MSS Ex4 me teesra BOS line par + teesra HL lazmi hai,
+     Level 2/MSS/Watch arrow labels saaf jagah par hain.
+     Downtrend mirror me teesra BOS + teesra LH. */
+  items=[];page().items=items;template('Uptrend+MSS',4);
+  ok('Uptrend+MSS Ex 4: teesra BOS line par + teesra HL confirm, arrow labels saaf (pic 2)',
+   items.filter(i=>i.type==='tag'&&i.text==='BOS').length===3&&
+   items.filter(i=>i.type==='tag'&&i.text==='HL').length===3&&
+   items.filter(i=>i.type==='arrow').length===3&&
+   bosMissingIssues()===0&&breakLabelIssues()===0&&
+   swingLabelIssues()===0,
+   items.filter(i=>i.type==='tag'&&i.text==='BOS').length+' BOS, '+
+   items.filter(i=>i.type==='tag'&&i.text==='HL').length+' HL');
+  items=[];page().items=items;template('Downtrend+MSS',4);
+  ok('Downtrend+MSS Ex 4: teesra BOS line par + teesra LH confirm, arrow labels saaf (pic 2)',
+   items.filter(i=>i.type==='tag'&&i.text==='BOS').length===3&&
+   items.filter(i=>i.type==='tag'&&i.text==='LH').length===3&&
+   items.filter(i=>i.type==='arrow').length===3&&
+   bosMissingIssues()===0&&breakLabelIssues()===0&&
+   swingLabelIssues()===0,
+   items.filter(i=>i.type==='tag'&&i.text==='BOS').length+' BOS, '+
+   items.filter(i=>i.type==='tag'&&i.text==='LH').length+' LH');
+  items=[];page().items=items;template('Uptrend+MSS',1);
+  ok('Uptrend+MSS Ex 1: doosra BOS line par lazmi, Level 2/MSS/Watch arrow labels (pic 2)',
+   items.filter(i=>i.type==='tag'&&i.text==='BOS').length===2&&
+   items.filter(i=>i.type==='arrow').length===3&&
+   bosMissingIssues()===0,
+   items.filter(i=>i.type==='tag'&&i.text==='BOS').length+' BOS');
+  items=[];page().items=items;template('Sweep Reversal',1);
+  ok('Sweep Ex 1: doosra BOS line par lazmi (retracement + close break)',
+   items.filter(i=>i.type==='tag'&&i.text==='BOS').length===2&&
+   bosMissingIssues()===0,
+   items.filter(i=>i.type==='tag'&&i.text==='BOS').length+' BOS');
   /* Mirror examples asal opposite type hon, sirf naam na badla ho */
   items=[];page().items=items;template('Flag',2);
   ok('Flag Ex 2: BEAR FLAG title',items.some(i=>i.type==='tag'&&(i.text||'').includes('BEAR FLAG')));
