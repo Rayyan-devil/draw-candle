@@ -5,14 +5,19 @@ HTML ka code HTML file me, CSS ka code CSS file me, JS ka code JS files me.
 Koi feature nahi toota — 25 templates, volume bars, Fib settings, Self Test,
 autosave backup, sab waisa hi hai.
 
-- **🤖 Auto Detect AI marking (v20261227.7, default OFF):**
+- **🤖 Auto Detect AI marking (v20261227.8, default OFF):**
   upar 🤖 Auto Detect button ON karo to candle draw karte hi
   har candle par khud marking lagegi jaisa MT5 bot dekhta hai:
   BOS line+label, HH/HL/LH/LL sirf confirm par (retracement +
   CLOSE break, wick saboot nahi), latest Level 2, pehli close
   paar = Watch, dusari close = MSS ✓, bara move + LH ke baad
   1 close = ChoCH + wave 0-5, Sweep, Liquidity Pool, FVG, OB,
-  trendline, MSS ke baad Est. Retest. Marks alag layer hain —
+  Supply/Demand zone, trendline, MSS ke baad Est. Retest.
+  Supply/Demand 2-4 chhoti base candles + displacement se
+  banta hai (ek opposite candle OB hi rahegi), box origin
+  base se lamba right tak, label box ke andar saaf right par.
+  Price zone test kare to halka, far side ke paar CLOSE ho
+  jaye to mitigated bohat halka dashed. Marks alag layer hain —
   items/save me nahi jate, user drawing kabhi nahi mit ti,
   OFF par saaf. Candle badlo/drag karo to marking real time
   update hoti hai.
@@ -262,7 +267,7 @@ kaam karna ho to ye folder wala project behtar hai (code saaf, alag alag).
 
 ## Cache / naya version (hard refresh nahi chahiye)
 
-**Maujooda version: v20261227.7** — ye number board par neeche left
+**Maujooda version: v20261227.8** — ye number board par neeche left
 zoom bar me bhi dikhta hai.
 
 User ko hard refresh (Ctrl+F5) karne ki zaroorat nahi. Sirf refresh
