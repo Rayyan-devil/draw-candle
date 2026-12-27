@@ -2689,6 +2689,36 @@ function runSelfTest(){
   ok('Auto Detect: bara move + LH ke baad 1 close ChoCH + wave',
    adChoch.choch&&adChoch.marks.some(m=>m.text==='ChoCH')&&
    adChoch.marks.some(m=>m.kind==='wave'));
+  const adDemand=autoDetectMarks(adC([[0,45,50,0],[45,90,95,40],
+   [90,98,102,86],[98,92,104,88],[92,100,105,90],
+   [100,155,160,98],[155,130,158,125],[130,102,135,96]]));
+  const adDemandZone=adDemand.zones.find(z=>z.zoneType==='demand');
+  ok('Auto Detect: Demand zone origin base se lamba, test par halka',
+   !!adDemandZone&&adDemandZone.originI===2&&
+   adDemandZone.text==='Demand tested'&&adDemandZone.tested&&
+   !adDemandZone.mitigated&&adDemandZone.alpha<.16&&
+   adDemandZone.x2-adDemandZone.x1>260&&adDemandZone.labelInside);
+  const adSupply=autoDetectMarks(adC([[200,155,200,150],
+   [155,110,160,105],[110,102,114,98],[102,108,112,96],
+   [108,100,110,95],[100,45,102,40],[45,70,75,42],
+   [70,98,104,65]]));
+  const adSupplyZone=adSupply.zones.find(z=>z.zoneType==='supply');
+  ok('Auto Detect: Supply zone origin base se lamba, test par halka',
+   !!adSupplyZone&&adSupplyZone.originI===2&&
+   adSupplyZone.text==='Supply tested'&&adSupplyZone.tested&&
+   !adSupplyZone.mitigated&&adSupplyZone.alpha<.16&&
+   adSupplyZone.x2-adSupplyZone.x1>260&&adSupplyZone.labelInside);
+  const adMitigated=autoDetectMarks(adC([[0,45,50,0],[45,90,95,40],
+   [90,98,102,86],[98,92,104,88],[92,100,105,90],
+   [100,155,160,98],[155,130,158,125],[130,102,135,96],
+   [102,80,105,75]]));
+  const adMitigatedZone=adMitigated.zones.find(z=>z.zoneType==='demand');
+  ok('Auto Detect: Demand mitigated close par bohat halka dashed',
+   !!adMitigatedZone&&adMitigatedZone.mitigated&&
+   adMitigatedZone.text==='Demand mitigated'&&
+   adMitigatedZone.alpha<=.05&&adMitigatedZone.dashed);
+  ok('Auto Detect: ek opposite candle OB hai, Supply/Demand nahi',
+   adRes.zones.length===0&&adRes.marks.some(m=>m.text==='OB'));
   const adItemsBefore=items.length;
   autoDetectOn=true;items=adUp;page().items=items;
   const adDrawn=drawAutoDetect(items);
