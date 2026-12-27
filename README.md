@@ -5,6 +5,15 @@ HTML ka code HTML file me, CSS ka code CSS file me, JS ka code JS files me.
 Koi feature nahi toota — 25 templates, volume bars, Fib settings, Self Test,
 autosave backup, sab waisa hi hai.
 
+- **🏷️ Impulse BOS sirf BOS (v20261227.10):** impulse chal rahi
+  ho, ek sell/buy candle bane lekin retracement confirm na ho
+  aur agli candle high/low ke paar CLOSE kar de to Auto Detect
+  sirf **BOS** lagayega — us ek opposite candle se **HL/LH,
+  naya Level 2 ya naya PDRA nahi** banega. Purana confirm
+  Level 2 ho to wahi latest confirm wala rahega. Retracement
+  confirm (engulfing / doosari opposite candle pehli ke
+  extreme paar close) ho tab hi HL/LH + Level 2 + PDRA.
+  MT5 bot v3.48 me bhi yahi rule hai.
 - **🎯 PDRA sirf Level 1/2 ke saamne (v20261227.9):** Auto Detect
   me FVG har jagah nahi dikhega. Jo PDRA (FVG/OB/Supply/Demand)
   Level 1 ya Level 2 ke saamne hai sirf wahi dikhega, har level
@@ -273,7 +282,7 @@ kaam karna ho to ye folder wala project behtar hai (code saaf, alag alag).
 
 ## Cache / naya version (hard refresh nahi chahiye)
 
-**Maujooda version: v20261227.9** — ye number board par neeche left
+**Maujooda version: v20261227.10** — ye number board par neeche left
 zoom bar me bhi dikhta hai.
 
 User ko hard refresh (Ctrl+F5) karne ki zaroorat nahi. Sirf refresh
