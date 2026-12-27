@@ -31,6 +31,7 @@ let playState=null,suppressPlayFilter=false;
 let voiceRecorder=null,voiceChunks=[],voiceStream=null,voiceStartedAt=0,voiceStopTimer=null;
 let voiceAudio=null,playingVoiceId=null;
 let autoNextBtn,splitBtn,priceScaleBtn,voiceBtn,priceBaseInp,priceUnitInp;
+let autoDetectOn=false,autoDetectBtn=null,autoDetectCache={key:'',res:null}; /* 🤖 default OFF */
 
 let fibDefaults={retr:factoryFibLevels('retr'),trend:factoryFibLevels('trend')};
 let fibDefaultOpts={retr:{showArea:true,showLabels:true,extendLines:false},trend:{showArea:true,showLabels:true,extendLines:false}};
@@ -274,6 +275,7 @@ addBtn(bar2,'🔗 Share Link',copyShareLink,'Poora board link me encode karke co
 voiceBtn=addBtn(bar2,'🎙 Voice Note',toggleVoiceRecord,'Voice record karke board par lagao — browser permission mangega');
 addDiv(bar2);
 tvBtn=addBtn(bar2,'📈 TV Chart ON',()=>setTvMode(!tvMode),'TradingView jaisa chart: crosshair dashed lines, right price scale, neeche time scale, har candle ka apna slot area');
+autoDetectBtn=addBtn(bar2,'🤖 Auto Detect OFF',()=>setAutoDetect(!autoDetectOn),'AI marking: candle draw karo, BOS/MSS/ChoCH/Level 2 khud lagega — default OFF, tumhari drawing nahi mitegi');
 const qtyLab=document.createElement('label');qtyLab.className='sliderLab';
 qtyLab.title='Position Qty (lot) — gold: 1 lot = 100 oz, Stop/Target amount isi hisaab se ayega. Selected position par bhi lag jayega';
 qtyInp=document.createElement('input');qtyInp.type='number';qtyInp.min='0.01';qtyInp.step='0.01';qtyInp.value=tradeQty;
@@ -337,6 +339,7 @@ const ACTIONS=[
  ['🔗 Share Link copy karo',copyShareLink],
  ['🎙 Voice Note record karo',toggleVoiceRecord],
  ['📈 TV Chart crosshair/price/time scale ON/OFF',()=>setTvMode(!tvMode)],
+ ['🤖 Auto Detect AI marking BOS/MSS/ChoCH ON/OFF',()=>setAutoDetect(!autoDetectOn)],
  ['🎯 Position Setting (TP/Entry/SL price + lot)',()=>openTradeSettings()],['╱ Trend Fib (A-B-C)',()=>setTool('fibtrend')],['❓ Shortcuts / Madad',()=>$('help').style.display='flex']];
 let searchSelIdx=0,searchResults=[];
 function openSearch(){$('searchOverlay').style.display='flex';$('searchInput').value='';
@@ -631,6 +634,264 @@ function drawItem(it,now){
    ctx.fillStyle=h.k==='green'?'#ecfdf5':h.k==='red'?'#fef2f2':'#2563eb';ctx.fill();});}
  ctx.restore();
 }
+
+/* ---------- 🤖 Auto Detect (AI marking, default OFF) ----------
+   Rayyan ki saari corrected knowledge ek engine me: candle draw
+   karo, engine har candle ko MT5 bot ki tarah parhta hai aur
+   khud marking lagata hai — BOS line+label, HH/HL/LH/LL sirf
+   confirm par, latest Level 2, MSS (pehli close Watch, dusari
+   MSS confirm), ChoCH (bara move, LH ke baad 1 close, wave
+   0-5), Sweep, Liquidity Pool, FVG, OB, trendline, MSS ke baad
+   estimated retest. Rules sakht hain: swing confirm =
+   retracement + CLOSE break, wick kabhi saboot nahi, jhoota
+   label nahi aur confirm wala missing bhi nahi.
+   Marks alag layer hain — items me nahi jate, save nahi hote,
+   user ki drawing kabhi nahi mit ti. OFF karo to saaf. */
+function setAutoDetect(v){autoDetectOn=!!v;autoDetectCache={key:'',res:null};
+ syncFeatureUI();save();schedule();
+ hint.textContent=autoDetectOn
+  ?'🤖 Auto Detect ON — candle draw karo, BOS/MSS/ChoCH/Level 2 marking khud lagegi har candle par. Tumhari drawing nahi mitegi.'
+  :'🤖 Auto Detect OFF — auto marking saaf, sirf tumhari drawing hai.'}
+function autoCandles(list){
+ const cs=(list||[]).filter(it=>it.type==='candle'&&!it.vol)
+  .map(it=>{const m=candleM(it);
+   const bull=it.side?it.side==='bull':(it.color==='#10b981');
+   /* price = -y (upar = zyada price) */
+   return{x:m.x,w:m.width,bull,
+    o:-(bull?m.bodyBottom:m.bodyTop),c:-(bull?m.bodyTop:m.bodyBottom),
+    h:-m.highY,l:-m.lowY,raw:it}})
+  .sort((a,b)=>a.x-b.x);
+ /* Ek hi slot par do candle hon to aakhri wali asal hai */
+ const out=[];cs.forEach(c=>{const p=out[out.length-1];
+  if(p&&Math.abs(p.x-c.x)<6)out[out.length-1]=c;else out.push(c)});
+ out.forEach((c,i)=>c.i=i);return out}
+function autoDetectMarks(list){
+ const cs=autoCandles(list),marks=[];
+ const res={marks,trend:'range',summary:'🤖 Auto: candle draw karo',bos:0,mss:false,watch:false,choch:false,level2:null};
+ if(cs.length<3)return res;
+ const ranges=cs.map(c=>Math.max(4,c.h-c.l)).sort((a,b)=>a-b);
+ const med=ranges[Math.floor(ranges.length/2)]||40;
+ const thr=Math.max(14,med*.45),tol=Math.max(3,med*.07);
+ const slot=cs.length>1?Math.max(26,(cs[cs.length-1].x-cs[0].x)/(cs.length-1)):52;
+ const tag=(text,x,y,color)=>marks.push({kind:'tag',text,x,y,color});
+ const hline=(x1,x2,y,color,text,above)=>marks.push({kind:'hline',x1,x2,y,color,text:text||'',above:above!==false});
+ /* --- Swing zigzag: extreme tab confirm jab retracement aye
+    (close extreme se thr door) — us se pehle swing nahi --- */
+ const swings=[];let dir=0,ext=cs[0],extType=null;
+ const pushSwing=(type,c,confirmI)=>{const s={type,i:c.i,x:c.x,
+   price:type==='H'?c.h:c.l,y:-(type==='H'?c.h:c.l),confirmI};
+  const p=swings[swings.length-1];
+  if(p&&p.type===type){if((type==='H'&&s.price>p.price)||
+    (type==='L'&&s.price<p.price))swings[swings.length-1]=s}
+  else swings.push(s);return swings[swings.length-1]};
+ let hiC=cs[0],loC=cs[0];
+ for(let k=1;k<cs.length;k++){const c=cs[k];
+  if(dir===0){if(c.h>hiC.h)hiC=c;if(c.l<loC.l)loC=c;
+   if(hiC.i<k&&c.c<=hiC.h-thr&&hiC.i>=loC.i){pushSwing('H',hiC,k);dir=-1;ext=loC=c}
+   else if(loC.i<k&&c.c>=loC.l+thr){pushSwing('L',loC,k);dir=1;ext=hiC=c}
+   continue}
+  if(dir===-1){ /* down leg, low dhoond rahe hain */
+   if(c.l<ext.l)ext=c;
+   if(c.c>=ext.l+thr&&k>ext.i){pushSwing('L',ext,k);dir=1;ext=c}}
+  else{ /* up leg, high dhoond rahe hain */
+   if(c.h>ext.h)ext=c;
+   if(c.c<=ext.h-thr&&k>ext.i){pushSwing('H',ext,k);dir=-1;ext=c}}}
+ /* Aakhri extreme abhi confirm nahi — label nahi lagega (jhoota
+    HH/HL wali galti dobara nahi). Sirf BOS break candle par
+    HH/LL ayega kyunke wahan close break saboot hai. */
+ /* --- BOS events: origin swing, retracement swing, phir CLOSE
+    paar. Wick paar = BOS nahi. Retracement se pehle break =
+    BOS nahi (pehla jhoota BOS wali galti). --- */
+ const bosEvents=[];
+ for(let s=0;s+1<swings.length;s++){const org=swings[s],ret=swings[s+1];
+  if(org.type==='H'&&ret.type==='L'){
+   for(let k=ret.i+1;k<cs.length;k++){const c=cs[k];
+    if(c.c<ret.price)break; /* structure pehle toot gaya */
+    if(c.c>org.price){bosEvents.push({dir:1,org,ret,breakI:k});break}}}
+  if(org.type==='L'&&ret.type==='H'){
+   for(let k=ret.i+1;k<cs.length;k++){const c=cs[k];
+    if(c.c>ret.price)break;
+    if(c.c<org.price){bosEvents.push({dir:-1,org,ret,breakI:k});break}}}}
+ bosEvents.sort((a,b)=>a.breakI-b.breakI);
+ /* Ek hi origin ka BOS ek hi baar */
+ const seenOrg=new Set(),bosList=bosEvents.filter(e=>{
+  const key=e.org.type+e.org.i;if(seenOrg.has(key))return false;
+  seenOrg.add(key);return true});
+ /* --- Structure tartib se: continuation break = BOS, opposite
+    break = MSS/ChoCH (BOS nahi). Trend flip sirf MSS confirm
+    (2 closes) ya ChoCH (bara move + LH ke baad 1 close) par.
+    Pehli close sirf Watch — bias flip nahi hota. --- */
+ const lvlCandidate=(up,base,beforeI)=>{let lvl=base.ret;
+  swings.forEach(sw=>{if(sw.i>base.breakI&&sw.i<beforeI&&
+    sw.type===(up?'L':'H')&&(up?sw.price>lvl.price:sw.price<lvl.price)&&
+    swings.some(t=>t.i>sw.i&&t.i<beforeI&&t.type===(up?'H':'L')))lvl=sw});
+  return lvl};
+ const closesBeyond=(up,lvl,fromI)=>{const cl=[];
+  for(let k=fromI;k<cs.length;k++){
+   if(up?cs[k].c<lvl.price:cs[k].c>lvl.price)cl.push(k);
+   else if(cl.length)break}return cl};
+ let trendDir=0,segmentBos=[],acceptedBosAll=[],lastAccepted=null,flip=null,watchInfo=null;
+ bosList.forEach(e=>{
+  if(trendDir===0||e.dir===trendDir){
+   trendDir=e.dir;segmentBos.push(e);acceptedBosAll.push(e);lastAccepted=e;watchInfo=null;return}
+  const up=trendDir>0,lvl=lvlCandidate(up,lastAccepted,cs.length);
+  const closes=closesBeyond(up,lvl,Math.max(lastAccepted.breakI,lvl.i)+1);
+  if(!closes.length)return; /* minor break, Level 2 nahi toota */
+  const lhBefore=swings.some(sw=>sw.i>lastAccepted.breakI&&sw.i<closes[0]&&
+   sw.type===(up?'H':'L')&&
+   (up?sw.price<cs[lastAccepted.breakI].h:sw.price>cs[lastAccepted.breakI].l));
+  const bigMove=segmentBos.length>=2;
+  if(bigMove&&lhBefore){flip={kind:'choch',closes,lvl,up,event:e,base:lastAccepted};
+   trendDir=e.dir;segmentBos=[];lastAccepted=e;watchInfo=null}
+  else if(closes.length>=2){flip={kind:'mss',closes,lvl,up,event:e,base:lastAccepted};
+   trendDir=e.dir;segmentBos=[];lastAccepted=e;watchInfo=null}
+  else watchInfo={closes,lvl,up,base:lastAccepted}});
+ const shownBos=acceptedBosAll;
+ res.bos=shownBos.length;
+ const labeledSwing=new Set();
+ shownBos.forEach(e=>{const bc=cs[e.breakI];
+  hline(e.org.x,bc.x+slot*.4,e.org.y,'#2563eb','BOS',e.dir>0);
+  if(e.dir>0){tag('HH',bc.x,-bc.h-16,'#10b981');
+   const prevL=[...swings].reverse().find(sw=>sw.type==='L'&&sw.i<e.ret.i);
+   if(!labeledSwing.has('L'+e.ret.i)){labeledSwing.add('L'+e.ret.i);
+    tag(prevL&&e.ret.price<prevL.price?'LL':'HL',e.ret.x,e.ret.y+26,'#10b981')}}
+  else{tag('LL',bc.x,-bc.l+30,'#ef4444');
+   const prevH=[...swings].reverse().find(sw=>sw.type==='H'&&sw.i<e.ret.i);
+   if(!labeledSwing.has('H'+e.ret.i)){labeledSwing.add('H'+e.ret.i);
+    tag(prevH&&e.ret.price>prevH.price?'HH':'LH',e.ret.x,e.ret.y-16,'#ef4444')}}});
+ const lastBos=segmentBos[segmentBos.length-1]||null;
+ if(trendDir)res.trend=trendDir>0?'up':'down';
+ /* --- Trendline: aakhri do HL (up) / LH (down) jodo --- */
+ const sameBos=segmentBos;
+ if(sameBos.length>=2){const a=sameBos[sameBos.length-2].ret,
+   b=sameBos[sameBos.length-1].ret;
+  if(b.i>a.i)marks.push({kind:'line',x1:a.x,y1:a.y,x2:cs[cs.length-1].x,
+   y2:b.y+(b.y-a.y)/Math.max(1,b.x-a.x)*(cs[cs.length-1].x-b.x),
+   color:lastBos.dir>0?'#10b981':'#ef4444',text:''})}
+ /* --- OB: aakhri BOS se pehle wali aakhri opposite candle --- */
+ if(lastBos){const bc=cs[lastBos.breakI];
+  for(let k=lastBos.breakI-1;k>=lastBos.org.i;k--){const c=cs[k];
+   if(lastBos.dir>0?!c.bull:c.bull){
+    marks.push({kind:'zone',x1:c.x-c.w/2,y1:-c.h,x2:bc.x+slot*2.2,y2:-c.l,
+     color:lastBos.dir>0?'#10b981':'#ef4444',text:'OB'});break}}}
+ /* --- FVG: candle1 aur candle3 ke darmiyan gap (aakhri 4) --- */
+ const fvgs=[];
+ for(let k=1;k+1<cs.length;k++){const a=cs[k-1],b=cs[k+1];
+  if(b.l>a.h+Math.max(6,med*.15))fvgs.push({dir:1,k,y1:-b.l,y2:-a.h});
+  else if(b.h<a.l-Math.max(6,med*.15))fvgs.push({dir:-1,k,y1:-a.l,y2:-b.h})}
+ fvgs.slice(-3).forEach(f=>{const c=cs[f.k];
+  marks.push({kind:'zone',x1:c.x-c.w/2,y1:f.y1,
+   x2:Math.min(cs[cs.length-1].x,c.x+slot*5),y2:f.y2,
+   color:f.dir>0?'#06b6d4':'#f59e0b',text:'FVG'})});
+ /* --- Liquidity pool: barabar highs/lows --- */
+ const poolDone=new Set();
+ for(let s=0;s<swings.length;s++)for(let t=s+2;t<swings.length;t++){
+  const a=swings[s],b=swings[t];
+  if(a.type===b.type&&Math.abs(a.price-b.price)<=tol&&
+   !poolDone.has(a.type+a.i)){
+   poolDone.add(a.type+a.i);
+   hline(a.x,b.x+slot*.5,a.y,'#06b6d4','💧 Pool',a.type==='H');break}}
+ /* --- Sweep: wick swing ke paar, close wapas andar --- */
+ swings.forEach(s=>{for(let k=s.i+2;k<cs.length;k++){const c=cs[k];
+   if(s.type==='H'){if(c.c>s.price)break;
+    if(c.h>s.price+tol&&c.c<s.price){
+     tag('Sweep',c.x,-c.h-16,'#f59e0b');break}}
+   else{if(c.c<s.price)break;
+    if(c.l<s.price-tol&&c.c>s.price){
+     tag('Sweep',c.x,-c.l+30,'#f59e0b');break}}}});
+ /* --- Latest Level 2 + MSS / ChoCH --- */
+ let summaryParts=[];
+ const showFlip=(info)=>{const{closes,lvl,up}=info;
+  res.level2={x:lvl.x,y:lvl.y,price:lvl.price};
+  const endX=cs[closes[Math.min(1,closes.length-1)]].x+slot*.4;
+  hline(lvl.x,endX,lvl.y,'#8b5cf6','Level 2 \u2713',!up);
+  if(info.kind==='choch'){res.choch=true;const bc=cs[closes[0]];
+   hline(lvl.x,bc.x+slot*.4,lvl.y,'#f59e0b','ChoCH',!up);
+   const top=up?swings.filter(sw=>sw.type==='H'&&sw.i<=lvl.i)
+     .sort((a,b)=>b.price-a.price)[0]
+    :swings.filter(sw=>sw.type==='L'&&sw.i<=lvl.i)
+     .sort((a,b)=>a.price-b.price)[0];
+   const pts=[];if(top)pts.push({x:top.x,y:top.y});
+   swings.filter(sw=>top&&sw.i>top.i&&sw.i<closes[0]).forEach(sw=>{
+    if(!pts.length||Math.abs(sw.x-pts[pts.length-1].x)>4)
+     pts.push({x:sw.x,y:sw.y})});
+   pts.push({x:bc.x,y:up?-bc.l:-bc.h});
+   const wavePts=pts.length>6?[pts[0],...pts.slice(-5)]:pts;
+   wavePts.forEach((pt,n)=>marks.push({kind:'wave',x:pt.x,y:pt.y,n,
+    color:'#2563eb'}));
+   for(let n=1;n<wavePts.length;n++)marks.push({kind:'line',
+    x1:wavePts[n-1].x,y1:wavePts[n-1].y,x2:wavePts[n].x,
+    y2:wavePts[n].y,color:'#2563eb',text:'',thin:true});
+   summaryParts.push('ChoCH confirm (1 close)');
+  }else{res.mss=true;const bc=cs[closes[1]];
+   tag('MSS \u2713',bc.x,up?lvl.y+30:lvl.y-16,'#8b5cf6');
+   tag('Watch',cs[closes[0]].x,up?lvl.y+30:lvl.y-16,'#f59e0b');
+   marks.push({kind:'zone',x1:bc.x,y1:lvl.y-9,
+    x2:bc.x+slot*3,y2:lvl.y+9,color:'#8b5cf6',text:'Est. Retest'});
+   summaryParts.push('MSS confirm (2 closes)')}};
+ if(flip)showFlip(flip);
+ if(lastBos){const up=lastBos.dir>0;
+  const lvl=lvlCandidate(up,lastBos,cs.length);
+  res.level2={x:lvl.x,y:lvl.y,price:lvl.price};
+  const closes=closesBeyond(up,lvl,Math.max(lastBos.breakI,lvl.i)+1);
+  const endX=closes.length?cs[closes[0]].x+slot*.4:cs[cs.length-1].x;
+  hline(lvl.x,endX,lvl.y,'#8b5cf6','Level 2 \u2713',!up);
+  if(closes.length===1){res.watch=true;
+   tag('Watch',cs[closes[0]].x,up?lvl.y+30:lvl.y-16,'#f59e0b');
+   summaryParts.push('1st close Level 2 paar — sirf Watch, MSS nahi');
+  }else summaryParts.push('Level 2 latest wala laga hai');
+ }
+ res.summary='🤖 Auto: '+(res.trend==='up'?'Uptrend':res.trend==='down'?
+  'Downtrend':'Range / structure ban raha hai')+
+  (res.bos?' • BOS ×'+res.bos:'')+
+  (summaryParts.length?' • '+summaryParts.join(' • '):'');
+ /* Label takrao kam karo: qareebi tag neeche/upar stagger */
+ const tags=marks.filter(m=>m.kind==='tag');
+ tags.forEach((t,idx)=>{for(let j=0;j<idx;j++){const o=tags[j];
+   if(Math.abs(o.x-t.x)<64&&Math.abs(o.y-t.y)<22)t.y+=t.y>=o.y?24:-24}});
+ return res}
+function drawAutoDetect(list){
+ if(!autoDetectOn)return 0;
+ const cs=(list||[]).filter(it=>it.type==='candle');
+ const key=cs.map(c=>[c.x,c.bodyTop,c.bodyBottom,c.highY,c.lowY,c.side].join(',')).join('|');
+ if(key!==autoDetectCache.key)autoDetectCache={key,res:autoDetectMarks(list)};
+ const res=autoDetectCache.res;let drawn=0;
+ /* Jo label user/template pehle se laga chuka hai wahi dobara nahi */
+ const existing=(list||[]).filter(it=>it.type==='tag'||it.type==='text');
+ ctx.save();
+ res.marks.forEach(m=>{
+  if(m.kind==='tag'&&existing.some(e=>(e.text||'')===m.text&&
+   Math.hypot(e.x-m.x,e.y-m.y)<70))return;
+  drawn++;
+  if(m.kind==='hline'){ctx.strokeStyle=m.color;ctx.lineWidth=2;
+   ctx.setLineDash([8,6]);ctx.beginPath();ctx.moveTo(m.x1,m.y);
+   ctx.lineTo(m.x2,m.y);ctx.stroke();ctx.setLineDash([]);
+   if(m.text)label(m.text,(m.x1+m.x2)/2-24,m.above?m.y-8:m.y+22,m.color)}
+  else if(m.kind==='line'){ctx.strokeStyle=m.color;
+   ctx.lineWidth=m.thin?2:2.4;ctx.setLineDash(m.thin?[]:[10,7]);
+   ctx.beginPath();ctx.moveTo(m.x1,m.y1);ctx.lineTo(m.x2,m.y2);
+   ctx.stroke();ctx.setLineDash([])}
+  else if(m.kind==='zone'){ctx.fillStyle=rgba(m.color,.16);
+   ctx.strokeStyle=m.color;ctx.lineWidth=1.8;
+   const x=Math.min(m.x1,m.x2),y=Math.min(m.y1,m.y2);
+   ctx.beginPath();ctx.roundRect(x,y,Math.abs(m.x2-m.x1),
+    Math.abs(m.y2-m.y1),4);ctx.fill();ctx.stroke();
+   if(m.text)label(m.text,x+5,y-6,m.color)}
+  else if(m.kind==='wave'){ctx.strokeStyle=m.color;ctx.lineWidth=2;
+   ctx.fillStyle=dark?'rgba(15,23,42,.9)':'rgba(255,255,255,.92)';
+   ctx.beginPath();ctx.arc(m.x,m.y,11,0,Math.PI*2);ctx.fill();ctx.stroke();
+   ctx.fillStyle=m.color;ctx.font='bold 12px "Segoe UI",sans-serif';
+   ctx.textAlign='center';ctx.fillText('('+m.n+')',m.x,m.y+4);
+   ctx.textAlign='left'}
+  else if(m.kind==='tag'){ctx.font='bold 14px "Segoe UI",sans-serif';
+   const w=ctx.measureText(m.text).width+16;
+   ctx.fillStyle=dark?'rgba(15,23,42,.88)':'rgba(255,255,255,.9)';
+   ctx.strokeStyle=m.color;ctx.lineWidth=1.8;
+   ctx.beginPath();ctx.roundRect(m.x-w/2,m.y-15,w,21,6);ctx.fill();ctx.stroke();
+   ctx.fillStyle=m.color;ctx.textAlign='center';
+   ctx.fillText(m.text,m.x,m.y);ctx.textAlign='left'}});
+ ctx.restore();return drawn}
+
 function draw(now){
  if(playingVoiceId&&!items.some(i=>i.id===playingVoiceId))stopVoicePlayback();
  ctx.fillStyle=dark?'#0f172a':'#ffffff';ctx.fillRect(0,0,innerWidth,innerHeight);
@@ -647,7 +908,9 @@ function draw(now){
  const drawList=playState?items.filter(it=>playState.revealed.has(it.id)):items;
  drawList.forEach(it=>{if(isVisible(it))drawItem(it,now)}); /* lazy render: screen se bahar wale skip */
  if((priceScaleOn||tvMode)&&!playState)drawSelectedCandlePrice();
- if(draft)drawItem(draft,now);ctx.restore();
+ if(draft)drawItem(draft,now);
+ if(autoDetectOn)drawAutoDetect(draft&&draft.type==='candle'?[...drawList,draft]:drawList);
+ ctx.restore();
  if(!exporting){drawNextCandleMarker();if(tvMode)drawTvChart();else if(priceScaleOn)drawPriceScale()}
  /* Position marking normal + export dono me hamesha. */
  drawTradeMarkings();
@@ -1079,6 +1342,8 @@ function syncFeatureUI(){
   priceScaleBtn.classList.toggle('active',priceScaleOn)}
  if(tvBtn){tvBtn.textContent=tvMode?'📈 TV Chart ON':'📈 TV Chart OFF';
   tvBtn.classList.toggle('active',tvMode)}
+ if(autoDetectBtn){autoDetectBtn.textContent=autoDetectOn?'🤖 Auto Detect ON':'🤖 Auto Detect OFF';
+  autoDetectBtn.classList.toggle('active',autoDetectOn)}
  if(qtyInp)qtyInp.value=tradeQty;
  if(priceBaseInp)priceBaseInp.value=priceBase;
  if(priceUnitInp)priceUnitInp.value=dollarsPerUnit;
