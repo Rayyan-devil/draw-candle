@@ -81,6 +81,65 @@ const TEMPLATE_MIRROR_EX2=['Range','Sweep Reversal','ChoCH Reversal','ChoCH','Fl
    Candle data = [open, close, high, low, width?]  (y neeche ki taraf barhta hai,
    is liye bullish candle me close < open). Impulse candles bari, pullback chhoti,
    wicks har candle ki apni — barabar size wali nakli candles nahi. */
+/* Swing label confirm check (Rayyan pic 1/2, 27 Dec): HH/HL/LH/LL
+   label sirf tab asal hai jab swing retracement + CLOSE break se
+   confirm ho — warna label jhoota hai. Uptrend Ex2 Tez me pehla
+   HH/HL isi liye gaya: Tez merge me retracement ek merged doji
+   candle me simat gayi, pehla high/low confirm hua hi nahi tha
+   (pic 2 me sirf confirm wala HH/HL hai).
+   q = direction wali qeemat (HH/HL: -y, LL/LH: y) taake up/down
+   ek hi hisaab chale. Saboot ki shaklen:
+   - HH/LL: swing ke baad kam az kam 2 candles level ke andar
+     (retracement), phir close level ke paar (BOS confirm); ya
+     swing khud us leg me bana jo retracement ke baad pehle swing
+     ke paar close karke aayi (aakhri HH/LL, top HH).
+   - HL/LH: pehle swing ke paar close break, beech me kam az kam
+     2 candles ki retracement tartib; ya ChoCH wala confirm swing
+     jahan price swing se door ja kar wapas swing ke paar close
+     kare, pehle naya trend extreme banaye baghair.
+   Wick paar jana saboot nahi, close lazmi hai. */
+function swingLabelConfirmed(cs,t){
+ const up=(t.text==='HH'||t.text==='HL'),q=y=>up?-y:y,
+  closeY=c=>c.side==='bull'?c.bodyTop:c.bodyBottom,
+  qClose=c=>q(closeY(c)),trendExt=c=>q(up?c.highY:c.lowY),
+  extreme=c=>(t.text==='HH'||t.text==='LH')?c.highY:c.lowY,
+  levelY=(t.text==='HH'||t.text==='LH')?t.y+14:t.y-34,cx=t.x+11;
+ let cand=cs.map((c,i)=>({c,i}))
+   .filter(o=>Math.abs(extreme(o.c)-levelY)<=22)
+   .sort((a,b)=>Math.abs(a.c.x-cx)-Math.abs(b.c.x-cx))[0]||
+  cs.map((c,i)=>({c,i}))
+   .sort((a,b)=>Math.abs(a.c.x-cx)-Math.abs(b.c.x-cx))[0];
+ if(!cand)return false;
+ const si=cand.i,sc=cand.c,qL=q(extreme(sc));
+ if(t.text==='HH'||t.text==='LL'){
+  let inside=0;
+  for(let i=si+1;i<cs.length;i++){const qc=qClose(cs[i]);
+   if(qc<qL)inside++;
+   else if(qc>qL){if(inside>=2)return true;break}}
+  for(let p=0;p<si;p++){const qp=trendExt(cs[p]);
+   if(qp>=qL||qClose(sc)<=qp)continue;
+   for(let b=p+2;b<=si;b++){
+    if(qClose(cs[b])<=qp)continue;
+    let ok=true;
+    for(let i=p+1;i<b;i++)if(qClose(cs[i])>qp)ok=false;
+    if(ok)return true;
+    break}}
+  return false}
+ for(let p=0;p<si;p++){const qp=trendExt(cs[p]);
+  if(qp<=qL)continue;
+  for(let b=si+1;b<cs.length;b++){
+   if(qClose(cs[b])>qp){
+    let ok=b-p-1>=2;
+    for(let i=p+1;i<b;i++)if(qClose(cs[i])>qp)ok=false;
+    if(ok)return true;
+    break}}}
+ const priorMax=si?Math.max(...cs.slice(0,si).map(trendExt)):-1e9;
+ let away=0;
+ for(let i=si+1;i<cs.length;i++){const qc=qClose(cs[i]);
+  if(qc>priorMax)break;
+  if(qc>qL)away++;
+  else if(qc<qL)return away>=2}
+ return false}
 function template(name,ex=1){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),y0=c.y,x0=c.x-365;let dx=52;const add=[];
  const X=i=>x0+i*dx;
  const base=()=>({id:uid(),lw:thickness,opacity:opacityVal});
@@ -937,6 +996,17 @@ function template(name,ex=1){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),
      add.some(i=>i.type==='tag'&&(i.text||'').includes('Level 2'))))
      add.splice(add.indexOf(cand),1)}});
  };
+ /* JHOOTA HH/HL/LH/LL label hatao (Rayyan pic 1/2, 27 Dec):
+    pehla high/low retracement + close break se confirm na ho to
+    us ka label nahi rahega — sirf confirm wala swing label
+    rahega (pic 2). Har template/example par yehi check hai. */
+ const pruneFalseSwingLabels=()=>{
+  const cs=add.filter(i=>i.type==='candle').sort((a,b)=>a.x-b.x);
+  add.filter(i=>i.type==='tag'&&
+   ['HH','HL','LH','LL'].includes(i.text))
+   .forEach(t=>{if(!swingLabelConfirmed(cs,t))
+    add.splice(add.indexOf(t),1)});
+ };
  /* BOS/ChoCH/MSS label snap (Rayyan pic 2, 27 Dec) — neeche function hai */
  const snapLineLabels=()=>{
   /* BOS/ChoCH/MSS label snap (Rayyan pic 2, 27 Dec): har example
@@ -1103,6 +1173,7 @@ function template(name,ex=1){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),
   const titleTag=add.find(i=>i.type==='tag'&&/^[A-Z][A-Z +\-—\/]{4,}$/.test(i.text||''));
   if(titleTag)titleTag.text+=' \u2022Ex'+ex+' '+exList[ex-1].split(' ')[0];
   pruneFalseBreakLabels(); /* jhoota BOS/ChoCH/MSS pehle hatao */
+  pruneFalseSwingLabels(); /* jhoota HH/HL/LH/LL bhi hatao (pic 2) */
   snapLineLabels(); /* resolver se pehle, warna HH dhakel jata hai */
   /* Label takrao theek karo: title lamba hone ya merge/insert se
      jo tags takrayen, unhe saaf jagah dhakelo (top lane me right,
@@ -1139,7 +1210,8 @@ function template(name,ex=1){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),
    if(b.x1<tb.x2-2&&tb.x1<b.x2-2&&b.y1<tb.y2-2&&tb.y1<b.y2-2)
     t.x=tb.x1-w-2});
  }
- if(!(ex>1||isAccDist)){pruneFalseBreakLabels();snapLineLabels()}
+ if(!(ex>1||isAccDist)){pruneFalseBreakLabels();
+  pruneFalseSwingLabels();snapLineLabels()}
  items.push(...add);selectedIds.clear();lastSelSig='';setTool('select');save();schedule();
  hint.textContent=name+' Ex '+ex+' ('+exList[ex-1]+') template lag gaya. ▶ Step Play se candle ek ek karke dekho, ya drag karke badlo.';}
 
@@ -1238,6 +1310,16 @@ function runSelfTest(){
     else if(inside>=2)qual++});
    if(qual<need)n++});
   return n};
+ /* Jhoota HH/HL/LH/LL audit (Rayyan pic 1/2, 27 Dec): har swing
+    label ke peeche retracement + close break confirm saboot
+    lazmi hai. Uptrend Ex2 Tez ka pehla HH/HL isi liye gaya:
+    retracement ek merged doji me simat gayi thi, pehla high/low
+    confirm hua hi nahi tha — pic 2 me sirf confirm wala hai. */
+ const swingLabelIssues=()=>{
+  const cs2=items.filter(i=>i.type==='candle').sort((a,b)=>a.x-b.x);
+  return items.filter(i=>i.type==='tag'&&
+   ['HH','HL','LH','LL'].includes(i.text)&&
+   !swingLabelConfirmed(cs2,i)).length};
  try{
   const names=TEMPLATE_NAMES;
   names.forEach(name=>{
@@ -1489,6 +1571,8 @@ function runSelfTest(){
     lineLabelIssues()===0,lineLabelIssues()+' issues');
    ok(name+': jhoota BOS/ChoCH/MSS label nahi, har label ke peeche asal close break',
     breakLabelIssues()===0,breakLabelIssues()+' jhoote label');
+   ok(name+': jhoota HH/HL/LH/LL label nahi, har swing retracement + close break se confirm',
+    swingLabelIssues()===0,swingLabelIssues()+' jhoote swing label');
   });
   /* ---- Har template ke saare examples (Ex 2/3/4) bhi check ----
      Har example: candles, volume, geometry, labels overlap nahi,
@@ -1535,6 +1619,8 @@ function runSelfTest(){
      lineLabelIssues()===0,lineLabelIssues()+' issues');
     ok(name+' Ex '+ex+': jhoota BOS/ChoCH/MSS label nahi, har label ke peeche asal close break',
      breakLabelIssues()===0,breakLabelIssues()+' jhoote label');
+    ok(name+' Ex '+ex+': jhoota HH/HL/LH/LL label nahi, har swing retracement + close break se confirm',
+     swingLabelIssues()===0,swingLabelIssues()+' jhoote swing label');
     const hs2=vs.map(v=>v.h).sort((a,b)=>a-b);
     ok(name+' Ex '+ex+': volume climax saaf zyada',
      hs2.length&&hs2[hs2.length-1]>=hs2[Math.floor(hs2.length/2)]*1.15&&
@@ -1652,6 +1738,14 @@ function runSelfTest(){
    items.filter(i=>i.type==='line'&&!i.vol&&i.dash&&
     i.color==='#2563eb').length===1&&breakLabelIssues()===0,
    items.filter(i=>i.type==='tag'&&i.text==='BOS').length+' BOS label');
+  /* Rayyan pic 1/2 (27 Dec): pehla HH/HL confirm hi nahi hua tha,
+     sirf confirm wala HH/HL rahega — 2 HH + 1 HL (pic 2) */
+  ok('Uptrend Ex 2: pehla jhoota HH/HL gayab, sirf confirm wala 2 HH + 1 HL (pic 2)',
+   items.filter(i=>i.type==='tag'&&i.text==='HH').length===2&&
+   items.filter(i=>i.type==='tag'&&i.text==='HL').length===1&&
+   swingLabelIssues()===0,
+   items.filter(i=>i.type==='tag'&&i.text==='HH').length+' HH, '+
+   items.filter(i=>i.type==='tag'&&i.text==='HL').length+' HL');
   /* Mirror examples asal opposite type hon, sirf naam na badla ho */
   items=[];page().items=items;template('Flag',2);
   ok('Flag Ex 2: BEAR FLAG title',items.some(i=>i.type==='tag'&&(i.text||'').includes('BEAR FLAG')));
