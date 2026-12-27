@@ -97,6 +97,14 @@ const TEMPLATE_MIRROR_EX2=['Range','Sweep Reversal','ChoCH Reversal','ChoCH','Fl
      2 candles ki retracement tartib; ya ChoCH wala confirm swing
      jahan price swing se door ja kar wapas swing ke paar close
      kare, pehle naya trend extreme banaye baghair.
+   Uptrend+MSS Ex2 Tez (Rayyan pic 1/2, 27 Dec) me pehla HH/HL
+   phir bhi bach gaya tha: retracement mukammal honay se pehle
+   agli candle naya extreme bana gayi, impulse pehle high ke paar
+   CLOSE na kar saki aur doosra pullback aa gaya — baad wala
+   break pehle swing ko confirm nahi karta, wo doosre swing ka
+   hai. Is liye tartib ek hi leg ki honi chahiye: retracement,
+   phir seedha close break; beech me naya extreme ya doosra
+   pullback aa jaye to pehla label jhoota hai.
    Wick paar jana saboot nahi, close lazmi hai. */
 function swingLabelConfirmed(cs,t){
  const up=(t.text==='HH'||t.text==='HL'),q=y=>up?-y:y,
@@ -114,6 +122,10 @@ function swingLabelConfirmed(cs,t){
  if(t.text==='HH'||t.text==='LL'){
   let inside=0;
   for(let i=si+1;i<cs.length;i++){const qc=qClose(cs[i]);
+   /* Retracement (2 inside close) se pehle naya extreme ban jaye
+      aur close phir bhi level ke andar rahe to ye swing agle
+      swing se supersede ho gaya — baad wala break is ka nahi. */
+   if(qc<=qL&&trendExt(cs[i])>qL&&inside<2)break;
    if(qc<qL)inside++;
    else if(qc>qL){if(inside>=2)return true;break}}
   for(let p=0;p<si;p++){const qp=trendExt(cs[p]);
@@ -129,8 +141,17 @@ function swingLabelConfirmed(cs,t){
   if(qp<=qL)continue;
   for(let b=si+1;b<cs.length;b++){
    if(qClose(cs[b])>qp){
-    let ok=b-p-1>=2;
-    for(let i=p+1;i<b;i++)if(qClose(cs[i])>qp)ok=false;
+    let ok=b-p-1>=2,impulse=false;
+    for(let i=p+1;i<b;i++){if(qClose(cs[i])>qp)ok=false;
+     /* Ek hi leg: retracement ke baad impulse shuru ho jaye to
+        break se pehle bara doosra pullback aa jaye jo pehle se
+        behtar HL/LH bana de to ye swing supersede ho gaya —
+        baad wala break doosre swing ka hai, pehle ka nahi
+        (MSS Ex2 pic 1/2). Chhoti sideways candle (Slow) ya
+        deep test leg jo behtar swing na banaye, wo nahi rokta. */
+     if(i>p+1){if(qClose(cs[i])>qClose(cs[i-1]))impulse=true;
+      else if(impulse&&qClose(cs[i-1])-qClose(cs[i])>=20&&
+       q(extreme(cs[i]))>qL)ok=false}}
     if(ok)return true;
     break}}}
  const priorMax=si?Math.max(...cs.slice(0,si).map(trendExt)):-1e9;
@@ -1746,6 +1767,23 @@ function runSelfTest(){
    swingLabelIssues()===0,
    items.filter(i=>i.type==='tag'&&i.text==='HH').length+' HH, '+
    items.filter(i=>i.type==='tag'&&i.text==='HL').length+' HL');
+  /* Rayyan pic 1/2 (27 Dec): Uptrend+MSS Ex2 Tez me bhi pehla
+     HH/HL retracement se pehle tha — sirf confirm wala 2 HH +
+     1 HL rahega, Downtrend+MSS mirror me 2 LL + 1 LH (pic 2) */
+  items=[];page().items=items;template('Uptrend+MSS',2);
+  ok('Uptrend+MSS Ex 2: pehla jhoota HH/HL gayab, sirf confirm wala 2 HH + 1 HL (pic 2)',
+   items.filter(i=>i.type==='tag'&&i.text==='HH').length===2&&
+   items.filter(i=>i.type==='tag'&&i.text==='HL').length===1&&
+   swingLabelIssues()===0,
+   items.filter(i=>i.type==='tag'&&i.text==='HH').length+' HH, '+
+   items.filter(i=>i.type==='tag'&&i.text==='HL').length+' HL');
+  items=[];page().items=items;template('Downtrend+MSS',2);
+  ok('Downtrend+MSS Ex 2: pehla jhoota LL/LH gayab, sirf confirm wala 2 LL + 1 LH (pic 2)',
+   items.filter(i=>i.type==='tag'&&i.text==='LL').length===2&&
+   items.filter(i=>i.type==='tag'&&i.text==='LH').length===1&&
+   swingLabelIssues()===0,
+   items.filter(i=>i.type==='tag'&&i.text==='LL').length+' LL, '+
+   items.filter(i=>i.type==='tag'&&i.text==='LH').length+' LH');
   /* Mirror examples asal opposite type hon, sirf naam na badla ho */
   items=[];page().items=items;template('Flag',2);
   ok('Flag Ex 2: BEAR FLAG title',items.some(i=>i.type==='tag'&&(i.text||'').includes('BEAR FLAG')));
