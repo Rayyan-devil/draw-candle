@@ -169,8 +169,12 @@ function template(name,ex=1){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),
   /* Har swing label: HH teeno impulse highs par, HL dono pullback lows par */
   [[2,28],[6,-8],[10,-54]].forEach(([i,y])=>tagSide(up?'HH':'LL',X(i)-15,dir*y,flip('above',dir),good));
   [[4,112],[8,88]].forEach(([i,y])=>tagSide(up?'HL':'LH',X(i)-15,dir*y,flip('below',dir),good));
-  tagSide('BOS',X(6)+34,dir*28,flip('below',dir),col);
-  if(!mss)tagSide('BOS',X(10)+34,dir*-8,flip('below',dir),col);
+  /* BOS label dashed line ke UPAR saaf line par (Rayyan pic 2,
+     27 Dec): pehle label line ke neeche candle ke saath chipka tha.
+     Uptrend me line ke upar, Downtrend mirror me line ke neeche —
+     hamesha break wali taraf, khaali jagah me, candle par nahi. */
+  tagSide('BOS',X(4)+18,dir*28,flip('above',dir),col);
+  if(!mss)tagSide('BOS',X(7)+34,dir*-8,flip('above',dir),col);
   /* Neeche detail lane: volume label ke baad, do wajahen arrow ke saath */
   const dY=volBase+72;
   detail(up?'BOS: high ke paar CLOSE, sirf wick nahi'
@@ -182,9 +186,11 @@ function template(name,ex=1){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),
    x0-34,dY+36,'#64748b',X(6),volBase-58);
   /* --- Real MSS hissa: sirf Uptrend+MSS / Downtrend+MSS me --- */
   if(mss){
-   tag('Level 2 \u2713',X(9)-10,dir*88+(up?16:-2),'#7c3aed');
-   tagSide('Watch',X(12)-24,dir*106,flip('below',dir),'#d97706');
-   tagSide('MSS \u2713',X(13)-28,dir*158,flip('below',dir),'#7c3aed');
+   tag('Level 2 \u2713',X(9)-24,dir*88+(up?16:-2),'#7c3aed');
+   tag('Watch',X(12)-24,dir*150,'#d97706'); /* MSS label ke liye line paas jagah khaali */
+   /* MSS label Level 2 line ke bilkul paas break wali taraf —
+      pehle aakhri candle ke neeche chipka tha, line se door. */
+   tagSide('MSS \u2713',X(10)+20,dir*88,flip('below',dir),'#7c3aed');
    detail(up?'1st close Level 2 ke neeche — sirf watch, MSS nahi'
             :'1st close Level 2 ke upar — sirf watch, MSS nahi',
     x0+360,dY+36,'#d97706',X(12),dir*98);
@@ -261,13 +267,13 @@ function template(name,ex=1){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),
   tag('SWEEP REVERSAL',x0-40,-172,'#0891b2');
   detail('SWEEP: wick pool ke upar, close wapas neeche',X(9)-40,-172,'#0891b2',X(13),-112);
   tagSide('HL',X(3)-15,80,'below','#059669');
-  tag('BOS',X(4)+28,58,'#2563eb');
+  tagSide('BOS',X(2)+24,32,'above','#2563eb'); /* BOS line ke upar saaf (pic 2) */
   tagSide('HH',X(5)-15,-34,'above','#059669');
   tagSide('HL',X(7)-15,18,'below','#059669');
   tagSide('HH',X(8)-15,-46,'above','#059669');
   tag('Equal highs 💧',X(9)-10,-92,'#0891b2');
   tagSide('Watch',X(15)-72,42,'below','#d97706');   /* 1st close Level 2 neeche = watch */
-  tagSide('MSS \u2713',X(16)-28,80,'below','#7c3aed');
+  tag('MSS \u2713',X(12)+24,48,'#7c3aed'); /* Level 2 line ke bilkul neeche saaf */
   tag('Entry: retest Level 2',X(17)-86,-44,'#7c3aed');
   const dY=292+72;
   detail('Level 2 confirm: retracement + high break CLOSE',x0-40,dY,'#7c3aed',X(7),18);
@@ -541,7 +547,7 @@ function template(name,ex=1){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),
      candle ke upar tha: Downtrend me OB laal line par charh kar
      wave (5) ko dhak deta tha. Ab candle, dono lines aur wave (5)
      sab saaf nazar ate hain. */
-  tag('ChoCH',X(15)-85,dir*92,'#7c3aed');
+  tag('ChoCH',X(15)-85,up?92:-78,'#7c3aed'); /* ChoCH line ke bilkul paas break taraf */
   /* Retest HL/LH label wave (4) ke neeche/upar saaf jagah par
      (pic 2: HL (4) ke neeche) — pehle ye aakhri retest candle ke
      saath chipka hua tha aur jagah galat lagti thi. */
@@ -891,6 +897,45 @@ function template(name,ex=1){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),
  const exList=TEMPLATE_EXAMPLES[name]||['Normal'];
  ex=Math.max(1,Math.min(exList.length,ex|0||1));
  const isAccDist=(name==='Accumulation'||name==='Distribution');
+ /* BOS/ChoCH/MSS label snap (Rayyan pic 2, 27 Dec) — neeche function hai */
+ const snapLineLabels=()=>{
+  /* BOS/ChoCH/MSS label snap (Rayyan pic 2, 27 Dec): har example
+     (Tez/Slow/Deep/Mirror) ke baad bhi label apni dashed line ke
+     bilkul paas break wali taraf saaf jagah par rahe — line se
+     7 units gap, candle/tag/volume/wave par charhe baghair.
+     X line ke hisse par sab se qareebi saaf jagah chuni jati hai. */
+  add.filter(i=>i.type==='tag'&&['BOS','ChoCH','MSS \u2713'].includes(i.text))
+  .forEach(t=>{const fs=t.fs||17,w=(t.text||'').length*fs*.62+14,
+    cx=t.x-7+w/2,cy=t.y-fs/2;
+   const lines2=add.filter(i=>i.type==='line'&&!i.vol&&i.dash&&i.y1===i.y2&&
+    i.color===t.color),
+    inSeg=lines2.filter(i=>cx>=Math.min(i.x1,i.x2)&&cx<=Math.max(i.x1,i.x2)),
+    cand=(inSeg.length?inSeg:lines2.filter(i=>
+     cx>=Math.min(i.x1,i.x2)-60&&cx<=Math.max(i.x1,i.x2)+60))
+    .sort((a,b)=>Math.abs(a.y1-cy)-Math.abs(b.y1-cy))[0];
+   if(!cand)return;
+   const above=cy<cand.y1,ny=above?cand.y1-14:cand.y1+28,
+    boxAt=x=>({x1:x-7,y1:ny-fs-4,x2:x-7+w,y2:ny+7}),
+    hit=(b,o)=>b.x1<o.x2-2&&o.x1<b.x2-2&&b.y1<o.y2-2&&o.y1<b.y2-2,
+    bad=x=>{const b=boxAt(x);let n=0;
+     add.forEach(i=>{if(i===t)return;
+      if(i.type==='candle'){if(hit(b,{x1:i.x-i.width/2,y1:i.bodyTop,x2:i.x+i.width/2,y2:i.bodyBottom})||
+        hit(b,{x1:i.x-2,y1:i.highY,x2:i.x+2,y2:i.lowY}))n++}
+      else if(i.type==='volbar'){if(hit(b,{x1:i.x-i.width/2,y1:i.y-i.h,x2:i.x+i.width/2,y2:i.y}))n++}
+      else if(i.type==='tag'){const f2=i.fs||17,w2=(i.text||'').length*f2*.62+14;
+       if(hit(b,{x1:i.x-7,y1:i.y-f2-4,x2:i.x-7+w2,y2:i.y+7}))n++}
+      else if(i.type==='wave'){if(hit(b,{x1:i.x-18,y1:i.y-28,x2:i.x+18,y2:i.y+28}))n++}
+      else if(i.type==='zone'){if(hit(b,{x1:Math.min(i.x1,i.x2),y1:Math.min(i.y1,i.y2),
+        x2:Math.max(i.x1,i.x2),y2:Math.max(i.y1,i.y2)}))n++}
+      else if(i.type==='trade'){if(hit(b,{x1:i.x1,y1:Math.min(i.tp,i.sl)-24,
+        x2:i.x2,y2:Math.max(i.tp,i.sl)}))n++}});
+     return n};
+   const lo=Math.min(cand.x1,cand.x2)+7,hi=Math.max(cand.x1,cand.x2)-w+7;
+   let bestX=t.x,bestBad=bad(t.x),bestDist=0;
+   for(let x=lo;x<=hi;x+=6){const n=bad(x),d=Math.abs(x-t.x);
+    if(n<bestBad||(n===bestBad&&d<bestDist)){bestX=x;bestBad=n;bestDist=d}}
+   t.x=bestX;t.y=ny});
+ };
  if(ex>1||isAccDist){
   const swapPairs=[['HH','LL'],['HL','LH'],['Bullish','Bearish'],['bullish','bearish'],
    ['BULL','BEAR'],['Buy','Sell'],['buy','sell'],['Upar','Neeche'],['upar','neeche'],
@@ -1017,6 +1062,7 @@ function template(name,ex=1){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),
   /* Title par example number + type ka pehla lafz saaf likha aye */
   const titleTag=add.find(i=>i.type==='tag'&&/^[A-Z][A-Z +\-—\/]{4,}$/.test(i.text||''));
   if(titleTag)titleTag.text+=' \u2022Ex'+ex+' '+exList[ex-1].split(' ')[0];
+  snapLineLabels(); /* resolver se pehle, warna HH dhakel jata hai */
   /* Label takrao theek karo: title lamba hone ya merge/insert se
      jo tags takrayen, unhe saaf jagah dhakelo (top lane me right,
      detail lane me neeche, candle par charha label candle se door). */
@@ -1052,6 +1098,7 @@ function template(name,ex=1){pushUndo();const c=s2w(innerWidth/2,innerHeight/2),
    if(b.x1<tb.x2-2&&tb.x1<b.x2-2&&b.y1<tb.y2-2&&tb.y1<b.y2-2)
     t.x=tb.x1-w-2});
  }
+ if(!(ex>1||isAccDist))snapLineLabels();
  items.push(...add);selectedIds.clear();lastSelSig='';setTool('select');save();schedule();
  hint.textContent=name+' Ex '+ex+' ('+exList[ex-1]+') template lag gaya. ▶ Step Play se candle ek ek karke dekho, ya drag karke badlo.';}
 
@@ -1103,6 +1150,23 @@ function runSelfTest(){
   return n};
  const isChoCH=n=>['ChoCH Reversal','ChoCH','Uptrend+ChoCH',
   'Downtrend+ChoCH'].includes(n);
+ /* BOS/ChoCH/MSS label audit (Rayyan pic 1/2, 27 Dec): har aisa
+    label apni dashed line ke bilkul paas break wali taraf saaf
+    jagah par ho — line ke neeche candle ke saath chipka nahi
+    (pic 1 wali galti), line ke upar/paas saaf (pic 2). Gap
+    label box se line tak 16 units se zyada na ho, line label
+    box ko kaate bhi nahi, aur label ka x line ke hisse par ho. */
+ const lineLabelIssues=()=>{let n=0;
+  const ls2=items.filter(i=>i.type==='line'&&!i.vol&&i.dash&&i.y1===i.y2);
+  items.filter(i=>i.type==='tag'&&
+   ['BOS','ChoCH','MSS \u2713'].includes(i.text)).forEach(t=>{
+   const b=tagBox(t),cx=(b.x1+b.x2)/2;
+   const cand=ls2.filter(l=>l.color===t.color&&
+    cx>=Math.min(l.x1,l.x2)-12&&cx<=Math.max(l.x1,l.x2)+12)
+    .map(l=>({l,gap:l.y1<b.y1?b.y1-l.y1:l.y1>b.y2?l.y1-b.y2:-1}))
+    .sort((a,b2)=>a.gap-b2.gap);
+   if(!cand.length||cand[0].gap<0||cand[0].gap>16)n++});
+  return n};
  try{
   const names=TEMPLATE_NAMES;
   names.forEach(name=>{
@@ -1350,6 +1414,8 @@ function runSelfTest(){
     'tag-tag '+tagTag+', tag-candle '+tagCandle+', tag-volume '+tagVol);
    if(isChoCH(name))ok(name+': ChoCH/HL label line+candle+wave se saaf, wave (0)-(5) nazar',
     chochLabelIssues()===0,chochLabelIssues()+' issues');
+   ok(name+': BOS/ChoCH/MSS label line ke paas saaf (pic 2)',
+    lineLabelIssues()===0,lineLabelIssues()+' issues');
   });
   /* ---- Har template ke saare examples (Ex 2/3/4) bhi check ----
      Har example: candles, volume, geometry, labels overlap nahi,
@@ -1392,6 +1458,8 @@ function runSelfTest(){
      'tag-tag '+tt+', tag-candle '+tc+', tag-volume '+tv);
     if(isChoCH(name))ok(name+' Ex '+ex+': ChoCH/HL label line+candle+wave se saaf, wave (0)-(5) nazar',
      chochLabelIssues()===0,chochLabelIssues()+' issues');
+    ok(name+' Ex '+ex+': BOS/ChoCH/MSS label line ke paas saaf (pic 2)',
+     lineLabelIssues()===0,lineLabelIssues()+' issues');
     const hs2=vs.map(v=>v.h).sort((a,b)=>a-b);
     ok(name+' Ex '+ex+': volume climax saaf zyada',
      hs2.length&&hs2[hs2.length-1]>=hs2[Math.floor(hs2.length/2)]*1.15&&
