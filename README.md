@@ -5,6 +5,13 @@ HTML ka code HTML file me, CSS ka code CSS file me, JS ka code JS files me.
 Koi feature nahi toota — 25 templates, volume bars, Fib settings, Self Test,
 autosave backup, sab waisa hi hai.
 
+- **🏷️ BOS/ChoCH/MSS marking line par (v20261227.1):** BOS label
+  dashed line ke upar saaf line par hai (Rayyan pic 2), pehle line
+  ke neeche candle ke saath chipka tha. ChoCH aur MSS labels bhi
+  apni line ke bilkul paas break wali taraf saaf jagah par hain —
+  saare templates aur saare examples (Tez/Slow/Deep/Mirror) me
+  snap hokar candle/tag par charhe baghair. Self Test me is ka
+  sakht audit check bhi hai.
 - **📱 PWA / Offline (v20261226.16):** GitHub Pages wala version app ki
   tarah install hota hai (manifest + icons + service worker,
   network-first: online naya code, offline aakhri cache).
@@ -199,7 +206,7 @@ kaam karna ho to ye folder wala project behtar hai (code saaf, alag alag).
 
 ## Cache / naya version (hard refresh nahi chahiye)
 
-**Maujooda version: v20261226.16** — ye number board par neeche left
+**Maujooda version: v20261227.1** — ye number board par neeche left
 zoom bar me bhi dikhta hai.
 
 User ko hard refresh (Ctrl+F5) karne ki zaroorat nahi. Sirf refresh
