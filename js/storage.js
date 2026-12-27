@@ -19,7 +19,7 @@ const $=id=>document.getElementById(id);
    Hadd: agar browser ne purana index.html hi cache kar rakha hai to
    ye naya code pehli dafa khud nahi aa sakta — ek dafa naya index
    mil jaye to us ke baad ke saare updates fresh ayenge. */
-const APP_VERSION='20261227.6';
+const APP_VERSION='20261227.7';
 /* Theme choice: Light / Dark / System. Default System hai, yani
    device/browser ki active theme auto lagegi aur system theme
    badle to board bhi live badal jayega (listener app.js me hai).
@@ -148,7 +148,7 @@ function restoreItems(arr){return (arr||[]).filter(r=>r&&typeof r.type==='string
 let saveSlot=0;
 function buildPayload(){syncPage();return{savedAt:Date.now(),
  pages:pages.map(p=>({id:p.id,name:p.name,items:(p.items||[]).map(ser),panX:p.panX||0,panY:p.panY||0,scale:p.scale||1})),
- pageIdx,gridOn,dark,themeMode,snapOn,volumeOn,recentTools,recentColors,thickness,opacityVal,pipUnits,refPrice,compact,fibDefaults,fibDefaultOpts,candlePenAutoNext,priceScaleOn,priceBase,priceAnchorY,dollarsPerUnit,splitOn,tvMode,tradeQty}}
+ pageIdx,gridOn,dark,themeMode,snapOn,volumeOn,recentTools,recentColors,thickness,opacityVal,pipUnits,refPrice,compact,fibDefaults,fibDefaultOpts,candlePenAutoNext,priceScaleOn,priceBase,priceAnchorY,dollarsPerUnit,splitOn,tvMode,tradeQty,autoDetectOn}}
 const debouncedSave=debounce(()=>{
  const payload=JSON.stringify(buildPayload());
  saveSlot=saveSlot?0:1;const slotKey=KEY+'_slot'+(saveSlot+1);
@@ -177,7 +177,7 @@ function load(){try{
   candlePenAutoNext=!!r.candlePenAutoNext;priceScaleOn=!!r.priceScaleOn;
   priceBase=+r.priceBase||refPrice;priceAnchorY=+r.priceAnchorY||0;
   dollarsPerUnit=Math.max(.001,+r.dollarsPerUnit||.25);splitOn=!!r.splitOn;
-  tvMode=r.tvMode!==false;tradeQty=Math.min(100,Math.max(.01,+r.tradeQty||.01));
+  tvMode=r.tvMode!==false;autoDetectOn=!!r.autoDetectOn;tradeQty=Math.min(100,Math.max(.01,+r.tradeQty||.01));
   if(r.fibDefaults){fibDefaults={retr:sanitizeLevels(r.fibDefaults.retr,'retr'),trend:sanitizeLevels(r.fibDefaults.trend,'trend')}}
   if(r.fibDefaultOpts)fibDefaultOpts={retr:{...fibDefaultOpts.retr,...r.fibDefaultOpts.retr},trend:{...fibDefaultOpts.trend,...r.fibDefaultOpts.trend}};
  }else{
