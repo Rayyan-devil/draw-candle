@@ -2663,6 +2663,31 @@ function runSelfTest(){
    adRes.marks.some(m=>m.text==='HH')&&
    adRes.marks.some(m=>m.text==='HL')&&
    adRes.marks.some(m=>m.text.startsWith('OB')&&m.pdraLevels&&m.pdraLevels.length));
+  /* Rayyan impulse BOS: impulse me ek sell candle, retracement
+     confirm nahi, agli candle high ke paar CLOSE = sirf BOS.
+     Us sell candle se HL, Level 2 ya PDRA nahi banega. Mirror
+     me ek buy candle ke baad low paar CLOSE = sirf BOS, LH /
+     Level 2 / PDRA nahi. Purana confirm HL ho to Level 2 wahi
+     purana latest confirm wala rahega, sell candle wala nahi. */
+  const adImpulse=autoDetectMarks(adC([[0,40,45,0],[40,80,85,35],
+   [80,120,125,75],[120,150,155,115],[150,132,152,128],
+   [132,185,190,130]]));
+  const adImpulseMirror=autoDetectMarks(adC([[300,260,300,255],
+   [260,220,265,215],[220,180,225,175],[180,150,185,145],
+   [150,168,172,148],[168,115,170,110]]));
+  const adImpulseAfter=autoDetectMarks(adC([[0,40,45,0],[40,80,85,35],[80,120,125,75],[120,95,122,90],[95,70,98,65],[70,110,115,68],[110,150,155,105],[150,185,190,145],
+   [185,168,188,164],[168,220,225,166]]));
+  ok('Auto Detect: impulse ek opposite candle = sirf BOS, HL/LH Level 2 PDRA nahi',
+   adImpulse.bos===1&&adImpulse.level2===null&&adImpulse.pdra.length===0&&
+   adImpulse.marks.filter(m=>m.text).length===1&&
+   adImpulse.marks[0].text==='BOS'&&
+   adImpulseMirror.bos===1&&adImpulseMirror.level2===null&&
+   adImpulseMirror.pdra.length===0&&
+   adImpulseMirror.marks.filter(m=>m.text).length===1&&
+   adImpulseMirror.marks[0].text==='BOS'&&
+   adImpulseAfter.bos===2&&adImpulseAfter.level2.price===65&&
+   adImpulseAfter.marks.filter(m=>m.text==='HL').length===1,
+   adImpulse.summary+' | '+adImpulseAfter.summary);
   const adWick=autoDetectMarks(adC([[0,40,45,0],[40,80,85,35],
    [80,120,125,75],[120,95,122,90],[95,70,98,65],[70,110,115,68],
    [110,118,140,105]]));
