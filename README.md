@@ -5,6 +5,16 @@ HTML ka code HTML file me, CSS ka code CSS file me, JS ka code JS files me.
 Koi feature nahi toota — 25 templates, volume bars, Fib settings, Self Test,
 autosave backup, sab waisa hi hai.
 
+- **🚫 MSS Ex2 ka jhoota pehla HH/HL bhi gayab (v20261227.4):**
+  Uptrend+MSS Ex2 Tez me pehla HH/HL retracement se pehle tha
+  (Rayyan pic 1/2) — retracement mukammal honay se pehle naya
+  extreme ban gaya, impulse pehle high ke paar CLOSE na kar saki
+  aur doosra pullback aa gaya, is liye baad wala break pehle
+  swing ko confirm nahi karta. Ab Uptrend+MSS Ex2 me sirf
+  confirm wala 2 HH + 1 HL hai, Downtrend+MSS mirror me 2 LL +
+  1 LH. Saare MSS/ChoCH examples dobara audit kiye — ChoCH
+  walay pehle se sahi thay, Slow/Deep ke asal labels nahi gaye.
+  Self Test me MSS Ex2 ke sakht checks bhi hain.
 - **🚫 Jhoota HH/HL/LH/LL label gayab (v20261227.3):** Uptrend
   Ex2 Tez ka pehla HH/HL confirm hi nahi hua tha (Rayyan pic 1/2)
   — ab sirf confirm wala HH/HL hai. Rule har template/example
@@ -222,7 +232,7 @@ kaam karna ho to ye folder wala project behtar hai (code saaf, alag alag).
 
 ## Cache / naya version (hard refresh nahi chahiye)
 
-**Maujooda version: v20261227.3** — ye number board par neeche left
+**Maujooda version: v20261227.4** — ye number board par neeche left
 zoom bar me bhi dikhta hai.
 
 User ko hard refresh (Ctrl+F5) karne ki zaroorat nahi. Sirf refresh
