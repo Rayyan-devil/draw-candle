@@ -5,6 +5,14 @@ HTML ka code HTML file me, CSS ka code CSS file me, JS ka code JS files me.
 Koi feature nahi toota — 25 templates, volume bars, Fib settings, Self Test,
 autosave backup, sab waisa hi hai.
 
+- **🚫 Jhoota HH/HL/LH/LL label gayab (v20261227.3):** Uptrend
+  Ex2 Tez ka pehla HH/HL confirm hi nahi hua tha (Rayyan pic 1/2)
+  — ab sirf confirm wala HH/HL hai. Rule har template/example
+  par hai: swing label sirf tab jab retracement ke baad CLOSE
+  break se confirm ho, warna label gayab. Saare 25 templates ke
+  saare examples audit kiye — 8 jhoote swing labels hataye
+  (Uptrend/Downtrend Ex2 aur Uptrend/Downtrend+ChoCH Ex2 ke
+  pehle pair). Self Test me is ka sakht audit check bhi hai.
 - **🚫 Jhoota BOS/ChoCH/MSS label gayab (v20261227.2):** Uptrend
   Ex2 Tez ka pehla BOS tha hi nahi (Rayyan pic 1/2) — ab sirf
   doosra BOS line par hai. Rule har template/example par hai:
@@ -214,7 +222,7 @@ kaam karna ho to ye folder wala project behtar hai (code saaf, alag alag).
 
 ## Cache / naya version (hard refresh nahi chahiye)
 
-**Maujooda version: v20261227.2** — ye number board par neeche left
+**Maujooda version: v20261227.3** — ye number board par neeche left
 zoom bar me bhi dikhta hai.
 
 User ko hard refresh (Ctrl+F5) karne ki zaroorat nahi. Sirf refresh
