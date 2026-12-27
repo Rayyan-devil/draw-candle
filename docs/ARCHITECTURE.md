@@ -1,6 +1,6 @@
 # Architecture — konsi language kahan, aur kyun
 
-Maujooda version: v20261227.6
+Maujooda version: v20261227.7
 
 ## Faisla (research ke baad)
 - **Canvas engine: vanilla JS (jaisa hai).** Board ka asal kaam
