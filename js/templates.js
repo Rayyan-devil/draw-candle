@@ -2662,7 +2662,7 @@ function runSelfTest(){
    adRes.marks.some(m=>m.text==='BOS')&&
    adRes.marks.some(m=>m.text==='HH')&&
    adRes.marks.some(m=>m.text==='HL')&&
-   adRes.marks.some(m=>m.text==='OB'));
+   adRes.marks.some(m=>m.text.startsWith('OB')&&m.pdraLevels&&m.pdraLevels.length));
   const adWick=autoDetectMarks(adC([[0,40,45,0],[40,80,85,35],
    [80,120,125,75],[120,95,122,90],[95,70,98,65],[70,110,115,68],
    [110,118,140,105]]));
@@ -2689,36 +2689,60 @@ function runSelfTest(){
   ok('Auto Detect: bara move + LH ke baad 1 close ChoCH + wave',
    adChoch.choch&&adChoch.marks.some(m=>m.text==='ChoCH')&&
    adChoch.marks.some(m=>m.kind==='wave'));
-  const adDemand=autoDetectMarks(adC([[0,45,50,0],[45,90,95,40],
-   [90,98,102,86],[98,92,104,88],[92,100,105,90],
-   [100,155,160,98],[155,130,158,125],[130,102,135,96]]));
+  const adDemand=autoDetectMarks(adC([[0,40,45,0],[40,80,85,35],[80,120,125,75],
+   [120,95,122,90],[95,70,98,65],[70,110,115,68],[110,150,155,105],
+   [150,110,152,105],[110,82,112,78],[82,88,92,76],
+   [88,84,94,78],[84,90,96,80],[90,150,155,88],
+   [150,120,152,115],[120,94,125,90]]));
   const adDemandZone=adDemand.zones.find(z=>z.zoneType==='demand');
   ok('Auto Detect: Demand zone origin base se lamba, test par halka',
-   !!adDemandZone&&adDemandZone.originI===2&&
-   adDemandZone.text==='Demand tested'&&adDemandZone.tested&&
+   !!adDemandZone&&adDemandZone.originI===9&&
+   adDemandZone.text.startsWith('Demand tested')&&adDemandZone.pdraLevels&&adDemandZone.tested&&
    !adDemandZone.mitigated&&adDemandZone.alpha<.16&&
    adDemandZone.x2-adDemandZone.x1>260&&adDemandZone.labelInside);
-  const adSupply=autoDetectMarks(adC([[200,155,200,150],
-   [155,110,160,105],[110,102,114,98],[102,108,112,96],
-   [108,100,110,95],[100,45,102,40],[45,70,75,42],
-   [70,98,104,65]]));
+  const adSupply=autoDetectMarks(adC([[300,260,300,255],[260,220,265,215],[220,180,225,175],
+   [180,205,210,178],[205,230,235,202],[230,190,232,185],
+   [190,150,195,145],[150,190,195,148],[190,218,222,188],
+   [218,212,224,208],[212,216,222,206],[216,210,220,204],
+   [210,150,212,145],[150,180,185,148],[180,206,210,175]]));
   const adSupplyZone=adSupply.zones.find(z=>z.zoneType==='supply');
   ok('Auto Detect: Supply zone origin base se lamba, test par halka',
-   !!adSupplyZone&&adSupplyZone.originI===2&&
-   adSupplyZone.text==='Supply tested'&&adSupplyZone.tested&&
+   !!adSupplyZone&&adSupplyZone.originI===9&&
+   adSupplyZone.text.startsWith('Supply tested')&&adSupplyZone.pdraLevels&&adSupplyZone.tested&&
    !adSupplyZone.mitigated&&adSupplyZone.alpha<.16&&
    adSupplyZone.x2-adSupplyZone.x1>260&&adSupplyZone.labelInside);
-  const adMitigated=autoDetectMarks(adC([[0,45,50,0],[45,90,95,40],
-   [90,98,102,86],[98,92,104,88],[92,100,105,90],
-   [100,155,160,98],[155,130,158,125],[130,102,135,96],
-   [102,80,105,75]]));
+  const adMitigated=autoDetectMarks(adC([[0,40,45,0],[40,80,85,35],[80,120,125,75],
+   [120,95,122,90],[95,70,98,65],[70,110,115,68],[110,150,155,105],
+   [150,110,152,105],[110,82,112,78],[82,88,92,76],
+   [88,84,94,78],[84,90,96,80],[90,150,155,88],
+   [150,120,152,115],[120,94,125,90],
+   [94,60,96,55]]));
   const adMitigatedZone=adMitigated.zones.find(z=>z.zoneType==='demand');
-  ok('Auto Detect: Demand mitigated close par bohat halka dashed',
-   !!adMitigatedZone&&adMitigatedZone.mitigated&&
-   adMitigatedZone.text==='Demand mitigated'&&
-   adMitigatedZone.alpha<=.05&&adMitigatedZone.dashed);
+  ok('Auto Detect: Demand mitigated = PDRA khatam, nahi dikhega',
+   !adMitigatedZone&&adMitigated.zones.length===0);
   ok('Auto Detect: ek opposite candle OB hai, Supply/Demand nahi',
-   adRes.zones.length===0&&adRes.marks.some(m=>m.text==='OB'));
+   adRes.zones.length===0&&adRes.marks.some(m=>m.text.startsWith('OB')));
+  /* Rayyan fix: FVG har jagah nahi, sirf LVL1/LVL2 samne wala.
+     Uptrend ke baad seedhi impulse candles aur FVG banati hain
+     jo dono levels se door hain - wo sab gayab hon, har level
+     ke samne zyada se zyada ek PDRA, kul zyada se zyada do. */
+  const adStack=autoDetectMarks(adC([[0,40,45,0],[40,80,85,35],
+   [80,120,125,75],[120,95,122,90],[95,70,98,65],[70,110,115,68],
+   [110,150,155,105],[150,195,200,148],[195,240,245,192],
+   [240,285,290,238],[285,330,335,282]]));
+  const adStackZones=adStack.marks.filter(m=>m.kind==='zone'&&
+   !m.text.startsWith('Est. Retest'));
+  ok('Auto Detect: FVG har jagah nahi, sirf LVL1/LVL2 samne PDRA',
+   adStackZones.length>=1&&adStackZones.length<=2&&
+   adStackZones.every(m=>m.pdraLevels&&m.pdraLevels.length&&
+    m.text.includes('samne'))&&
+   adStack.pdra.length===adStackZones.length,
+   adStackZones.map(m=>m.text).join(' | '));
+  const adNoLvl=autoDetectMarks(adC([[0,45,50,0],[45,90,95,43],
+   [90,135,140,88],[135,180,185,133],[180,225,230,178]]));
+  ok('Auto Detect: Level 1/2 nahi to koi FVG/OB/zone nahi',
+   adNoLvl.bos===0&&!adNoLvl.marks.some(m=>m.kind==='zone')&&
+   adNoLvl.pdra.length===0);
   const adItemsBefore=items.length;
   autoDetectOn=true;items=adUp;page().items=items;
   const adDrawn=drawAutoDetect(items);
