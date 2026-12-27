@@ -5,6 +5,16 @@ HTML ka code HTML file me, CSS ka code CSS file me, JS ka code JS files me.
 Koi feature nahi toota — 25 templates, volume bars, Fib settings, Self Test,
 autosave backup, sab waisa hi hai.
 
+- **🏷️ Doosra/teesra BOS + HL confirm lazmi (v20261227.5):**
+  Uptrend+MSS Ex4 Deep me sell ki doosri candle pehli candle ke
+  neeche CLOSE kare to retracement confirm, phir HH ke paar
+  CLOSE ho to HL confirm aur BOS confirm (Rayyan pic 1/2) — ab
+  MSS me doosra BOS bhi line par hai, Deep Ex4 me teesra BOS +
+  teesra HL bhi (Downtrend mirror me teesra LH), Sweep me bhi
+  doosra BOS. Level 2 / MSS / Watch labels arrow ke saath saaf
+  jagah par hain. Rule saare templates/examples par hai: jahan
+  retracement + close break ho wahan BOS lazmi, jahan na ho
+  wahan label nahi. Self Test me missing BOS audit bhi hai.
 - **🚫 MSS Ex2 ka jhoota pehla HH/HL bhi gayab (v20261227.4):**
   Uptrend+MSS Ex2 Tez me pehla HH/HL retracement se pehle tha
   (Rayyan pic 1/2) — retracement mukammal honay se pehle naya
@@ -232,7 +242,7 @@ kaam karna ho to ye folder wala project behtar hai (code saaf, alag alag).
 
 ## Cache / naya version (hard refresh nahi chahiye)
 
-**Maujooda version: v20261227.4** — ye number board par neeche left
+**Maujooda version: v20261227.5** — ye number board par neeche left
 zoom bar me bhi dikhta hai.
 
 User ko hard refresh (Ctrl+F5) karne ki zaroorat nahi. Sirf refresh
