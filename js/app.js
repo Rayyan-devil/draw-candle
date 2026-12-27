@@ -642,7 +642,11 @@ function drawItem(it,now){
    confirm par, latest Level 2, MSS (pehli close Watch, dusari
    MSS confirm), ChoCH (bara move, LH ke baad 1 close, wave
    0-5), Sweep, Liquidity Pool, trendline, MSS ke baad estimated
-   retest. PDRA (FVG/OB/Supply/Demand) HAR JAGAH nahi dikhega:
+   retest. Impulse chal rahi ho, ek opposite candle bane lekin
+   retracement confirm na ho aur agli candle high/low ke paar
+   CLOSE kar de to wo sirf BOS hai — us opposite candle se
+   HL/LH, Level 2 ya PDRA nahi banega (Rayyan fix).
+   PDRA (FVG/OB/Supply/Demand) HAR JAGAH nahi dikhega:
    sirf jo Level 1 ya Level 2 ke SAAMNE hai, har level ke liye
    ek sab se qareebi PDRA, baaki sab gayab (Rayyan fix).
    Rules sakht hain: swing confirm =
@@ -702,19 +706,36 @@ function autoDetectMarks(list){
  /* Aakhri extreme abhi confirm nahi — label nahi lagega (jhoota
     HH/HL wali galti dobara nahi). Sirf BOS break candle par
     HH/LL ayega kyunke wahan close break saboot hai. */
+ /* --- Retracement confirm tartib (bot DetectRetracementStart
+    jaisi): opposite candle pehli candle ke low/high ke paar
+    CLOSE kare (engulfing ya doosari opposite candle pehli
+    opposite ke extreme ke paar close), ya inside-bar boundary
+    break. Ek chhoti opposite candle akeli retracement confirm
+    NAHI hai — impulse me us ke baad high/low paar CLOSE sirf
+    BOS hai, HL/LH + Level 2 + PDRA us se nahi banta. --- */
+ const retraceConfirmed=(dir,fromI,endI)=>{
+  for(let k=Math.max(1,fromI+1);k<endI;k++){const c=cs[k],prior=cs[k-1];
+   const opp=dir>0?!c.bull:c.bull;if(!opp)continue;
+   if(dir>0?c.c<prior.l:c.c>prior.h)return true;
+   if(k>=2){const mother=cs[k-2],inside=prior;
+    if(dir>0?mother.bull&&inside.h<=mother.h&&inside.l>=mother.l&&c.c<mother.o
+      :!mother.bull&&inside.h<=mother.h&&inside.l>=mother.l&&c.c>mother.o)
+     return true}}
+  return false};
  /* --- BOS events: origin swing, retracement swing, phir CLOSE
-    paar. Wick paar = BOS nahi. Retracement se pehle break =
-    BOS nahi (pehla jhoota BOS wali galti). --- */
+    paar. Wick paar = BOS nahi. Retracement confirm ke baghair
+    impulse break bhi BOS hai, lekin impulseOnly: sirf BOS
+    label, HL/LH/Level 2/PDRA nahi (Rayyan fix). --- */
  const bosEvents=[];
  for(let s=0;s+1<swings.length;s++){const org=swings[s],ret=swings[s+1];
   if(org.type==='H'&&ret.type==='L'){
    for(let k=ret.i+1;k<cs.length;k++){const c=cs[k];
     if(c.c<ret.price)break; /* structure pehle toot gaya */
-    if(c.c>org.price){bosEvents.push({dir:1,org,ret,breakI:k});break}}}
+    if(c.c>org.price){bosEvents.push({dir:1,org,ret,breakI:k,impulseOnly:!retraceConfirmed(1,org.i,k)});break}}}
   if(org.type==='L'&&ret.type==='H'){
    for(let k=ret.i+1;k<cs.length;k++){const c=cs[k];
     if(c.c>ret.price)break;
-    if(c.c<org.price){bosEvents.push({dir:-1,org,ret,breakI:k});break}}}}
+    if(c.c<org.price){bosEvents.push({dir:-1,org,ret,breakI:k,impulseOnly:!retraceConfirmed(-1,org.i,k)});break}}}}
  bosEvents.sort((a,b)=>a.breakI-b.breakI);
  /* Ek hi origin ka BOS ek hi baar */
  const seenOrg=new Set(),bosList=bosEvents.filter(e=>{
@@ -725,18 +746,24 @@ function autoDetectMarks(list){
     (2 closes) ya ChoCH (bara move + LH ke baad 1 close) par.
     Pehli close sirf Watch — bias flip nahi hota. --- */
  const lvlCandidate=(up,base,beforeI)=>{let lvl=base.ret;
-  swings.forEach(sw=>{if(sw.i>base.breakI&&sw.i<beforeI&&
+  swings.forEach((sw,si)=>{const prev=swings[si-1];
+   if(sw.i>base.breakI&&sw.i<beforeI&&prev&&
     sw.type===(up?'L':'H')&&(up?sw.price>lvl.price:sw.price<lvl.price)&&
+    retraceConfirmed(up?1:-1,prev.i,sw.i+1)&&
     swings.some(t=>t.i>sw.i&&t.i<beforeI&&t.type===(up?'H':'L')))lvl=sw});
   return lvl};
  const closesBeyond=(up,lvl,fromI)=>{const cl=[];
   for(let k=fromI;k<cs.length;k++){
    if(up?cs[k].c<lvl.price:cs[k].c>lvl.price)cl.push(k);
    else if(cl.length)break}return cl};
- let trendDir=0,segmentBos=[],acceptedBosAll=[],lastAccepted=null,flip=null,watchInfo=null;
+ let trendDir=0,segmentBos=[],acceptedBosAll=[],lastAccepted=null,flip=null,watchInfo=null,latestImpulseBos=null;
  bosList.forEach(e=>{
   if(trendDir===0||e.dir===trendDir){
-   trendDir=e.dir;segmentBos.push(e);acceptedBosAll.push(e);lastAccepted=e;watchInfo=null;return}
+   trendDir=e.dir;acceptedBosAll.push(e);watchInfo=null;
+   if(e.impulseOnly)latestImpulseBos=e;
+   else{segmentBos.push(e);lastAccepted=e}
+   return}
+  if(e.impulseOnly)return; /* retracement confirm nahi = MSS/ChoCH flip bhi nahi */
   const up=trendDir>0,lvl=lvlCandidate(up,lastAccepted,cs.length);
   const closes=closesBeyond(up,lvl,Math.max(lastAccepted.breakI,lvl.i)+1);
   if(!closes.length)return; /* minor break, Level 2 nahi toota */
@@ -754,6 +781,7 @@ function autoDetectMarks(list){
  const labeledSwing=new Set();
  shownBos.forEach(e=>{const bc=cs[e.breakI];
   hline(e.org.x,bc.x+slot*.4,e.org.y,'#2563eb','BOS',e.dir>0);
+  if(e.impulseOnly)return; /* sirf BOS — HH/HL/LH/LL label nahi */
   if(e.dir>0){tag('HH',bc.x,-bc.h-16,'#10b981');
    const prevL=[...swings].reverse().find(sw=>sw.type==='L'&&sw.i<e.ret.i);
    if(!labeledSwing.has('L'+e.ret.i)){labeledSwing.add('L'+e.ret.i);
@@ -784,7 +812,7 @@ function autoDetectMarks(list){
     Direction bhi trend wali hi: uptrend me buy PDRA, down me
     sell PDRA — opposite zone saamne ho tab bhi entry PDRA nahi. --- */
  const pdraCands=[];
- const addPdra=(mark,dir,top,bot,prio)=>{mark.pdraDir=dir;mark.pdraPrio=prio||1;
+ const addPdra=(mark,dir,top,bot,prio,candI)=>{mark.pdraDir=dir;mark.pdraPrio=prio||1;mark.candI=candI;
   mark.pdraTop=Math.max(top,bot);mark.pdraBot=Math.min(top,bot);
   pdraCands.push(mark)};
  /* OB candidate: aakhri BOS se pehle wali aakhri opposite candle */
@@ -795,7 +823,7 @@ function autoDetectMarks(list){
     if(!dead)addPdra({kind:'zone',x1:c.x-c.w/2,y1:-c.h,
      x2:bc.x+slot*2.2,y2:-c.l,
      color:lastBos.dir>0?'#10b981':'#ef4444',text:'OB'},
-     lastBos.dir,c.h,c.l,1);
+     lastBos.dir,c.h,c.l,1,k);
     break}}}
  /* FVG candidates: candle1 aur candle3 ke darmiyan asal gap,
     mitigated (close gap ke paar) wala candidate hi nahi */
@@ -808,7 +836,7 @@ function autoDetectMarks(list){
   const c=cs[k];
   addPdra({kind:'zone',x1:c.x-c.w/2,y1:-f.top,
    x2:Math.min(cs[cs.length-1].x,c.x+slot*5),y2:-f.bot,
-   color:f.dir>0?'#06b6d4':'#f59e0b',text:'FVG'},f.dir,f.top,f.bot,2)}
+   color:f.dir>0?'#06b6d4':'#f59e0b',text:'FVG'},f.dir,f.top,f.bot,2,k)}
  /* --- Supply / Demand candidates: 2-4 chhoti base candles ke
     baad displacement close base ke paar. Ek opposite candle OB
     hai, Supply/Demand us se alag base zone hai. Box origin base
@@ -855,11 +883,13 @@ function autoDetectMarks(list){
    y2:z.dir>0?-z.distal:-z.proximal,
    color:z.dir>0?'#10b981':'#ef4444',text,
    alpha:tested?.09:.16,dashed:tested,labelInside:true},
-   z.dir,Math.max(z.proximal,z.distal),Math.min(z.proximal,z.distal),3)});
+   z.dir,Math.max(z.proximal,z.distal),Math.min(z.proximal,z.distal),3,z.baseStart)});
  /* --- Level 1 / Level 2 aur har level ke saamne EK PDRA --- */
  let lvl1=null,lvl2pdra=null;
- if(lastBos){lvl1={n:1,price:lastBos.org.price,x:lastBos.org.x,y:lastBos.org.y};
-  const l2=lvlCandidate(lastBos.dir>0,lastBos,cs.length);
+ const latestBosAny=acceptedBosAll[acceptedBosAll.length-1]||null;
+ if(latestBosAny&&latestBosAny.dir===trendDir)
+  lvl1={n:1,price:latestBosAny.org.price,x:latestBosAny.org.x,y:latestBosAny.org.y};
+ if(lastBos){const l2=lvlCandidate(lastBos.dir>0,lastBos,cs.length);
   lvl2pdra={n:2,price:l2.price,x:l2.x,y:l2.y}}
  else if(flip){lvl1={n:1,price:flip.lvl.price,x:flip.lvl.x,y:flip.lvl.y};
   const ext=swings.filter(sw=>sw.i<flip.closes[0]&&
@@ -872,6 +902,10 @@ function autoDetectMarks(list){
   let best=null,bestDist=Infinity;
   pdraCands.forEach(m=>{
    if(trendDir&&m.pdraDir!==trendDir)return;
+   /* Impulse BOS wali leg se bana PDRA nahi dikhega; purana
+      confirm Level 2 ke saamne wala asal PDRA reh sakta hai. */
+   if(latestImpulseBos&&(!lastBos||latestImpulseBos.breakI>lastBos.breakI)&&
+    m.candI>=latestImpulseBos.org.i)return;
    const dist=lv.price>m.pdraTop?lv.price-m.pdraTop
     :lv.price<m.pdraBot?m.pdraBot-lv.price:0;
    /* Barabar qareeb hon to bara base zone (Demand/Supply) pehle,
@@ -943,6 +977,8 @@ function autoDetectMarks(list){
    summaryParts.push('1st close Level 2 paar — sirf Watch, MSS nahi');
   }else summaryParts.push('Level 2 latest wala laga hai');
  }
+ if(latestImpulseBos&&(!lastBos||latestImpulseBos.breakI>lastBos.breakI))
+  summaryParts.push('impulse BOS — retracement confirm nahi, us ek opposite candle se HL/LH, naya Level 2 ya naya PDRA nahi');
  if(res.pdra.length)summaryParts.push('PDRA sirf '+
   res.pdra.map(p=>p.text).join(', '));
  else if(lvl1||lvl2pdra)summaryParts.push(
