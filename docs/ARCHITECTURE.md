@@ -1,6 +1,6 @@
 # Architecture — konsi language kahan, aur kyun
 
-Maujooda version: v20261226.16
+Maujooda version: v20261227.1
 
 ## Faisla (research ke baad)
 - **Canvas engine: vanilla JS (jaisa hai).** Board ka asal kaam
@@ -18,7 +18,7 @@ Maujooda version: v20261226.16
   ki shaklen likhi hain, editor galti pehle pakadta hai.
   Poora TS rewrite + bundler file:// single-file tor dega,
   is liye abhi nahi.
-- **PWA (v20261226.16):** `manifest.webmanifest` + `sw.js`
+- **PWA (v20261227.1):** `manifest.webmanifest` + `sw.js`
   (network-first) + icons. GitHub Pages (HTTPS) par install
   + offline. Single HTML file me PWA nahi hota.
 - **Performance:** dirty-flag render loop (sirf zaroorat par
