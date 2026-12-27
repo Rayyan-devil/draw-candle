@@ -5,6 +5,15 @@ HTML ka code HTML file me, CSS ka code CSS file me, JS ka code JS files me.
 Koi feature nahi toota — 25 templates, volume bars, Fib settings, Self Test,
 autosave backup, sab waisa hi hai.
 
+- **🏷️ Level 2 latest wala (v20261227.6):** jo latest wala
+  Level 2 hoga wahi lena hai (Rayyan pic 1/2) — Deep leg ke
+  baad naya HL/LH confirm ho jaye to Level 2 line purane
+  HL/LH par lambi nahi rahegi, latest confirm HL/LH candle
+  se shuru hokar aakhri hisse tak chhoti rahegi. MSS/Watch
+  arrows bhi latest line / pehli close wali candle ko point
+  karte hain. Rule saare MSS templates (+MSS aur Sweep) par
+  hai: Level 2 hamesha sab se latest confirm HL/LH se.
+  Self Test me latest Level 2 audit bhi hai.
 - **🏷️ Doosra/teesra BOS + HL confirm lazmi (v20261227.5):**
   Uptrend+MSS Ex4 Deep me sell ki doosri candle pehli candle ke
   neeche CLOSE kare to retracement confirm, phir HH ke paar
@@ -242,7 +251,7 @@ kaam karna ho to ye folder wala project behtar hai (code saaf, alag alag).
 
 ## Cache / naya version (hard refresh nahi chahiye)
 
-**Maujooda version: v20261227.5** — ye number board par neeche left
+**Maujooda version: v20261227.6** — ye number board par neeche left
 zoom bar me bhi dikhta hai.
 
 User ko hard refresh (Ctrl+F5) karne ki zaroorat nahi. Sirf refresh
