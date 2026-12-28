@@ -2757,12 +2757,37 @@ function runSelfTest(){
    [240,285,290,238],[285,330,335,282]]));
   const adStackZones=adStack.marks.filter(m=>m.kind==='zone'&&
    !m.text.startsWith('Est. Retest'));
+  const adStackEntry=adStackZones.filter(m=>m.pdraSide==='entry');
+  const adStackSl=adStackZones.filter(m=>m.pdraSide==='sl');
   ok('Auto Detect: FVG har jagah nahi, sirf LVL1/LVL2 samne PDRA',
-   adStackZones.length>=1&&adStackZones.length<=2&&
-   adStackZones.every(m=>m.pdraLevels&&m.pdraLevels.length&&
-    m.text.includes('samne'))&&
+   adStackEntry.length>=1&&adStackEntry.length<=2&&
+   adStackEntry.every(m=>m.pdraLevels&&m.pdraLevels.length&&
+    m.text.includes('samne RIGHT entry'))&&
+   adStackSl.every(m=>m.text.includes('SL left'))&&
+   adStackZones.every(m=>m.candI<7)&&
    adStack.pdra.length===adStackZones.length,
    adStackZones.map(m=>m.text).join(' | '));
+  /* Rayyan 28 Dec side rule: trade Level 1/2 par leni hai to
+     entry PDRA level ke RIGHT samne, SL rakhna hai to level ke
+     LEFT peeche wala PDRA. Left wala entry nahi banega. */
+  const adSide=autoDetectMarks(adC([[0,30,34,0],[30,62,66,28],
+   [62,95,100,58],[95,72,98,68],[72,52,75,48],[52,88,92,50],
+   [88,125,130,84],[125,102,128,98],[102,84,105,80],
+   [84,128,132,82],[128,165,170,124]]));
+  const adSideMirror=autoDetectMarks(adC([[300,270,300,266],
+   [270,238,272,234],[238,205,242,200],[205,228,232,202],
+   [228,248,252,225],[248,212,250,208],[212,175,216,170],
+   [175,198,202,172],[198,216,220,195],[216,172,218,168],
+   [172,135,176,130]]));
+  const sideOk=r=>r.pdra.some(p=>p.side==='entry'&&
+    p.text.includes('LVL2 samne RIGHT entry'))&&
+   r.pdra.some(p=>p.side==='sl'&&p.text.includes('LVL2 SL left'))&&
+   !r.pdra.some(p=>p.side==='entry'&&p.text.includes('SL left'));
+  ok('Auto Detect: entry PDRA level ke RIGHT, SL PDRA level ke LEFT',
+   sideOk(adSide)&&sideOk(adSideMirror)&&
+   adRes.pdra.some(p=>p.side==='sl'&&
+    p.text==='FVG \u2022 LVL2 SL left'),
+   adSide.summary+' | '+adSideMirror.summary);
   const adNoLvl=autoDetectMarks(adC([[0,45,50,0],[45,90,95,43],
    [90,135,140,88],[135,180,185,133],[180,225,230,178]]));
   ok('Auto Detect: Level 1/2 nahi to koi FVG/OB/zone nahi',
