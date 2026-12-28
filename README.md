@@ -5,6 +5,16 @@ HTML ka code HTML file me, CSS ka code CSS file me, JS ka code JS files me.
 Koi feature nahi toota — 25 templates, volume bars, Fib settings, Self Test,
 autosave backup, sab waisa hi hai.
 
+- **🎯 Entry PDRA RIGHT, SL PDRA LEFT (v20261228.1):** Rayyan
+  rule — trade Level 1/2 par leni hai to un levels ke RIGHT
+  side par dekho, SL waghera rakhna hai to level ke LEFT side
+  par. Auto Detect me entry PDRA sirf level origin candle ke
+  baad bana (right samne test area) dikhega, label
+  `LVL1/LVL2 samne RIGHT entry`; SL PDRA sirf level se pehle
+  bana peeche wala (buy me level ke neeche, sell me upar),
+  label `LVL1/LVL2 SL left`, halka dashed. Left wala entry
+  nahi banega, right wala SL nahi. MT5 bot v3.49 me bhi yahi
+  marking rule hai, entry gate waisa hi.
 - **🏷️ Impulse BOS sirf BOS (v20261227.10):** impulse chal rahi
   ho, ek sell/buy candle bane lekin retracement confirm na ho
   aur agli candle high/low ke paar CLOSE kar de to Auto Detect
@@ -282,7 +292,7 @@ kaam karna ho to ye folder wala project behtar hai (code saaf, alag alag).
 
 ## Cache / naya version (hard refresh nahi chahiye)
 
-**Maujooda version: v20261227.10** — ye number board par neeche left
+**Maujooda version: v20261228.1** — ye number board par neeche left
 zoom bar me bhi dikhta hai.
 
 User ko hard refresh (Ctrl+F5) karne ki zaroorat nahi. Sirf refresh
