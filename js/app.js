@@ -649,6 +649,13 @@ function drawItem(it,now){
    PDRA (FVG/OB/Supply/Demand) HAR JAGAH nahi dikhega:
    sirf jo Level 1 ya Level 2 ke SAAMNE hai, har level ke liye
    ek sab se qareebi PDRA, baaki sab gayab (Rayyan fix).
+   Side bhi sakht hai (Rayyan 28 Dec): trade Level 1/2 par leni
+   hai to entry PDRA level ke RIGHT saamne dekho (level origin
+   candle ke baad bana PDRA, jahan price test karegi); SL
+   rakhna hai to level ke LEFT peeche wala PDRA dekho (level se
+   pehle bana, price me level ke peeche). Left wala PDRA entry
+   nahi banega, right wala SL nahi banega. Labels saaf:
+   "LVL1 samne RIGHT entry" aur "LVL2 SL left".
    Rules sakht hain: swing confirm =
    retracement + CLOSE break, wick kabhi saboot nahi, jhoota
    label nahi aur confirm wala missing bhi nahi.
@@ -884,41 +891,74 @@ function autoDetectMarks(list){
    color:z.dir>0?'#10b981':'#ef4444',text,
    alpha:tested?.09:.16,dashed:tested,labelInside:true},
    z.dir,Math.max(z.proximal,z.distal),Math.min(z.proximal,z.distal),3,z.baseStart)});
- /* --- Level 1 / Level 2 aur har level ke saamne EK PDRA --- */
+ /* --- Level 1 / Level 2, entry PDRA RIGHT, SL PDRA LEFT ---
+    Rayyan 28 Dec: trade Level 1/2 par leni hai to un levels ke
+    RIGHT side par dekho (entry PDRA test area, level origin
+    candle ke baad bana), SL waghera rakhna hai to level ke
+    LEFT side par dekho (level se pehle bana peeche wala PDRA,
+    buy me level ke neeche / sell me level ke upar). Har level
+    ke liye ek entry PDRA aur zyada se zyada ek SL PDRA; SL
+    PDRA sirf tab jab us level ka entry PDRA mila ho. Left wala
+    kabhi entry nahi, right wala kabhi SL nahi. */
  let lvl1=null,lvl2pdra=null;
  const latestBosAny=acceptedBosAll[acceptedBosAll.length-1]||null;
  if(latestBosAny&&latestBosAny.dir===trendDir)
-  lvl1={n:1,price:latestBosAny.org.price,x:latestBosAny.org.x,y:latestBosAny.org.y};
+  lvl1={n:1,i:latestBosAny.org.i,price:latestBosAny.org.price,x:latestBosAny.org.x,y:latestBosAny.org.y};
  if(lastBos){const l2=lvlCandidate(lastBos.dir>0,lastBos,cs.length);
-  lvl2pdra={n:2,price:l2.price,x:l2.x,y:l2.y}}
- else if(flip){lvl1={n:1,price:flip.lvl.price,x:flip.lvl.x,y:flip.lvl.y};
+  lvl2pdra={n:2,i:l2.i,price:l2.price,x:l2.x,y:l2.y}}
+ else if(flip){lvl1={n:1,i:flip.lvl.i,price:flip.lvl.price,x:flip.lvl.x,y:flip.lvl.y};
   const ext=swings.filter(sw=>sw.i<flip.closes[0]&&
     sw.type===(flip.up?'H':'L'))
    .sort((a,b)=>flip.up?b.price-a.price:a.price-b.price)[0];
-  if(ext)lvl2pdra={n:2,price:ext.price,x:ext.x,y:ext.y}}
+  if(ext)lvl2pdra={n:2,i:ext.i,price:ext.price,x:ext.x,y:ext.y}}
  if(lvl1)res.level1={x:lvl1.x,y:lvl1.y,price:lvl1.price};
- const pdraNear=Math.max(thr,med*.6),chosenPdra=new Map();
- [lvl1,lvl2pdra].filter(Boolean).forEach(lv=>{
+ const pdraNear=Math.max(thr,med*.6),chosenPdra=new Map(),chosenSl=new Map();
+ const pdraDist=(m,lv)=>lv.price>m.pdraTop?lv.price-m.pdraTop
+  :lv.price<m.pdraBot?m.pdraBot-lv.price:0;
+ const pickPdra=(lv,side,exclude)=>{
   let best=null,bestDist=Infinity;
   pdraCands.forEach(m=>{
+   if(m===exclude)return;
    if(trendDir&&m.pdraDir!==trendDir)return;
+   /* Side sakht: entry = level origin ke baad (right),
+      SL = level origin se pehle (left) aur price me peeche */
+   if(side==='entry'&&m.candI<lv.i)return;
+   if(side==='sl'&&(m.candI>=lv.i||
+    (trendDir>0?m.pdraBot>lv.price+tol:m.pdraTop<lv.price-tol)))return;
    /* Impulse BOS wali leg se bana PDRA nahi dikhega; purana
       confirm Level 2 ke saamne wala asal PDRA reh sakta hai. */
    if(latestImpulseBos&&(!lastBos||latestImpulseBos.breakI>lastBos.breakI)&&
     m.candI>=latestImpulseBos.org.i)return;
-   const dist=lv.price>m.pdraTop?lv.price-m.pdraTop
-    :lv.price<m.pdraBot?m.pdraBot-lv.price:0;
+   const dist=pdraDist(m,lv);
    /* Barabar qareeb hon to bara base zone (Demand/Supply) pehle,
       phir FVG, phir akeli OB candle — ek hi PDRA area hai */
    if(dist<=pdraNear&&(dist<bestDist-2||
     (Math.abs(dist-bestDist)<=2&&best&&m.pdraPrio>best.pdraPrio)))
     {best=m;bestDist=Math.min(bestDist,dist)}});
-  if(best){if(!chosenPdra.has(best))chosenPdra.set(best,[]);
-   chosenPdra.get(best).push(lv.n)}});
- chosenPdra.forEach((lvls,m)=>{m.pdraLevels=lvls;
-  m.text=m.text+' \u2022 LVL'+lvls.join('+LVL')+' samne';
+  return best};
+ [lvl1,lvl2pdra].filter(Boolean).forEach(lv=>{
+  const entry=pickPdra(lv,'entry',null);
+  if(!entry)return;
+  if(!chosenPdra.has(entry))chosenPdra.set(entry,[]);
+  chosenPdra.get(entry).push(lv.n);
+  const sl=pickPdra(lv,'sl',entry);
+  if(sl){if(!chosenSl.has(sl))chosenSl.set(sl,[]);
+   chosenSl.get(sl).push(lv.n)}});
+ chosenPdra.forEach((lvls,m)=>{m.pdraLevels=lvls;m.pdraSide='entry';
+  m.text=m.text+' \u2022 LVL'+lvls.join('+LVL')+' samne RIGHT entry';
   marks.push(m);if(m.zoneType)res.zones.push(m);
-  res.pdra.push({text:m.text,levels:lvls})});
+  res.pdra.push({text:m.text,levels:lvls,side:'entry'})});
+ chosenSl.forEach((lvls,m)=>{
+  /* Ek hi candidate entry bhi ho (doosre level ke liye) to usi
+     mark par SL label jod do, duplicate box nahi banega. */
+  if(chosenPdra.has(m)){m.slLevels=lvls;
+   m.text=m.text+' \u2022 LVL'+lvls.join('+LVL')+' SL left';
+   res.pdra.push({text:m.text,levels:lvls,side:'sl'});return}
+  const slMark={...m,pdraLevels:lvls,slLevels:lvls,pdraSide:'sl',
+   alpha:typeof m.alpha==='number'?Math.min(m.alpha,.09):.09,dashed:true,
+   text:m.text+' \u2022 LVL'+lvls.join('+LVL')+' SL left'};
+  marks.push(slMark);if(slMark.zoneType)res.zones.push(slMark);
+  res.pdra.push({text:slMark.text,levels:lvls,side:'sl'})});
  /* --- Liquidity pool: barabar highs/lows --- */
  const poolDone=new Set();
  for(let s=0;s<swings.length;s++)for(let t=s+2;t<swings.length;t++){
@@ -979,10 +1019,10 @@ function autoDetectMarks(list){
  }
  if(latestImpulseBos&&(!lastBos||latestImpulseBos.breakI>lastBos.breakI))
   summaryParts.push('impulse BOS — retracement confirm nahi, us ek opposite candle se HL/LH, naya Level 2 ya naya PDRA nahi');
- if(res.pdra.length)summaryParts.push('PDRA sirf '+
+ if(res.pdra.length)summaryParts.push('entry PDRA level ke RIGHT, SL PDRA level ke LEFT: '+
   res.pdra.map(p=>p.text).join(', '));
  else if(lvl1||lvl2pdra)summaryParts.push(
-  'koi PDRA LVL1/LVL2 samne nahi — FVG/zone nahi dikhaya');
+  'koi entry PDRA LVL1/LVL2 ke RIGHT samne nahi — FVG/zone nahi dikhaya');
  res.summary='🤖 Auto: '+(res.trend==='up'?'Uptrend':res.trend==='down'?
   'Downtrend':'Range / structure ban raha hai')+
   (res.bos?' • BOS ×'+res.bos:'')+
